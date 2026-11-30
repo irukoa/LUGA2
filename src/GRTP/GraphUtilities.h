@@ -507,7 +507,7 @@ bool GraphSupportHasEdge(const GraphSupport *Support,
  * @note
  * - Passing NULL as the weighting function causes graph algorithms to
  *   assume unit edge weights.
- * - Dijkstra's algorithm requires all returned weights to be
+ * - Dijkstra's algorithm requires every returned weight to be finite and
  *   non-negative.
  * - UserContext is forwarded as a mutable `void *`: the callback may modify
  *   the object it points to, and the algorithm only stores and forwards the
@@ -655,7 +655,9 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  *     true on success; false if the computation could not be performed.
  *
  * @note
- * Dijkstra's algorithm assumes that all edge weights are non-negative.
+ * Dijkstra's algorithm assumes that all edge weights are finite and
+ * non-negative. A negative finite weight is normalized to its absolute
+ * value.
  *
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
@@ -724,7 +726,9 @@ bool GraphDijkstra(GraphWorkspace           *Workspace,
  *     true on success; false if the computation could not be performed.
  *
  * @note
- * - Dijkstra's algorithm assumes that all edge weights are non-negative.
+ * - Dijkstra's algorithm assumes that all edge weights are finite and
+ *   non-negative. A negative finite weight is normalized to its absolute
+ *   value.
  * - BackwardWorkspace must be associated with the transpose of the graph
  *   associated with ForwardWorkspace.
  *
