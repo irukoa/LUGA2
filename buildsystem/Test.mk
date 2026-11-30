@@ -8,8 +8,6 @@ TESTEXE := test/Run_Tests.x
 TESTOBJ := test/obj
 TESTREP := test/reports
 
-COVOMIT := awk -f buildsystem/OmitTerminatorLines.awk
-
 TESTCOMMONSRC  := test/TSD
 TESTCOMMONOBJ  := test/commonobj
 TESTCOMMONSRCS := $(wildcard $(TESTCOMMONSRC)/*.c)
@@ -41,32 +39,14 @@ test: $(TESTEXE)
 $(TESTEXE): $(OBJS) $(TESTCOMMONOBJS) $(TESTOBJS)
 		$(info $(call cls,Test binary: $@)) $(FC) $(FFLAGS) $(INC) $(TESTINC) $(DEFS) $^ -o $@ $(LDTESTFLAGS) $(LDTESTLIBS)
 
-runtest: $(TESTEXE) | $(TESTREP)
-		$(RM) $(TESTREP)/*
-		$(RM) $(OBJ)/*.gcda
-		./$(TESTEXE) $(TARGS) 2>&1 | tee $(TESTREP)/TestRun.log
-		$(RM) $(OBJ)/Core.gcda
-		lcov --capture --directory $(OBJ) --rc branch_coverage=1 --ignore-errors inconsistent --output-file=test/coverage.info
-		$(COVOMIT) test/coverage.info > test/coverage.filtered.info
-		$(MV) test/coverage.filtered.info test/coverage.info
-		genhtml test/coverage.info --output-directory=$(TESTREP)
-		$(MV) test/coverage.info $(TESTREP)
-		valgrind --leak-check=full --show-leak-kinds=all ./$(TESTEXE) $(TARGS) 2>&1 | tee $(TESTREP)/ValgrindTestRun.log
+runtest: $(TESTEXE)
+		./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
 
-coverage: $(TESTEXE) | $(TESTREP)
-		$(RM) $(TESTREP)/*
-		$(RM) $(OBJ)/*.gcda
-		./$(TESTEXE) $(TARGS) 2>&1 | tee $(TESTREP)/TestRun.log
-		$(RM) $(OBJ)/Core.gcda
-		lcov --capture --directory $(OBJ) --rc branch_coverage=1 --ignore-errors inconsistent --output-file=test/coverage.info
-		$(COVOMIT) test/coverage.info > test/coverage.filtered.info
-		$(MV) test/coverage.filtered.info test/coverage.info
-		genhtml test/coverage.info --output-directory=$(TESTREP)
-		$(MV) test/coverage.info $(TESTREP)
-		valgrind --leak-check=full --show-leak-kinds=all ./$(TESTEXE) $(TARGS) 2>&1 | tee $(TESTREP)/ValgrindTestRun.log
-		firefox test/reports/index.html
+coverage: $(TESTEXE)
+		./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
+		firefox "$(TESTREP)/index.html"
 
-$(TESTOBJ) $(TESTCOMMONOBJ) $(TESTREP):
+$(TESTOBJ) $(TESTCOMMONOBJ):
 		$(info Directory: $@) $(MKDIR) $@
 
 clean::
