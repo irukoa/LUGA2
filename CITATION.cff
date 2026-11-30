@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use LUGA2, please cite this repository."
+title: "LUGA2"
+abstract: "LUGA2 is a modular numerical toolbox for C and Fortran applications."
+authors:
+  - family-names: "Puente-Uriona"
+    given-names: "Álvaro R."
+    email: "irukoa@live.com"
+license: MIT
+repository-code: "https://github.com/irukoa/LUGA2"
+doi: "10.5281/zenodo.23647496"
+keywords:
+  - "scientific computing"
+  - "Fortran"
+  - "C"
+  - "numerical methods"
