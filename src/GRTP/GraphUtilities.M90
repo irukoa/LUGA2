@@ -395,16 +395,14 @@ module GraphUtilities
     !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
     !      so a weight function may start another run (nested or from a thread).
     !Note: The function returns .FALSE., when Workspace is not initialized,
-    !      when SourceCount is zero, or when a source is not a vertex of the support.
+    !      when size(Source) is zero, or when a source is not a vertex of the support.
     recursive module function GraphDijkstra(Workspace, &
-                                            SourceCount, &
                                             Source, &
                                             WeightFunction, &
                                             UserContext) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: Workspace
-      integer(C_SIZE_T),     intent(in)    :: SourceCount
-      integer(C_SIZE_T),     intent(in)    :: Source(SourceCount)
+      integer(C_SIZE_T),     intent(in)    :: Source(:)
 
       procedure(GraphWeightFunction), optional, pointer :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext
@@ -485,19 +483,17 @@ module GraphUtilities
     !      which case no shortest-path tree exists and the workspace distances
     !      and parents must not be used.
     !Note: The function returns .FALSE. when Workspace is not initialized, when
-    !      SourceCount is zero, or when a source is not a vertex of the support;
+    !      size(Source) is zero, or when a source is not a vertex of the support;
     !      in the last case the workspace distances and parents are left in an
     !      unspecified state.
     recursive module function GraphBellmanFord(Workspace, &
-                                               SourceCount, &
                                                Source, &
                                                WeightFunction, &
                                                UserContext, &
                                                NegativeCycles) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: Workspace
-      integer(C_SIZE_T),     intent(in)    :: SourceCount
-      integer(C_SIZE_T),     intent(in)    :: Source(SourceCount)
+      integer(C_SIZE_T),     intent(in)    :: Source(:)
 
       procedure(GraphWeightFunction), optional, pointer :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext

@@ -427,7 +427,7 @@ TEST_E(GRTPFortranWorkspaceNominal)
   Source = [0_C_SIZE_T]
 
   !Without a weight function every edge costs one unit.
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, Source))
+  ASSERT_X(GraphDijkstra(Workspace, Source))
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
 
@@ -444,12 +444,12 @@ TEST_E(GRTPFortranWorkspaceNominal)
   ASSERT(Parent(5) == UnreachableVertex)
 
   !Degenerate invocations are rejected without corrupting the workspace.
-  ASSERT(.not.GraphDijkstra(Workspace, 0_C_SIZE_T, Source))
-  ASSERT(.not.GraphDijkstra(Workspace, 1_C_SIZE_T, [5_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(Workspace, Source(:0)))
+  ASSERT(.not.GraphDijkstra(Workspace, [5_C_SIZE_T]))
 
   !A disassociated weight function falls back to the unit weights.
   Weight => null()
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, Source, WeightFunction = Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Source, WeightFunction = Weight))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -495,7 +495,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   call EmptyCopy%Parent(Parent)
   ASSERT(all(abs(Distance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE)))
   ASSERT(all(Parent == 42_C_SIZE_T))
-  ASSERT(.not.GraphDijkstra(EmptyCopy, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(EmptyCopy, [0_C_SIZE_T]))
 
   call EmptyCopy%Free()
   ASSERT(.not.EmptyCopy%Initialized())
@@ -518,7 +518,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   Workspace = Workspace
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
 
   !The alias inherits the cached topology size and shares the result buffers.
@@ -538,7 +538,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   ASSERT(Parent(5) == UnreachableVertex)
 
   !A run through the alias is visible through the original.
-  ASSERT_X(GraphDijkstra(Copy, 1_C_SIZE_T, [2_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Copy, [2_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(3) - 0.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
   ASSERT(abs(Distance(4) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -565,7 +565,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
 
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -581,7 +581,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   call EmptyCopy%Parent(Parent)
   ASSERT(all(abs(Distance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE)))
   ASSERT(all(Parent == 42_C_SIZE_T))
-  ASSERT(.not.GraphDijkstra(EmptyCopy, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(EmptyCopy, [0_C_SIZE_T]))
 
   call EmptyCopy%Free()
   ASSERT(.not.EmptyCopy%Initialized())
@@ -624,7 +624,7 @@ TEST_E(GRTPFortranWorkspaceWeighted)
   ASSERT_X(Workspace%Initialized())
 
   Weight => PenalizedWeight
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
 
@@ -639,7 +639,7 @@ TEST_E(GRTPFortranWorkspaceWeighted)
   !The user context reaches the Fortran weight function unchanged.
   Penalty    = 0.5_C_DOUBLE
   ContextPtr => Penalty
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, ContextPtr))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight, ContextPtr))
   call Workspace%Distance(Distance)
 
   ASSERT(abs(Distance(2) - 2.5_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -648,7 +648,7 @@ TEST_E(GRTPFortranWorkspaceWeighted)
 
   nullify(ContextPtr)
   !A present but disassociated context is ignored by the bridge.
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, ContextPtr))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight, ContextPtr))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(2) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -730,7 +730,7 @@ TEST_E(GRTPFortranAliasFinalization)
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE))
 
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(3) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -1388,7 +1388,7 @@ TEST_E(GRTPFortranBellmanFordNominal)
   !No weight function: unit weights. The caller sentinel must be overwritten by
   !the detection pass, which reports that there is no negative cycle.
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], &
+  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1407,7 +1407,7 @@ TEST_E(GRTPFortranBellmanFordNominal)
   ASSERT((Parent(4) == 1_C_SIZE_T) .or. (Parent(4) == 2_C_SIZE_T))
 
   !Two sources: every vertex is then one unit away from its closest source.
-  Success = GraphBellmanFord(Workspace, 2_C_SIZE_T, [1_C_SIZE_T, 3_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, [1_C_SIZE_T, 3_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1455,25 +1455,25 @@ TEST_E(GRTPFortranBellmanFordRejected)
   HasNegativeCycles = .true.
 
   !An uninitialized workspace is rejected before reaching the C side.
-  Success = GraphBellmanFord(Empty, 1_C_SIZE_T, [0_C_SIZE_T], &
+  Success = GraphBellmanFord(Empty, [0_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !An empty source set is rejected as well.
-  Success = GraphBellmanFord(Workspace, 0_C_SIZE_T, NoSource, &
+  Success = GraphBellmanFord(Workspace, NoSource, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !A source outside the vertex range.
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [4_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, [4_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !One valid and one invalid source.
-  Success = GraphBellmanFord(Workspace, 2_C_SIZE_T, [0_C_SIZE_T, 9_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T, 9_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
@@ -1520,7 +1520,7 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   Weight            => EdgeWeight
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1540,12 +1540,12 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !The report is optional: without it the detection pass is skipped and the run
   !still succeeds.
-  ASSERT_X(GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight))
 
   !The user context reaches the Fortran weight function unchanged.
   Toll       = 1.0_C_DOUBLE
   ContextPtr => Toll
-  Success    = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success    = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                                 UserContext = ContextPtr)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
@@ -1553,7 +1553,7 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !A present but disassociated context is ignored by the bridge.
   nullify(ContextPtr)
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                              UserContext = ContextPtr)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
@@ -1561,14 +1561,14 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !A weighted failure publishes nothing, not even the detection report.
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, 1_C_SIZE_T, [9_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, [9_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !A disassociated weight function falls back to the unit weights.
   Weight  => null()
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight)
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -1640,14 +1640,14 @@ TEST_E(GRTPFortranBellmanFordNegativeCycle)
 
   Weight            => CycleWeight
   HasNegativeCycles = .false.
-  Success           = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(HasNegativeCycles)
 
   !Without the optional report the run still succeeds: the detection pass is
   !simply not requested.
-  ASSERT_X(GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight))
 
   Weight => null()
 

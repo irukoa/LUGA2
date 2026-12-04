@@ -30,8 +30,8 @@ TEST_E(GRTPFortranDijkstraIsolatedVertices)
   call Workspace%New(Support)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT(.not.GraphDijkstra(Workspace, 1_C_SIZE_T, [8_C_SIZE_T]))
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(Workspace, [8_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -98,7 +98,7 @@ TEST_E(GRTPFortranDijkstraUnitWeightsCycle)
   ASSERT_X(Workspace%Initialized())
 
   !No weight function: unit weights.
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -190,7 +190,7 @@ TEST_E(GRTPFortranDijkstraWeightedCycle)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -330,7 +330,7 @@ TEST_E(GRTPFortranDijkstraWeightedSingleSource)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -475,7 +475,7 @@ TEST_E(GRTPFortranDijkstraWeightedMultiSource)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, 2_C_SIZE_T, [0_C_SIZE_T, 3_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T, 3_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -1067,8 +1067,8 @@ TEST_E(GRTPFortranBellmanFordIsolatedVertices)
   call Workspace%New(Support)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT(.not.GraphBellmanFord(Workspace, 1_C_SIZE_T, [8_C_SIZE_T]))
-  ASSERT_X(GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT(.not.GraphBellmanFord(Workspace, [8_C_SIZE_T]))
+  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -1135,7 +1135,7 @@ TEST_E(GRTPFortranBellmanFordUnitWeightsCycle)
   call Workspace%New(Support)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T]))
+  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -1151,7 +1151,7 @@ TEST_E(GRTPFortranBellmanFordUnitWeightsCycle)
   ASSERT((Parent(4) == 1_C_SIZE_T) .or. (Parent(4) == 2_C_SIZE_T))
 
   !The detection pass reports the absence of negative cycles.
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1205,7 +1205,7 @@ TEST_E(GRTPFortranBellmanFordDirectedDisjointComponents)
   ASSERT_X(Workspace%Initialized())
 
   Weight  => EdgeTableWeight
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1296,7 +1296,7 @@ TEST_E(GRTPFortranBellmanFordNegativeCycleDetected)
   ASSERT_X(Workspace%Initialized())
 
   Weight  => EdgeTableWeight
-  Success = GraphBellmanFord(Workspace, 1_C_SIZE_T, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(HasNegativeCycles)

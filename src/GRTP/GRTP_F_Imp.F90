@@ -334,7 +334,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphDijkstra_C(WorkspaceHandle = Workspace%OpaqueHandle, &
-                              SourceCount = SourceCount, &
+                              SourceCount = size(Source, KIND = C_SIZE_T), &
                               Source = Source, &
                               WeightFunction = WeightFunctionPtr, &
                               UserContext = UserContextPtr)
@@ -438,7 +438,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBellmanFord_C(WorkspaceHandle = Workspace%OpaqueHandle, &
-                                 SourceCount = SourceCount, &
+                                 SourceCount = size(Source, KIND = C_SIZE_T), &
                                  Source = Source, &
                                  WeightFunction = WeightFunctionPtr, &
                                  UserContext = UserContextPtr, &

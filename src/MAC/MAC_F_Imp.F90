@@ -50,7 +50,7 @@ submodule (MultidimensionalArrayContainers:MAC_C_Interfaces) MAC_F_Implementatio
 
     if (C_ASSOCIATED(Container%OpaqueHandle)) call FortranFreeMAC(Container)
 
-    Container%OpaqueHandle = NewMAC(Rank   = int(size(Shape), C_SIZE_T), &
+    Container%OpaqueHandle = NewMAC(Rank   = size(Shape, KIND = C_SIZE_T), &
                                     Shape  = Shape, &
                                     Layout = LocalLayout)
 
