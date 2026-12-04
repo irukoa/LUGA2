@@ -41,6 +41,7 @@ module TestObjectives
   public :: SquareObjective
   public :: RecordedSquareObjective
   public :: BowlObjective
+  public :: DiagonalValleyObjective
   public :: SteepObjective
   public :: AbsObjective
   public :: DeceptiveObjective
@@ -344,6 +345,18 @@ module TestObjectives
     Value = (EvaluationPoint(1) - 2.0_C_DOUBLE)**2 + &
       (EvaluationPoint(2) - 3.0_C_DOUBLE)**2
   end function BowlObjective
+
+  !(x1 + x2)^2: the valley runs along a diagonal, so a sweep can undershoot it
+  !and the direction set has to turn towards the corner.
+  function DiagonalValleyObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    Value = (EvaluationPoint(1) + EvaluationPoint(2))**2
+  end function DiagonalValleyObjective
 
   !1e6 (x - 0.7)^2: a steep valley, whose value stays large close to the
   !minimum.
@@ -3101,6 +3114,66 @@ TEST_E(FOAFortranBrentOverflowEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranPowellBowlNominal)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: BowlObjective, &
+                            DiagonalValleyObjective
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              GoldenSectionMinimization, &
+                                              MinimizationInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Expected(2)
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => GoldenSectionMinimization
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Expected               = [2.0_C_DOUBLE, 3.0_C_DOUBLE]
+  MaxIterations          = 50_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = BowlObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  !The bowl is centered inside the box but not at its midpoint, so both
+  !coordinates have to move, and every clipped search stays in the box.
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+
+  !The diagonal valley makes the first sweep undershoot the corner, so the
+  !extrapolation accepts the new direction and the next sweep converges.
+  LowerBounds = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds = [4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Expected    = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = DiagonalValleyObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranOneDimensionalNominal,
@@ -3116,7 +3189,8 @@ TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranMinimumNullContextNominal,
            FOAFortranMinimumCallbackProtocolNominal,
            FOAFortranBrentOneDimensionalNominal,
-           FOAFortranBrentSquareOneDimensionalNominal);
+           FOAFortranBrentSquareOneDimensionalNominal,
+           FOAFortranPowellBowlNominal);
 
 TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranExactZeroAtPivotEdgeCase,

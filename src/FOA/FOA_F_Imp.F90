@@ -5,7 +5,9 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, &
                                            IEEE_IS_NAN, &
                                            IEEE_QUIET_NAN, &
-                                           IEEE_VALUE
+                                           IEEE_VALUE, &
+                                           IEEE_POSITIVE_INF, &
+                                           IEEE_NEGATIVE_INF
 
   implicit none
 
@@ -586,5 +588,269 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     Minimum = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
 
   end procedure BrentMinimization
+
+  !Implements the R^n-generalized Liang-Barsky algorithm.
+  !Internal use only.
+  pure subroutine RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                         LowerBounds, &
+                                                         UpperBounds, &
+                                                         Point, &
+                                                         Slope, &
+                                                         MinParam, &
+                                                         MaxParam)
+    integer(C_SIZE_T), intent(in)  :: Dimension
+    real(C_DOUBLE),    intent(in)  :: LowerBounds(Dimension), &
+                                      UpperBounds(Dimension), &
+                                      Point(Dimension), &
+                                      Slope(Dimension)
+    real(C_DOUBLE),    intent(out) :: MinParam, &
+                                      MaxParam
+
+    real(C_DOUBLE)    :: vL, vU
+    integer(C_SIZE_T) :: i
+
+    MinParam = IEEE_VALUE(MinParam, IEEE_NEGATIVE_INF)
+    MaxParam = IEEE_VALUE(MaxParam, IEEE_POSITIVE_INF)
+
+    do i = 1_C_SIZE_T, Dimension
+      if (abs(Slope(i)) > EpsDouble) then
+        vL       = (LowerBounds(i) - Point(i)) / Slope(i)
+        vU       = (UpperBounds(i) - Point(i)) / Slope(i)
+        MinParam = max(MinParam, min(vL, vU))
+        MaxParam = min(MaxParam, max(vL, vU))
+      endif
+    enddo
+
+  end subroutine RnLineIntersectionWithRnHyperrectangle
+
+  module procedure PowellMinimization
+    integer(C_SIZE_T) :: Dimension, i, j, MaxDecreaseIndex
+
+    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
+    procedure(MinimizationInterface),      pointer :: LocalMinimizer
+
+    real(C_DOUBLE) :: MinimizerTolerance
+
+    real(C_DOUBLE) :: Directions(size(LowerBounds, KIND = C_SIZE_T), &
+                                 size(LowerBounds, KIND = C_SIZE_T)), &
+                      Estimate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      SweepStart(size(LowerBounds, KIND = C_SIZE_T)), &
+                      LeftPivot(size(LowerBounds, KIND = C_SIZE_T)), &
+                      RightPivot(size(LowerBounds, KIND = C_SIZE_T)), &
+                      SegmentMinimum(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Displacement(size(LowerBounds, KIND = C_SIZE_T)), &
+                      ConjugateDirection(size(LowerBounds, KIND = C_SIZE_T)), &
+                      ExtrapolatedPoint(size(LowerBounds, KIND = C_SIZE_T))
+
+    real(C_DOUBLE) :: fStart, MaxDecrease, fEstimate, &
+                      MinParam, MaxParam, fCandidate, &
+                      Decrease, DisplacementNorm, &
+                      fExtrapolated, ExtrapolationTest
+
+    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+
+    Dimension = size(LowerBounds, KIND = C_SIZE_T)
+
+    if (size(LowerBounds, KIND = C_SIZE_T) /= &
+        size(UpperBounds, KIND = C_SIZE_T)) return
+
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+
+    if (.not.associated(ObjectiveFunction)) return
+    LocalObjective => ObjectiveFunction
+
+    if (.not.associated(MinimizationProcedure)) return
+    LocalMinimizer => MinimizationProcedure
+
+    if (Tolerance < 0.0_C_DOUBLE) return
+    if (IEEE_IS_NAN(Tolerance)) return
+    if (MaxIterations <= 0_C_SIZE_T) return
+    if (MinimizerMaxIterations <= 0_C_SIZE_T) return
+
+    if (any(.not.IEEE_IS_FINITE(LowerBounds))) return
+    if (any(.not.IEEE_IS_FINITE(UpperBounds))) return
+
+    if (any(LowerBounds > UpperBounds)) return
+
+    MinimizerTolerance = 0.1_C_DOUBLE * Tolerance
+
+    !The direction set starts as the axes of R^n.
+    Directions = 0.0_C_DOUBLE
+    do i = 1_C_SIZE_T, Dimension
+      Directions(i, i) = 1.0_C_DOUBLE
+    enddo
+
+    Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
+
+    do i = 1_C_SIZE_T, MaxIterations
+
+      if (present(UserContext)) then
+        fStart = LocalObjective(EvaluationPoint = Estimate, UserContext = UserContext)
+      else
+        fStart = LocalObjective(EvaluationPoint = Estimate)
+      endif
+
+      if (IEEE_IS_NAN(fStart)) return
+
+      MaxDecrease      = 0.0_C_DOUBLE
+      MaxDecreaseIndex = 0_C_SIZE_T
+
+      SweepStart = Estimate
+      fEstimate  = fStart
+
+      do j = 1_C_SIZE_T, Dimension
+
+        call RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                    LowerBounds, &
+                                                    UpperBounds, &
+                                                    Estimate, &
+                                                    Directions(:, j), &
+                                                    MinParam, &
+                                                    MaxParam)
+
+        !The clipped line is a segment of finite length only when the two
+        !parameters exist and are ordered; otherwise there is nothing to
+        !minimize on and the direction is skipped.
+        if (.not.(IEEE_IS_FINITE(MinParam) .and. &
+                  IEEE_IS_FINITE(MaxParam) .and. &
+                  MinParam <= MaxParam)) cycle
+
+        LeftPivot  = min(max(Estimate + MinParam * Directions(:, j), LowerBounds), UpperBounds)
+        RightPivot = min(max(Estimate + MaxParam * Directions(:, j), LowerBounds), UpperBounds)
+
+        if (present(UserContext)) then
+          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                          RightPivot = RightPivot, &
+                                          ObjectiveFunction = LocalObjective, &
+                                          MaxIterations = MinimizerMaxIterations, &
+                                          Tolerance = MinimizerTolerance, &
+                                          UserContext = UserContext)
+        else
+          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                          RightPivot = RightPivot, &
+                                          ObjectiveFunction = LocalObjective, &
+                                          MaxIterations = MinimizerMaxIterations, &
+                                          Tolerance = MinimizerTolerance)
+        endif
+
+        if (any(IEEE_IS_NAN(SegmentMinimum))) return
+
+        if (present(UserContext)) then
+          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+        else
+          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+        endif
+
+        if (IEEE_IS_NAN(fCandidate)) return
+
+        !The direction which decreased the objective the most is the one
+        !the extrapolation test may replace.
+        Decrease = fEstimate - fCandidate
+        if (Decrease > MaxDecrease) then
+          MaxDecrease      = Decrease
+          MaxDecreaseIndex = j
+        endif
+
+        Estimate  = SegmentMinimum
+        fEstimate = fCandidate
+
+      enddo
+
+      !The displacement of a sweep, normalized, is the candidate conjugate
+      !direction.
+      Displacement     = Estimate - SweepStart
+      DisplacementNorm = norm2(Displacement)
+
+      !A zero norm divides nothing: it is the exact answer when the sweep did
+      !not move at all.
+      if (DisplacementNorm <= Tolerance) then
+        Minimum = Estimate
+        return
+      endif
+
+      !A unit vector keeps the clipping and the slope test conditioned.
+      ConjugateDirection = Displacement / DisplacementNorm
+
+      !The extrapolation test of Powell: the candidate direction is accepted
+      !only when the extrapolated point improves on the start of the sweep and
+      !the decrease it promises is worth replacing the best direction. The
+      !point is clamped, so the objective is never evaluated outside the box.
+      ExtrapolatedPoint = min(max(2.0_C_DOUBLE * Estimate - SweepStart, &
+                                  LowerBounds), &
+                              UpperBounds)
+
+      if (present(UserContext)) then
+        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint, UserContext = UserContext)
+      else
+        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint)
+      endif
+
+      if (IEEE_IS_NAN(fExtrapolated)) return
+
+      if (MaxDecreaseIndex >= 1_C_SIZE_T .and. MaxDecrease > 0.0_C_DOUBLE) then
+
+        ExtrapolationTest = 2.0_C_DOUBLE * (fStart - 2.0_C_DOUBLE * fEstimate + fExtrapolated) * &
+          (fStart - fEstimate - MaxDecrease)**2 - &
+          MaxDecrease * (fStart - fExtrapolated)**2
+
+        if (fExtrapolated < fStart .and. ExtrapolationTest < 0.0_C_DOUBLE) then
+
+          !The accepted direction is minimized along before it joins the set.
+          call RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                      LowerBounds, &
+                                                      UpperBounds, &
+                                                      Estimate, &
+                                                      ConjugateDirection, &
+                                                      MinParam, &
+                                                      MaxParam)
+
+          if (IEEE_IS_FINITE(MinParam) .and. &
+              IEEE_IS_FINITE(MaxParam) .and. &
+              MinParam <= MaxParam) then
+
+            LeftPivot  = min(max(Estimate + MinParam * ConjugateDirection, LowerBounds), UpperBounds)
+            RightPivot = min(max(Estimate + MaxParam * ConjugateDirection, LowerBounds), UpperBounds)
+
+            if (present(UserContext)) then
+              SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                              RightPivot = RightPivot, &
+                                              ObjectiveFunction = LocalObjective, &
+                                              MaxIterations = MinimizerMaxIterations, &
+                                              Tolerance = MinimizerTolerance, &
+                                              UserContext = UserContext)
+            else
+              SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                              RightPivot = RightPivot, &
+                                              ObjectiveFunction = LocalObjective, &
+                                              MaxIterations = MinimizerMaxIterations, &
+                                              Tolerance = MinimizerTolerance)
+            endif
+
+            if (any(IEEE_IS_NAN(SegmentMinimum))) return
+
+            if (present(UserContext)) then
+              fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+            else
+              fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+            endif
+
+            if (IEEE_IS_NAN(fCandidate)) return
+
+            Estimate  = SegmentMinimum
+            fEstimate = fCandidate
+
+          endif
+
+          Directions(:, MaxDecreaseIndex) = ConjugateDirection
+
+        endif
+
+      endif
+
+    enddo
+
+    Minimum = Estimate
+
+  end procedure PowellMinimization
 
 end submodule FOA_F_Implementation

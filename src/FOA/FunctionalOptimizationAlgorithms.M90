@@ -494,6 +494,162 @@ module FunctionalOptimizationAlgorithms
 
   public :: BrentMinimization
 
+  abstract interface
+    recursive module function MinimizationInterface(LeftPivot, &
+                                                    RightPivot, &
+                                                    ObjectiveFunction, &
+                                                    MaxIterations, &
+                                                    Tolerance, &
+                                                    UserContext) &
+      result(Minimum)
+      real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
+      real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
+      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in)                       :: MaxIterations
+      real(C_DOUBLE),    intent(in)                       :: Tolerance
+      class(*),          intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: Minimum(size(LeftPivot, KIND = C_SIZE_T))
+    end function MinimizationInterface
+  end interface
+
+  public :: MinimizationInterface
+
+  !< PowellMinimization locates the minimum of an objective function over a
+  !< hyperrectangle.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< For an objective f: R^n -> R and a hyperrectangle
+  !<
+  !<     [LowerBounds, UpperBounds],
+  !<
+  !< the routine searches the box and returns the point at which f is smallest.
+  !< It is a direct search over the box: the objective is read only through its
+  !< values, so neither a derivative nor an analytic form is required, and no
+  !< point outside the box is ever evaluated.
+  !<
+  !< The method seeks a local minimizer of f over the box, and it assumes that
+  !< f is smooth enough for the line searches it performs: a kink, a jump, or
+  !< two valleys along a line are outside what it assumes, and are the subject
+  !< of the caution in ACCURACY.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< The method of Powell: a set of directions is swept, and a conjugate
+  !< direction is proposed and, when a quadratic model predicts a gain,
+  !< replaces the direction which decreased the objective the most.
+  !<
+  !< The set starts as the axes of R^n and the estimate as the midpoint of the
+  !< box, (LowerBounds + UpperBounds) / 2. A sweep minimizes the objective
+  !< along every direction in turn: the line through the estimate
+  !<
+  !<     x(t) = Estimate + t * Direction,   t in R,
+  !<
+  !< is clipped to the box, and the objective is minimized on the resulting
+  !< segment by MinimizationProcedure, the segment minimizer supplied by the
+  !< caller (MinimizationInterface), with MinimizerMaxIterations iterations and
+  !< an internal tolerance of a tenth of Tolerance. The estimate moves to the
+  !< minimum of every segment.
+  !<
+  !< The search stops when the norm of the displacement of a sweep is less than
+  !< or equal to Tolerance, or after MaxIterations sweeps.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< This method is not robust. An algorithm is robust when it always
+  !< converges, as iterations go on, to a local critical point, that is, when
+  !< it guarantees asymptotic global convergence to the critical points of the
+  !< objective. Powell does not give that guarantee, for the reasons which
+  !< follow. For a method which does, use MadsMinimization.
+  !<
+  !< The search replaces one direction of the set per accepted extrapolation
+  !< and never resets the set to the axes, so the linear independence of the
+  !< directions is not maintained as the iterations go on. A set which becomes
+  !< nearly dependent searches a proper subspace, the sweeps stall, and the
+  !< point at which the search stops need not be a critical point.
+  !<
+  !< Where the assumptions hold the method is fast: on a smooth objective,
+  !< near a quadratic, the conjugate directions make the sweeps converge
+  !< superlinearly, and far fewer evaluations are spent than a direct search
+  !< of the box would spend.
+  !<
+  !< Tolerance bounds the displacement of a sweep, and not the value of the
+  !< objective or the distance to a minimizer: it is a stopping rule and not a
+  !< promise, so the caller validates the returned point.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NOTES
+  !< -------------------------------------------------------------------------
+  !<
+  !< -Every point at which the objective is evaluated lies inside the box: the
+  !<  lines and the extrapolated point are clipped to it.
+  !< -MinimizationProcedure is a contract: it must be a segment minimizer
+  !<  conforming to MinimizationInterface, such as GoldenSectionMinimization or
+  !<  BrentMinimization. PowellMinimization trusts it to return the minimum of
+  !<  the segment it is handed, and does not verify that its result is no
+  !<  worse than the ends of the segment.
+  !< -The segment minimizer is called with an internal tolerance of a tenth of
+  !<  Tolerance, so Tolerance must be large enough to leave it a meaningful
+  !<  precision.
+  !< -A non-finite bound (NaN or infinite), a size mismatch between the bounds,
+  !<  a null objective, a null MinimizationProcedure, a negative or NaN
+  !<  Tolerance, a MaxIterations of zero and a MinimizerMaxIterations of zero
+  !<  are rejections: the objective is not evaluated, and the returned array
+  !<  is NaN.
+  !< -A hyperrectangle with LowerBounds > UpperBounds on any component is a
+  !<  rejection.
+  !< -An objective which returns NaN, and a segment minimizer which returns a
+  !<  NaN point, terminate the search: the returned array is NaN.
+  !< -A zero-length space is a valid no-op: the objective is not evaluated and
+  !<  the returned array is empty, so the caller reads its size to tell the
+  !<  case apart from a rejection.
+  !< -The routine has no global state. Concurrent calls are safe provided the
+  !<  objective function is thread-safe.
+  !<
+  interface
+    !Note: UserContext is valid only for the duration of the call;
+    !      objective functions are invoked synchronously on the calling
+    !      thread.
+    !Note: UserContext must be declared CLASS(*), POINTER: the standard
+    !      requires a polymorphic actual for an INTENT(INOUT) unlimited
+    !      polymorphic dummy.
+    !Note: RECURSIVE guarantees that each activation keeps its own search
+    !      state, so an objective function may start another run (nested or
+    !      from a thread).
+    !Note: MinimizationProcedure must be a segment minimizer conforming to
+    !      MinimizationInterface, and MinimizerMaxIterations bounds its own
+    !      iterations.
+    recursive module function PowellMinimization(LowerBounds, &
+                                                 UpperBounds, &
+                                                 ObjectiveFunction, &
+                                                 MaxIterations, &
+                                                 Tolerance, &
+                                                 MinimizationProcedure, &
+                                                 MinimizerMaxIterations, &
+                                                 UserContext) &
+      result(Minimum)
+      real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
+      real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
+      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in)                       :: MaxIterations
+      real(C_DOUBLE),    intent(in)                       :: Tolerance
+      procedure(MinimizationInterface),           pointer :: MinimizationProcedure
+      integer(C_SIZE_T), intent(in)                       :: MinimizerMaxIterations
+      class(*),          intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: Minimum(size(LowerBounds, KIND = C_SIZE_T))
+    end function PowellMinimization
+  end interface
+
+  public :: PowellMinimization
+
   !< Objective function signature, as called by C.
   !<
   !< Same contract as ObjectiveFunctionInterface, expressed with the C
