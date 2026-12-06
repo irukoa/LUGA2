@@ -494,6 +494,18 @@ module FunctionalOptimizationAlgorithms
 
   public :: BrentMinimization
 
+  !< Segment minimizer signature: the contract PowellMinimization places on
+  !< the MinimizationProcedure it is handed.
+  !<
+  !< Same contract as the segment minimizers of the module,
+  !< GoldenSectionMinimization and BrentMinimization among them: the minimum
+  !< of the objective over the segment between the two pivots, which order the
+  !< segment and which the procedure may evaluate. Any conforming minimizer can
+  !< be given to any algorithm which performs line searches.
+  !<
+  !Note: Declare segment minimizers as module or external procedures;
+  !      an internal procedure gets a stack trampoline,
+  !      and makes the executable require an executable stack.
   abstract interface
     recursive module function MinimizationInterface(LeftPivot, &
                                                     RightPivot, &
@@ -527,9 +539,7 @@ module FunctionalOptimizationAlgorithms
   !<     [LowerBounds, UpperBounds],
   !<
   !< the routine searches the box and returns the point at which f is smallest.
-  !< It is a direct search over the box: the objective is read only through its
-  !< values, so neither a derivative nor an analytic form is required, and no
-  !< point outside the box is ever evaluated.
+  !< It is a direct search over the box.
   !<
   !< The method seeks a local minimizer of f over the box, and it assumes that
   !< f is smooth enough for the line searches it performs: a kink, a jump, or
@@ -540,17 +550,13 @@ module FunctionalOptimizationAlgorithms
   !< NUMERICAL METHOD
   !< -------------------------------------------------------------------------
   !<
-  !< The method of Powell: a set of directions is swept, and a conjugate
+  !< The method of Powell: a set of directions is swept, a conjugate
   !< direction is proposed and, when a quadratic model predicts a gain,
   !< replaces the direction which decreased the objective the most.
   !<
   !< The set starts as the axes of R^n and the estimate as the midpoint of the
   !< box, (LowerBounds + UpperBounds) / 2. A sweep minimizes the objective
-  !< along every direction in turn: the line through the estimate
-  !<
-  !<     x(t) = Estimate + t * Direction,   t in R,
-  !<
-  !< is clipped to the box, and the objective is minimized on the resulting
+  !< along every direction. The objective is minimized on the resulting
   !< segment by MinimizationProcedure, the segment minimizer supplied by the
   !< caller (MinimizationInterface), with MinimizerMaxIterations iterations and
   !< an internal tolerance of a tenth of Tolerance. The estimate moves to the
@@ -588,13 +594,10 @@ module FunctionalOptimizationAlgorithms
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
-  !< -Every point at which the objective is evaluated lies inside the box: the
-  !<  lines and the extrapolated point are clipped to it.
+  !< -Every point at which the objective is evaluated lies inside the box.
   !< -MinimizationProcedure is a contract: it must be a segment minimizer
   !<  conforming to MinimizationInterface, such as GoldenSectionMinimization or
-  !<  BrentMinimization. PowellMinimization trusts it to return the minimum of
-  !<  the segment it is handed, and does not verify that its result is no
-  !<  worse than the ends of the segment.
+  !<  BrentMinimization.
   !< -The segment minimizer is called with an internal tolerance of a tenth of
   !<  Tolerance, so Tolerance must be large enough to leave it a meaningful
   !<  precision.
@@ -650,6 +653,119 @@ module FunctionalOptimizationAlgorithms
 
   public :: PowellMinimization
 
+  !< MadsMinimization locates the minimum of an objective function over a
+  !< hyperrectangle.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< For an objective f: R^n -> R and a hyperrectangle
+  !<
+  !<     [LowerBounds, UpperBounds],
+  !<
+  !< the routine searches the box and returns the point at which f is smallest.
+  !< It is a direct search over the box.
+  !<
+  !< Nothing is assumed of the objective beyond its values: it need not be
+  !< smooth, and it need not be unimodal.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< Mesh adaptive direct search, MADS. The search keeps an estimate of the
+  !< minimizer, a poll size, the length of the moves it tries, and a mesh, the
+  !< lattice those moves are snapped to. The estimate starts at the midpoint of
+  !< the box, and the poll size at half of its widest component.
+  !<
+  !< Every iteration is a poll, and the first trial point which decreases the
+  !< objective ends it.
+  !<
+  !< The search axes are a positive spanning set of R^n, and they are the same set at
+  !< every iteration. The frame is not: it is n orthogonal directions, the
+  !< columns of a Householder reflection of the axes built from the
+  !< iteration-th point of the Halton sequence, whose bases are the first n
+  !< primes.
+  !<
+  !< The mesh is min(Poll, Poll^2): as coarse as the step while the step
+  !< is longer than one, and its square below that, where it is far shorter
+  !< than the step.
+  !<
+  !< A poll which fails halves the poll size, and with it the mesh; a poll
+  !< which succeeds keeps the size it succeeded with. The search stops when the
+  !< poll size is less than or equal to Tolerance, when no trial point can be
+  !< told apart from the estimate any more, or after MaxIterations iterations.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< This method is robust. An algorithm is robust when it always converges,
+  !< as iterations go on, to a local critical point, that is, when it
+  !< guarantees asymptotic global convergence to the critical points of the
+  !< objective.
+  !<
+  !< Tolerance bounds the step, and not the value of the objective or the
+  !< distance to a minimizer: it is a stopping rule and not a promise.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NOTES
+  !< -------------------------------------------------------------------------
+  !<
+  !< The returned point is the estimate: the objective has evaluated it, and it
+  !< is the smallest value the search has seen.
+  !<
+  !< -Every point at which the objective is evaluated lies inside the box.
+  !< -An iteration evaluates at most 4 * n trial points, the axes in both senses
+  !<  followed by the frame in both senses, and it ends at the first of them
+  !<  which decreases the objective. A one-dimensional problem polls the axes
+  !<  alone, which are all the directions that space has.
+  !< -A non-finite bound (NaN or infinite), a size mismatch between the bounds,
+  !<  a null objective, a negative or NaN Tolerance and a MaxIterations of zero
+  !<  are rejections: the objective is not evaluated, and the returned array
+  !<  is NaN.
+  !< -A hyperrectangle with LowerBounds > UpperBounds on any component is a
+  !<  rejection.
+  !< -An objective which returns NaN terminates the search: the returned array
+  !<  is NaN.
+  !< -A zero-length space is a valid no-op: the objective is not evaluated and
+  !<  the returned array is empty, so the caller reads its size to tell the
+  !<  case apart from a rejection.
+  !< -A box reduced to a point is evaluated once and returned: no step is
+  !<  possible, and the answer is that point.
+  !< -The routine has no global state. Concurrent calls are safe provided the
+  !<  objective function is thread-safe.
+  !<
+  interface
+    !Note: UserContext is valid only for the duration of the call;
+    !      objective functions are invoked synchronously on the calling
+    !      thread.
+    !Note: UserContext must be declared CLASS(*), POINTER: the standard
+    !      requires a polymorphic actual for an INTENT(INOUT) unlimited
+    !      polymorphic dummy.
+    !Note: RECURSIVE guarantees that each activation keeps its own search
+    !      state, so an objective function may start another run (nested or
+    !      from a thread).
+    recursive module function MadsMinimization(LowerBounds, &
+                                               UpperBounds, &
+                                               ObjectiveFunction, &
+                                               MaxIterations, &
+                                               Tolerance, &
+                                               UserContext) &
+      result(Minimum)
+      real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
+      real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
+      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in)                       :: MaxIterations
+      real(C_DOUBLE),    intent(in)                       :: Tolerance
+      class(*),          intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: Minimum(size(LowerBounds, KIND = C_SIZE_T))
+    end function MadsMinimization
+  end interface
+
+  public :: MadsMinimization
   !< Objective function signature, as called by C.
   !<
   !< Same contract as ObjectiveFunctionInterface, expressed with the C

@@ -14,6 +14,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   real(C_DOUBLE), parameter :: InvGoldenRatio = (sqrt(5.0_C_DOUBLE) - 1.0_C_DOUBLE) / 2.0_C_DOUBLE
   real(C_DOUBLE), parameter :: CGolden        = (3.0_C_DOUBLE - sqrt(5.0_C_DOUBLE)) / 2.0_C_DOUBLE
   real(C_DOUBLE), parameter :: EpsDouble      = epsilon(0.0_C_DOUBLE)
+  real(C_DOUBLE), parameter :: StepSigns(2)   = [1.0_C_DOUBLE, -1.0_C_DOUBLE]
 
   contains
 
@@ -852,5 +853,246 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     Minimum = Estimate
 
   end procedure PowellMinimization
+
+  module procedure MadsMinimization
+    integer(C_SIZE_T) :: Dimension, Iteration, j, i
+    integer(C_SIZE_T) :: Bases(size(LowerBounds, KIND = C_SIZE_T))
+
+    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
+
+    real(C_DOUBLE) :: Estimate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Candidate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Direction(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Vector(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Frame(size(LowerBounds, KIND = C_SIZE_T), &
+                            size(LowerBounds, KIND = C_SIZE_T))
+
+    real(C_DOUBLE) :: fEstimate, StepSize, MeshSize, Scale, fCandidate, Norm
+
+    logical :: Improved, Moved, Undefined
+
+    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+
+    Dimension = size(LowerBounds, KIND = C_SIZE_T)
+
+    if (size(LowerBounds, KIND = C_SIZE_T) /= &
+        size(UpperBounds, KIND = C_SIZE_T)) return
+
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+
+    if (.not.associated(ObjectiveFunction)) return
+    LocalObjective => ObjectiveFunction
+
+    if (Tolerance < 0.0_C_DOUBLE) return
+    if (IEEE_IS_NAN(Tolerance)) return
+    if (MaxIterations <= 0_C_SIZE_T) return
+
+    if (any(.not.IEEE_IS_FINITE(LowerBounds))) return
+    if (any(.not.IEEE_IS_FINITE(UpperBounds))) return
+
+    if (any(LowerBounds > UpperBounds)) return
+
+    !The estimate starts at the midpoint of the box, and the poll size, the
+    !length of the moves the poll tries, at half of its widest component.
+    Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
+    StepSize = maxval((0.5_C_DOUBLE * UpperBounds) - &
+                      (0.5_C_DOUBLE * LowerBounds))
+
+    if (present(UserContext)) then
+      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
+                                 UserContext = UserContext)
+    else
+      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+    endif
+
+    if (IEEE_IS_NAN(fEstimate)) return
+
+    !The bases of the Halton sequence which turns the frame: the first primes,
+    !so that its points are equidistributed whatever the dimension is.
+    do j = 1_C_SIZE_T, Dimension
+      Bases(j) = NthPrime(j)
+    enddo
+
+    Undefined = .false.
+
+    do Iteration = 1_C_SIZE_T, MaxIterations
+
+      !A poll size no longer than Tolerance is not worth a trial point.
+      if (StepSize <= Tolerance) exit
+
+      Improved = .false.
+      Moved    = .false.
+
+      !The lattice the trial points are snapped to: as coarse as the move while
+      !the move is longer than one, and its square below that, where it is far
+      !finer than the move.
+      MeshSize = min(StepSize, StepSize * StepSize)
+      if (abs(MeshSize) <= 0.0_C_DOUBLE) MeshSize = StepSize
+
+      if (Dimension > 1_C_SIZE_T) then
+
+        do j = 1_C_SIZE_T, Dimension
+          Vector(j) = 2.0_C_DOUBLE * HaltonValue(Iteration, Bases(j))
+        enddo
+
+        !The Halton point read on (-1, 1): with
+        !v = u + sign(u1) |u| e1, the matrix I - 2 v v^T / (v^T v) is
+        !orthogonal, and its columns are the frame.
+        Vector = Vector - 1.0_C_DOUBLE
+
+        Norm      = norm2(Vector)
+        Vector(1) = Vector(1) + sign(Norm, Vector(1))
+        Norm      = dot_product(Vector, Vector)
+
+        do j = 1_C_SIZE_T, Dimension
+          Direction    = (-2.0_C_DOUBLE * Vector(j) / Norm) * Vector
+          Direction(j) = Direction(j) + 1.0_C_DOUBLE
+          Frame(:, j)  = Direction
+        enddo
+
+      endif
+
+      !The poll: the axes of R^n, in both senses, one axis at a time.
+      do j = 1_C_SIZE_T, Dimension
+        do i = 1_C_SIZE_T, 2_C_SIZE_T
+
+          Direction    = 0.0_C_DOUBLE
+          Direction(j) = StepSigns(i)
+
+          call Poll(Direction)
+          if (Improved .or. Undefined) exit
+
+        enddo
+        if (Improved .or. Undefined) exit
+      enddo
+
+      !The poll continues with the frame, column by column.
+      if ((.not.Improved) .and. (.not.Undefined) .and. &
+          (Dimension > 1_C_SIZE_T)) then
+
+        do j = 1_C_SIZE_T, Dimension
+          do i = 1_C_SIZE_T, 2_C_SIZE_T
+
+            Direction = StepSigns(i) * Frame(:, j)
+
+            call Poll(Direction)
+            if (Improved .or. Undefined) exit
+
+          enddo
+          if (Improved .or. Undefined) exit
+        enddo
+
+      endif
+
+      if (Undefined) return
+
+      if (.not.Improved) then
+
+        !A poll which failed refines the step, and with it the mesh.
+        StepSize = 0.5_C_DOUBLE * StepSize
+
+        !A poll which can move nothing is rounding.
+        if (.not.Moved) exit
+
+      endif
+
+    enddo
+
+    Minimum = Estimate
+
+  contains
+
+    !One trial point of the poll: the estimate moved by one step along Trial,
+    !snapped to the mesh and clipped to the box. A trial point which decreases
+    !the objective becomes the estimate and ends the poll of the iteration.
+    subroutine Poll(Trial)
+      real(C_DOUBLE), intent(in) :: Trial(:)
+
+      Scale     = StepSize / MeshSize
+      Candidate = Estimate + (MeshSize * anint(Scale * Trial))
+      Candidate = min(max(Candidate, LowerBounds), UpperBounds)
+
+      !A trial point which the box holds at the estimate is not a trial point.
+      if (all(abs(Candidate - Estimate) <= 0.0_C_DOUBLE)) return
+      Moved = .true.
+
+      if (present(UserContext)) then
+        fCandidate = LocalObjective(EvaluationPoint = Candidate, &
+                                    UserContext = UserContext)
+      else
+        fCandidate = LocalObjective(EvaluationPoint = Candidate)
+      endif
+
+      if (IEEE_IS_NAN(fCandidate)) then
+        Undefined = .true.
+        return
+      endif
+
+      if (fCandidate < fEstimate) then
+        Estimate  = Candidate
+        fEstimate = fCandidate
+        Improved  = .true.
+      endif
+
+    end subroutine Poll
+
+  end procedure MadsMinimization
+
+  !The value the Halton sequence of a base takes at an index: the digits of the
+  !index in that base, reflected about the decimal point and read as a
+  !fraction. The sequence of a base is dense in the unit interval, and the
+  !sequence of a set of bases is dense in the unit hypercube of their number.
+  pure function HaltonValue(Index, Base) result(Value)
+    integer(C_SIZE_T), intent(in) :: Index, Base
+    real(C_DOUBLE)                :: Value
+    integer(C_SIZE_T)             :: Rest
+    real(C_DOUBLE)                :: Factor
+
+    Value  = 0.0_C_DOUBLE
+    Factor = 1.0_C_DOUBLE
+    Rest   = Index
+
+    do while (Rest > 0_C_SIZE_T)
+      Factor = Factor / real(Base, C_DOUBLE)
+      Value  = Value + (Factor * real(mod(Rest, Base), C_DOUBLE))
+      Rest   = Rest / Base
+    enddo
+
+  end function HaltonValue
+
+  !The Ordinal-th prime, by trial division.
+  pure function NthPrime(Ordinal) result(Prime)
+    integer(C_SIZE_T), intent(in) :: Ordinal
+    integer(C_SIZE_T)             :: Prime
+    integer(C_SIZE_T)             :: Candidate, Divisor, Found
+    logical                       :: IsPrime
+
+    Prime     = 2_C_SIZE_T
+    Candidate = 2_C_SIZE_T
+    Found     = 0_C_SIZE_T
+
+    do while (Found < Ordinal)
+
+      IsPrime = .true.
+      Divisor = 2_C_SIZE_T
+
+      do while (Divisor <= (Candidate / Divisor))
+        if (mod(Candidate, Divisor) == 0_C_SIZE_T) then
+          IsPrime = .false.
+          exit
+        endif
+        Divisor = Divisor + 1_C_SIZE_T
+      enddo
+
+      if (IsPrime) then
+        Prime = Candidate
+        Found = Found + 1_C_SIZE_T
+      endif
+
+      Candidate = Candidate + 1_C_SIZE_T
+
+    enddo
+
+  end function NthPrime
 
 end submodule FOA_F_Implementation

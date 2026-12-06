@@ -42,6 +42,8 @@ module TestObjectives
   public :: RecordedSquareObjective
   public :: BowlObjective
   public :: DiagonalValleyObjective
+  public :: ChannelObjective
+  public :: CreaseObjective
   public :: SteepObjective
   public :: AbsObjective
   public :: DeceptiveObjective
@@ -346,8 +348,8 @@ module TestObjectives
       (EvaluationPoint(2) - 3.0_C_DOUBLE)**2
   end function BowlObjective
 
-  !(x1 + x2)^2: the valley runs along a diagonal, so a sweep can undershoot it
-  !and the direction set has to turn towards the corner.
+  !(x1 + x2)^2: the valley runs along a diagonal, so a step along an axis
+  !leaves it, and its floor is the corner (0, 0) of the box.
   function DiagonalValleyObjective(EvaluationPoint, UserContext) &
     result(Value)
     real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
@@ -357,6 +359,36 @@ module TestObjectives
 
     Value = (EvaluationPoint(1) + EvaluationPoint(2))**2
   end function DiagonalValleyObjective
+
+  !100 (x1 + x2 - 4)^2 + (x1 - x2 - 2)^2: a narrow channel along x1 + x2 = 4,
+  !whose floor is at (3, 1), so a step along an axis leaves the channel and the
+  !step which stays in it is the diagonal.
+  function ChannelObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    Value = 100.0_C_DOUBLE * &
+      (EvaluationPoint(1) + EvaluationPoint(2) - 4.0_C_DOUBLE)**2 + &
+      (EvaluationPoint(1) - EvaluationPoint(2) - 2.0_C_DOUBLE)**2
+  end function ChannelObjective
+
+  !|x1 + x2| + 0.1 (x1 - x2): a V-shaped crease along x1 + x2 = 0, whose value
+  !keeps falling along the crease as x1 falls, so the floor of the crease is
+  !the corner (-4, 4) of the box [-4, 0] x [0, 6], and a point on the crease is
+  !one which no step along an axis improves.
+  function CreaseObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    Value = abs(EvaluationPoint(1) + EvaluationPoint(2)) + &
+      0.1_C_DOUBLE * (EvaluationPoint(1) - EvaluationPoint(2))
+  end function CreaseObjective
 
   !1e6 (x - 0.7)^2: a steep valley, whose value stays large close to the
   !minimum.
@@ -3174,6 +3206,194 @@ TEST_E(FOAFortranPowellBowlNominal)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranMadsBowlNominal)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: BowlObjective, &
+                            DiagonalValleyObjective, &
+                            ChannelObjective
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Expected(2)
+  integer(C_SIZE_T) :: MaxIterations
+
+  LowerBounds   = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds   = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Expected      = [2.0_C_DOUBLE, 3.0_C_DOUBLE]
+  MaxIterations = 200_C_SIZE_T
+  Tolerance     = 1.0E-12_C_DOUBLE
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = BowlObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  !The bowl is centered inside the box but not at its midpoint, so both
+  !coordinates have to move, and the step has to be halved to Tolerance before
+  !the search stops.
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+
+  !No point outside the box is evaluated, so the estimate never leaves it.
+  ASSERT(all(Minimum >= LowerBounds))
+  ASSERT(all(Minimum <= UpperBounds))
+
+  !The valley runs along a diagonal, so a step along an axis leaves it: the
+  !axes walk the estimate down to the corner the valley falls into, and the
+  !corner is reached exactly.
+  LowerBounds = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds = [4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Expected    = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = DiagonalValleyObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+
+  !The channel is narrow and its floor is at (3, 1): a step along an axis
+  !leaves the channel and is rejected, so the axes are of no use here, while
+  !the directions of the frame are not all outside the channel. The floor is
+  !reached exactly, and it is where the run stops.
+  LowerBounds = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds = [4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Expected    = [3.0_C_DOUBLE, 1.0_C_DOUBLE]
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = ChannelObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranPowellCreaseAccuracyEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: CreaseObjective
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              GoldenSectionMinimization, &
+                                              MinimizationInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: CreasePoint(2), CreaseFloor(2), CreaseValue
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => GoldenSectionMinimization
+
+  LowerBounds            = [-4.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [ 0.0_C_DOUBLE, 6.0_C_DOUBLE]
+  CreasePoint            = [-3.0_C_DOUBLE, 3.0_C_DOUBLE]
+  CreaseFloor            = [-4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  MaxIterations          = 200_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = CreaseObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  !The kink defeats a line search. The sweep along x1 minimizes the segment
+  !which the box clips out of the line, and that minimum is on the crease, at
+  !the projection of the midpoint (-2, 3); the sweep along x2 has its minimum
+  !at its own start there, so it does not move. The next sweep moves nowhere,
+  !the displacement test ends the run, and the answer is the crease point.
+  ASSERT(all(abs(Minimum - CreasePoint) <= 1.0E-10_C_DOUBLE))
+
+  !That point is on the crease and not at the floor of it: the value keeps
+  !falling along the crease towards the corner (-4, 4), which the box holds
+  !and which is better by 0.2.
+  CreaseValue = CreaseObjective(Minimum)
+  ASSERT(abs(CreaseValue + 0.6_C_DOUBLE) <= 1.0E-10_C_DOUBLE)
+  ASSERT(CreaseObjective(CreaseFloor) <= CreaseValue - 0.19_C_DOUBLE)
+  ASSERT(all(Minimum >= LowerBounds))
+  ASSERT(all(Minimum <= UpperBounds))
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsCreaseAccuracyEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: CreaseObjective
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: CreasePoint(2), CreaseFloor(2), CreaseValue, Capped(2)
+  integer(C_SIZE_T) :: MaxIterations
+
+  LowerBounds   = [-4.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds   = [ 0.0_C_DOUBLE, 6.0_C_DOUBLE]
+  CreasePoint   = [-3.0_C_DOUBLE, 3.0_C_DOUBLE]
+  CreaseFloor   = [-4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  MaxIterations = 4000_C_SIZE_T
+  Tolerance     = 1.0E-12_C_DOUBLE
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = CreaseObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  !The crease point is where a poll of the axes is stuck: every step along an
+  !axis from it increases the objective, and the Powell test of this suite
+  !returns that point. This poll is not stuck there, because its frame turns:
+  !an iteration arrives whose directions run along the crease, and the run
+  !walks down it to the corner which ends it.
+  ASSERT(all(abs(Minimum - CreaseFloor) <= 1.0E-8_C_DOUBLE))
+
+  !The value it returns is the floor of the crease to the same accuracy, while
+  !the point the axes hold is far above it.
+  CreaseValue = CreaseObjective(Minimum)
+  ASSERT(abs(CreaseValue + 0.8_C_DOUBLE) <= 1.0E-8_C_DOUBLE)
+  ASSERT(CreaseObjective(CreasePoint) >= CreaseValue + 0.19_C_DOUBLE)
+
+  !The walk is a sequence of whole steps and the poll size halves at every
+  !iteration which does not improve, so it needs a budget of its own: about
+  !fifteen hundred iterations here. The poll size, and not the budget, is what
+  !ends the run at the floor, so a cap twice as large returns the same point.
+  Capped = MadsMinimization(LowerBounds       = LowerBounds, &
+                            UpperBounds       = UpperBounds, &
+                            ObjectiveFunction = CreaseObjective, &
+                            MaxIterations     = 8000_C_SIZE_T, &
+                            Tolerance         = Tolerance)
+
+  ASSERT(all(abs(Capped - Minimum) <= 0.0_C_DOUBLE))
+
+  !No point outside the box is evaluated, so the estimate never leaves it.
+  ASSERT(all(Minimum >= LowerBounds))
+  ASSERT(all(Minimum <= UpperBounds))
+
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranOneDimensionalNominal,
@@ -3190,7 +3410,8 @@ TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranMinimumCallbackProtocolNominal,
            FOAFortranBrentOneDimensionalNominal,
            FOAFortranBrentSquareOneDimensionalNominal,
-           FOAFortranPowellBowlNominal);
+           FOAFortranPowellBowlNominal,
+           FOAFortranMadsBowlNominal);
 
 TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranExactZeroAtPivotEdgeCase,
@@ -3221,7 +3442,9 @@ TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranBrentNaNEncounteredEdgeCase,
            FOAFortranBrentFlatObjectiveEdgeCase,
            FOAFortranBrentNonUnimodalEdgeCase,
-           FOAFortranBrentOverflowEdgeCase);
+           FOAFortranBrentOverflowEdgeCase,
+           FOAFortranPowellCreaseAccuracyEdgeCase,
+           FOAFortranMadsCreaseAccuracyEdgeCase);
 
 TEST_SUITE(FOAFortranStructuralSuite,
            FOAFortranNaNPivotEdgeCase,
