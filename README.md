@@ -80,7 +80,12 @@ which joins two pivots $\textbf{a}$ and $\textbf{b}$ of $\mathbb{R}^n$:
 - **`GoldenSectionMinimization`** — minimum of a unimodal function. The bracket keeps a fraction $\rho = (\sqrt{5} - 1)/2$ of its width per iteration, so after $k$ iterations the returned point lies within $\rho^k |\textbf{b} - \textbf{a}| / 2$ of a minimizer, in the largest component.
 - **`BrentMinimization`** — the same minimum by successive parabolic interpolation, with the golden-section step whenever the parabola is not trusted: superlinear on a smooth function, and no worse than golden-section search up to a small factor in the iteration count.
 
-Only the sign change, or the unimodality, is assumed: neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow, and a point of the segment is a convex combination of the pivots. The objective is a callback, optionally carrying a caller-defined context. No error code is returned: a rejected argument, a segment which does not bracket a sign change, a function which is not unimodal, or a NaN value leaves the result filled with NaN, and `Tolerance` is a stopping rule rather than a promise, so the caller validates the result. FOA keeps no global state and needs no storage beyond a few work arrays sized by the point, so concurrent calls are safe provided the callback is thread-safe.
+Only the sign change, or the unimodality, is assumed: neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow. The objective is a callback, optionally carrying a caller-defined context. `Tolerance` is a stopping rule rather than a promise, so the caller validates the result, and every routine reports whether it stopped on a rule of its own or ran out of iterations: `Converged` on the Fortran side, the return value on the C side.
+
+Direct minimization over a hyperrectangle:
+
+- **`PowellMinimization`** — minimum over a hyperrectangle by a set of conjugate directions, which starts as the axes of $\mathbb{R}^n$: every sweep minimizes along each direction of the set with a segment minimizer the caller supplies. It is fast on a smooth function, and the set is never reset, so the answer is not guaranteed to be a critical point.
+- **`MadsMinimization`** — the same minimum by mesh adaptive direct search: every iteration polls the axes and then a frame which turns, a poll which fails halves the step, and the run stops at a step no longer than `Tolerance` or at the budget. This method is asymptotically convergent to a Clarke-stationary point: a point no direction decreases to first order, and a critical point whenever the objective is differentiable.
 
 ## Message Coding Interface (MCI)
 

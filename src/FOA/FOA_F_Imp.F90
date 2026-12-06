@@ -5,13 +5,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, &
                                            IEEE_IS_NAN, &
                                            IEEE_QUIET_NAN, &
-                                           IEEE_VALUE
+                                           IEEE_VALUE, &
+                                           IEEE_POSITIVE_INF, &
+                                           IEEE_NEGATIVE_INF
 
   implicit none
 
   real(C_DOUBLE), parameter :: InvGoldenRatio = (sqrt(5.0_C_DOUBLE) - 1.0_C_DOUBLE) / 2.0_C_DOUBLE
   real(C_DOUBLE), parameter :: CGolden        = (3.0_C_DOUBLE - sqrt(5.0_C_DOUBLE)) / 2.0_C_DOUBLE
   real(C_DOUBLE), parameter :: EpsDouble      = epsilon(0.0_C_DOUBLE)
+  real(C_DOUBLE), parameter :: StepSigns(2)   = [1.0_C_DOUBLE, -1.0_C_DOUBLE]
 
   contains
 
@@ -23,12 +26,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: fa, fb, fRoot
     integer(C_SIZE_T) :: i
 
-    Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot,  KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot,  KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -54,12 +62,14 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Root = a
+      Result    = a
+      Converged = .true.
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Root = b
+      Result    = b
+      Converged = .true.
       return
     endif
 
@@ -69,32 +79,38 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     do i = 1_C_SIZE_T, MaxIterations
       !Half of each end is summed separately, so the midpoint cannot overflow
       !even when the bracket nearly fills the range of the type.
-      Root = a / 2.0_C_DOUBLE + b / 2.0_C_DOUBLE
+      Result = a / 2.0_C_DOUBLE + b / 2.0_C_DOUBLE
 
       !The two ends are adjacent representable values,
       !no point lies strictly between them, and
       !the last estimate is the answer.
-      if (all(Root <= min(a, b) .or. Root >= max(a, b))) return
-
-      if (present(UserContext)) then
-        fRoot = LocalObjective(EvaluationPoint = Root, &
-                               UserContext = UserContext)
-      else
-        fRoot = LocalObjective(EvaluationPoint = Root)
-      endif
-
-      if (IEEE_IS_NAN(fRoot)) then
-        Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+      if (all(Result <= min(a, b) .or. Result >= max(a, b))) then
+        Converged = .true.
         return
       endif
 
-      if (abs(fRoot) <= Tolerance) return
+      if (present(UserContext)) then
+        fRoot = LocalObjective(EvaluationPoint = Result, &
+                               UserContext = UserContext)
+      else
+        fRoot = LocalObjective(EvaluationPoint = Result)
+      endif
+
+      if (IEEE_IS_NAN(fRoot)) then
+        Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+        return
+      endif
+
+      if (abs(fRoot) <= Tolerance) then
+        Converged = .true.
+        return
+      endif
 
       if ((fRoot < 0.0_C_DOUBLE) .eqv. (fa < 0.0_C_DOUBLE)) then
-        a  = Root
+        a  = Result
         fa = fRoot
       else
-        b = Root
+        b = Result
       endif
     enddo
 
@@ -110,12 +126,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     logical           :: Exhausted
     integer(C_SIZE_T) :: i
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -169,10 +190,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     do i = 1_C_SIZE_T, MaxIterations
-      if (Exhausted) exit
+      if (Exhausted) then
+        Converged = .true.
+        exit
+      endif
 
       Width = hi - lo
-      if (Width * Scale <= Tolerance) exit
+      if (Width * Scale <= Tolerance) then
+        Converged = .true.
+        exit
+      endif
 
       if (fa < fb) then
         hi = bT
@@ -185,7 +212,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         a     = (1.0_C_DOUBLE - aT) * LeftPivot + aT * RightPivot
 
         Exhausted = all(abs(a - b) <= 0.0_C_DOUBLE)
-        if (Exhausted) exit
+        if (Exhausted) then
+          Converged = .true.
+          exit
+        endif
 
         if (present(UserContext)) then
           fa = LocalObjective(EvaluationPoint = a, &
@@ -206,7 +236,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         b     = (1.0_C_DOUBLE - bT) * LeftPivot + bT * RightPivot
 
         Exhausted = all(abs(b - a) <= 0.0_C_DOUBLE)
-        if (Exhausted) exit
+        if (Exhausted) then
+          Converged = .true.
+          exit
+        endif
 
         if (present(UserContext)) then
           fb = LocalObjective(EvaluationPoint = b, &
@@ -220,7 +253,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     enddo
 
     t       = (lo + hi) / 2.0_C_DOUBLE
-    Minimum = (1.0_C_DOUBLE - t) * LeftPivot + t * RightPivot
+    Result  = (1.0_C_DOUBLE - t) * LeftPivot + t * RightPivot
 
   end procedure GoldenSectionMinimization
 
@@ -235,12 +268,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: ta, tb, tc, Tol1, xm
     integer(C_SIZE_T) :: i
 
-    Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -266,12 +304,14 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Root = a
+      Result    = a
+      Converged = .true.
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Root = b
+      Result    = b
+      Converged = .true.
       return
     endif
 
@@ -322,7 +362,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Tol1 = 2.0_C_DOUBLE * EpsDouble * abs(tb)
       xm   = 0.5_C_DOUBLE * (tc - tb)
 
-      if (abs(xm) <= Tol1) exit
+      if (abs(xm) <= Tol1) then
+        Converged = .true.
+        exit
+      endif
 
       !The step is the inverse quadratic interpolation through the three most
       !recent estimates, or the secant through the two most recent ones when
@@ -384,17 +427,18 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
 
       if (IEEE_IS_NAN(fb)) then
-        Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+        Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
         return
       endif
 
       if (abs(fb) <= Tolerance) then
-        Root = b
+        Result    = b
+        Converged = .true.
         return
       endif
     enddo
 
-    Root = b
+    Result = b
 
   end procedure BrentRootFinding
 
@@ -409,12 +453,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     integer(C_SIZE_T) :: i
     logical           :: Exhausted
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -475,12 +524,18 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     e = 0.0_C_DOUBLE
 
     do i = 1_C_SIZE_T, MaxIterations
-      if (Exhausted) exit
+      if (Exhausted) then
+        Converged = .true.
+        exit
+      endif
 
       Center = (lo + hi) / 2.0_C_DOUBLE
       Width  = hi - lo
 
-      if (Width * Scale <= 2.0_C_DOUBLE * Tolerance) exit
+      if (Width * Scale <= 2.0_C_DOUBLE * Tolerance) then
+        Converged = .true.
+        exit
+      endif
 
       !The step is the vertex of the parabola through (x, fx), (w, fw) and
       !(v, fv) when that vertex lies inside the bracket and is closer to x
@@ -534,9 +589,15 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
       !The step cannot move the estimate: the bracket is at the resolution of
       !the type and the last estimate is the answer.
-      if (abs(u - x) <= 0.0_C_DOUBLE) exit
+      if (abs(u - x) <= 0.0_C_DOUBLE) then
+        Converged = .true.
+        exit
+      endif
 
-      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) exit
+      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) then
+        Converged = .true.
+        exit
+      endif
 
       Trial = (1.0_C_DOUBLE - u) * LeftPivot + u * RightPivot
 
@@ -583,8 +644,525 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
     enddo
 
-    Minimum = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
+    Result = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
 
   end procedure BrentMinimization
+
+  !Implements the R^n-generalized Liang-Barsky algorithm.
+  !Internal use only.
+  pure subroutine RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                         LowerBounds, &
+                                                         UpperBounds, &
+                                                         Point, &
+                                                         Slope, &
+                                                         MinParam, &
+                                                         MaxParam)
+    integer(C_SIZE_T), intent(in)  :: Dimension
+    real(C_DOUBLE),    intent(in)  :: LowerBounds(Dimension), &
+                                      UpperBounds(Dimension), &
+                                      Point(Dimension), &
+                                      Slope(Dimension)
+    real(C_DOUBLE),    intent(out) :: MinParam, &
+                                      MaxParam
+
+    real(C_DOUBLE)    :: vL, vU
+    integer(C_SIZE_T) :: i
+
+    MinParam = IEEE_VALUE(MinParam, IEEE_NEGATIVE_INF)
+    MaxParam = IEEE_VALUE(MaxParam, IEEE_POSITIVE_INF)
+
+    do i = 1_C_SIZE_T, Dimension
+      if (abs(Slope(i)) > EpsDouble) then
+        vL       = (LowerBounds(i) - Point(i)) / Slope(i)
+        vU       = (UpperBounds(i) - Point(i)) / Slope(i)
+        MinParam = max(MinParam, min(vL, vU))
+        MaxParam = min(MaxParam, max(vL, vU))
+      endif
+    enddo
+
+  end subroutine RnLineIntersectionWithRnHyperrectangle
+
+  module procedure PowellMinimization
+    integer(C_SIZE_T) :: Dimension, i, j, MaxDecreaseIndex
+
+    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
+    procedure(MinimizationProcedureInterface),      pointer :: LocalMinimizer
+
+    real(C_DOUBLE) :: MinimizerTolerance
+
+    real(C_DOUBLE) :: Directions(size(LowerBounds, KIND = C_SIZE_T), &
+                                 size(LowerBounds, KIND = C_SIZE_T)), &
+                      Estimate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      SweepStart(size(LowerBounds, KIND = C_SIZE_T)), &
+                      LeftPivot(size(LowerBounds, KIND = C_SIZE_T)), &
+                      RightPivot(size(LowerBounds, KIND = C_SIZE_T)), &
+                      SegmentMinimum(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Displacement(size(LowerBounds, KIND = C_SIZE_T)), &
+                      ConjugateDirection(size(LowerBounds, KIND = C_SIZE_T)), &
+                      ExtrapolatedPoint(size(LowerBounds, KIND = C_SIZE_T))
+
+    real(C_DOUBLE) :: fStart, MaxDecrease, fEstimate, &
+                      MinParam, MaxParam, fCandidate, &
+                      Decrease, DisplacementNorm, &
+                      fExtrapolated, ExtrapolationTest
+
+    logical :: MinimizerConverged
+
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
+
+    Dimension = size(LowerBounds, KIND = C_SIZE_T)
+
+    if (size(LowerBounds, KIND = C_SIZE_T) /= &
+        size(UpperBounds, KIND = C_SIZE_T)) return
+
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
+
+    if (.not.associated(ObjectiveFunction)) return
+    LocalObjective => ObjectiveFunction
+
+    if (.not.associated(MinimizationProcedure)) return
+    LocalMinimizer => MinimizationProcedure
+
+    if (Tolerance < 0.0_C_DOUBLE) return
+    if (IEEE_IS_NAN(Tolerance)) return
+    if (MaxIterations <= 0_C_SIZE_T) return
+    if (MinimizerMaxIterations <= 0_C_SIZE_T) return
+
+    if (any(.not.IEEE_IS_FINITE(LowerBounds))) return
+    if (any(.not.IEEE_IS_FINITE(UpperBounds))) return
+
+    if (any(LowerBounds > UpperBounds)) return
+
+    MinimizerTolerance = 0.1_C_DOUBLE * Tolerance
+
+    !The direction set starts as the axes of R^n.
+    Directions = 0.0_C_DOUBLE
+    do i = 1_C_SIZE_T, Dimension
+      Directions(i, i) = 1.0_C_DOUBLE
+    enddo
+
+    Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
+
+    if (present(UserContext)) then
+      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
+                                 UserContext = UserContext)
+    else
+      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+    endif
+
+    if (IEEE_IS_NAN(fEstimate)) return
+
+    do i = 1_C_SIZE_T, MaxIterations
+
+      fStart = fEstimate
+
+      MaxDecrease      = 0.0_C_DOUBLE
+      MaxDecreaseIndex = 0_C_SIZE_T
+
+      SweepStart = Estimate
+
+      do j = 1_C_SIZE_T, Dimension
+
+        call RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                    LowerBounds, &
+                                                    UpperBounds, &
+                                                    Estimate, &
+                                                    Directions(:, j), &
+                                                    MinParam, &
+                                                    MaxParam)
+
+        LeftPivot  = min(max(Estimate + MinParam * Directions(:, j), LowerBounds), UpperBounds)
+        RightPivot = min(max(Estimate + MaxParam * Directions(:, j), LowerBounds), UpperBounds)
+
+        if (present(UserContext)) then
+          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                          RightPivot = RightPivot, &
+                                          ObjectiveFunction = LocalObjective, &
+                                          MaxIterations = MinimizerMaxIterations, &
+                                          Tolerance = MinimizerTolerance, &
+                                          UserContext = UserContext, &
+                                          Converged = MinimizerConverged)
+        else
+          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                          RightPivot = RightPivot, &
+                                          ObjectiveFunction = LocalObjective, &
+                                          MaxIterations = MinimizerMaxIterations, &
+                                          Tolerance = MinimizerTolerance, &
+                                          Converged = MinimizerConverged)
+        endif
+
+        if (any(IEEE_IS_NAN(SegmentMinimum))) return
+
+        if (present(UserContext)) then
+          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+        else
+          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+        endif
+
+        if (IEEE_IS_NAN(fCandidate)) return
+
+        !The direction which decreased the objective the most is the one
+        !the extrapolation test may replace.
+        Decrease = fEstimate - fCandidate
+        if (Decrease > MaxDecrease) then
+          MaxDecrease      = Decrease
+          MaxDecreaseIndex = j
+        endif
+
+        Estimate  = SegmentMinimum
+        fEstimate = fCandidate
+
+      enddo
+
+      !The displacement of a sweep, normalized, is the candidate conjugate
+      !direction.
+      Displacement     = Estimate - SweepStart
+      DisplacementNorm = norm2(Displacement)
+
+      !A zero norm divides nothing: it is the exact answer when the sweep did
+      !not move at all.
+      if (DisplacementNorm <= Tolerance) then
+        Result    = Estimate
+        Converged = .true.
+        return
+      endif
+
+      !A unit vector keeps the clipping and the slope test conditioned.
+      ConjugateDirection = Displacement / DisplacementNorm
+
+      !The extrapolation test of Powell: the candidate direction is accepted
+      !only when the extrapolated point improves on the start of the sweep and
+      !the decrease it promises is worth replacing the best direction. The
+      !point is clamped, so the objective is never evaluated outside the box.
+      ExtrapolatedPoint = min(max(2.0_C_DOUBLE * Estimate - SweepStart, &
+                                  LowerBounds), &
+                              UpperBounds)
+
+      if (present(UserContext)) then
+        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint, UserContext = UserContext)
+      else
+        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint)
+      endif
+
+      if (IEEE_IS_NAN(fExtrapolated)) return
+
+      if (MaxDecreaseIndex >= 1_C_SIZE_T .and. MaxDecrease > 0.0_C_DOUBLE) then
+
+        ExtrapolationTest = 2.0_C_DOUBLE * (fStart - 2.0_C_DOUBLE * fEstimate + fExtrapolated) * &
+          (fStart - fEstimate - MaxDecrease)**2 - &
+          MaxDecrease * (fStart - fExtrapolated)**2
+
+        if (fExtrapolated < fStart .and. ExtrapolationTest < 0.0_C_DOUBLE) then
+
+          !The accepted direction is minimized along before it joins the set.
+          call RnLineIntersectionWithRnHyperrectangle(Dimension, &
+                                                      LowerBounds, &
+                                                      UpperBounds, &
+                                                      Estimate, &
+                                                      ConjugateDirection, &
+                                                      MinParam, &
+                                                      MaxParam)
+
+          LeftPivot  = min(max(Estimate + MinParam * ConjugateDirection, LowerBounds), UpperBounds)
+          RightPivot = min(max(Estimate + MaxParam * ConjugateDirection, LowerBounds), UpperBounds)
+
+          if (present(UserContext)) then
+            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                            RightPivot = RightPivot, &
+                                            ObjectiveFunction = LocalObjective, &
+                                            MaxIterations = MinimizerMaxIterations, &
+                                            Tolerance = MinimizerTolerance, &
+                                            UserContext = UserContext, &
+                                            Converged = MinimizerConverged)
+          else
+            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                            RightPivot = RightPivot, &
+                                            ObjectiveFunction = LocalObjective, &
+                                            MaxIterations = MinimizerMaxIterations, &
+                                            Tolerance = MinimizerTolerance, &
+                                            Converged = MinimizerConverged)
+          endif
+
+          if (any(IEEE_IS_NAN(SegmentMinimum))) return
+
+          if (present(UserContext)) then
+            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+          else
+            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+          endif
+
+          if (IEEE_IS_NAN(fCandidate)) return
+
+          Estimate  = SegmentMinimum
+          fEstimate = fCandidate
+
+          Directions(:, MaxDecreaseIndex) = ConjugateDirection
+
+        endif
+
+      endif
+
+    enddo
+
+    Result = Estimate
+
+  end procedure PowellMinimization
+
+  module procedure MadsMinimization
+    integer(C_SIZE_T) :: Dimension, Iteration, j, i
+    integer(C_SIZE_T) :: Bases(size(LowerBounds, KIND = C_SIZE_T))
+
+    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
+
+    real(C_DOUBLE) :: Estimate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Candidate(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Direction(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Vector(size(LowerBounds, KIND = C_SIZE_T)), &
+                      Frame(size(LowerBounds, KIND = C_SIZE_T), &
+                            size(LowerBounds, KIND = C_SIZE_T))
+
+    real(C_DOUBLE) :: fEstimate, StepSize, MeshSize, Scale, fCandidate, Norm
+
+    logical :: Improved, Moved, Undefined
+
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
+
+    Dimension = size(LowerBounds, KIND = C_SIZE_T)
+
+    if (size(LowerBounds, KIND = C_SIZE_T) /= &
+        size(UpperBounds, KIND = C_SIZE_T)) return
+
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
+
+    if (.not.associated(ObjectiveFunction)) return
+    LocalObjective => ObjectiveFunction
+
+    if (Tolerance < 0.0_C_DOUBLE) return
+    if (IEEE_IS_NAN(Tolerance)) return
+    if (MaxIterations <= 0_C_SIZE_T) return
+
+    if (any(.not.IEEE_IS_FINITE(LowerBounds))) return
+    if (any(.not.IEEE_IS_FINITE(UpperBounds))) return
+
+    if (any(LowerBounds > UpperBounds)) return
+
+    !The estimate starts at the midpoint of the box, and the poll size, the
+    !length of the moves the poll tries, at half of its widest component.
+    Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
+    StepSize = maxval((0.5_C_DOUBLE * UpperBounds) - &
+                      (0.5_C_DOUBLE * LowerBounds))
+
+    if (present(UserContext)) then
+      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
+                                 UserContext = UserContext)
+    else
+      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+    endif
+
+    if (IEEE_IS_NAN(fEstimate)) return
+
+    !The bases of the Halton sequence which turns the frame: the first primes,
+    !so that its points are equidistributed whatever the dimension is.
+    do j = 1_C_SIZE_T, Dimension
+      Bases(j) = NthPrime(j)
+    enddo
+
+    Undefined = .false.
+
+    do Iteration = 1_C_SIZE_T, MaxIterations
+
+      !A poll size no longer than Tolerance is not worth a trial point.
+      if (StepSize <= Tolerance) then
+        Converged = .true.
+        exit
+      endif
+
+      Improved = .false.
+      Moved    = .false.
+
+      !The lattice the trial points are snapped to: as coarse as the move while
+      !the move is longer than one, and its square below that, where it is far
+      !finer than the move.
+      MeshSize = min(StepSize, StepSize * StepSize)
+      if (abs(MeshSize) <= 0.0_C_DOUBLE) MeshSize = StepSize
+
+      if (Dimension > 1_C_SIZE_T) then
+
+        do j = 1_C_SIZE_T, Dimension
+          Vector(j) = 2.0_C_DOUBLE * HaltonValue(Iteration, Bases(j))
+        enddo
+
+        !The Halton point read on (-1, 1): with
+        !v = u + sign(u1) |u| e1, the matrix I - 2 v v^T / (v^T v) is
+        !orthogonal, and its columns are the frame.
+        Vector = Vector - 1.0_C_DOUBLE
+
+        Norm      = norm2(Vector)
+        Vector(1) = Vector(1) + sign(Norm, Vector(1))
+        Norm      = dot_product(Vector, Vector)
+
+        do j = 1_C_SIZE_T, Dimension
+          Direction    = (-2.0_C_DOUBLE * Vector(j) / Norm) * Vector
+          Direction(j) = Direction(j) + 1.0_C_DOUBLE
+          Frame(:, j)  = Direction
+        enddo
+
+      endif
+
+      !The poll: the axes of R^n, in both senses, one axis at a time.
+      do j = 1_C_SIZE_T, Dimension
+        do i = 1_C_SIZE_T, 2_C_SIZE_T
+
+          Direction    = 0.0_C_DOUBLE
+          Direction(j) = StepSigns(i)
+
+          call Poll(Direction)
+          if (Improved .or. Undefined) exit
+
+        enddo
+        if (Improved .or. Undefined) exit
+      enddo
+
+      !The poll continues with the frame, column by column.
+      if ((.not.Improved) .and. (.not.Undefined) .and. &
+          (Dimension > 1_C_SIZE_T)) then
+
+        do j = 1_C_SIZE_T, Dimension
+          do i = 1_C_SIZE_T, 2_C_SIZE_T
+
+            Direction = StepSigns(i) * Frame(:, j)
+
+            call Poll(Direction)
+            if (Improved .or. Undefined) exit
+
+          enddo
+          if (Improved .or. Undefined) exit
+        enddo
+
+      endif
+
+      if (Undefined) return
+
+      if (.not.Improved) then
+
+        !A poll which failed refines the step, and with it the mesh.
+        StepSize = 0.5_C_DOUBLE * StepSize
+
+        !A poll which can move nothing is rounding.
+        if (.not.Moved) then
+          Converged = .true.
+          exit
+        endif
+
+      endif
+
+    enddo
+
+    Result = Estimate
+
+  contains
+
+    !One trial point of the poll: the estimate moved by one step along Trial,
+    !snapped to the mesh and clipped to the box. A trial point which decreases
+    !the objective becomes the estimate and ends the poll of the iteration.
+    subroutine Poll(Trial)
+      real(C_DOUBLE), intent(in) :: Trial(:)
+
+      Scale     = StepSize / MeshSize
+      Candidate = Estimate + (MeshSize * anint(Scale * Trial))
+      Candidate = min(max(Candidate, LowerBounds), UpperBounds)
+
+      !A trial point which the box holds at the estimate is not a trial point.
+      if (all(abs(Candidate - Estimate) <= 0.0_C_DOUBLE)) return
+      Moved = .true.
+
+      if (present(UserContext)) then
+        fCandidate = LocalObjective(EvaluationPoint = Candidate, &
+                                    UserContext = UserContext)
+      else
+        fCandidate = LocalObjective(EvaluationPoint = Candidate)
+      endif
+
+      if (IEEE_IS_NAN(fCandidate)) then
+        Undefined = .true.
+        return
+      endif
+
+      if (fCandidate < fEstimate) then
+        Estimate  = Candidate
+        fEstimate = fCandidate
+        Improved  = .true.
+      endif
+
+    end subroutine Poll
+
+  end procedure MadsMinimization
+
+  !The value the Halton sequence of a base takes at an index: the digits of the
+  !index in that base, reflected about the decimal point and read as a
+  !fraction. The sequence of a base is dense in the unit interval, and the
+  !sequence of a set of bases is dense in the unit hypercube of their number.
+  pure function HaltonValue(Index, Base) result(Value)
+    integer(C_SIZE_T), intent(in) :: Index, Base
+    real(C_DOUBLE)                :: Value
+    integer(C_SIZE_T)             :: Rest
+    real(C_DOUBLE)                :: Factor
+
+    Value  = 0.0_C_DOUBLE
+    Factor = 1.0_C_DOUBLE
+    Rest   = Index
+
+    do while (Rest > 0_C_SIZE_T)
+      Factor = Factor / real(Base, C_DOUBLE)
+      Value  = Value + (Factor * real(mod(Rest, Base), C_DOUBLE))
+      Rest   = Rest / Base
+    enddo
+
+  end function HaltonValue
+
+  !The Ordinal-th prime, by trial division.
+  pure function NthPrime(Ordinal) result(Prime)
+    integer(C_SIZE_T), intent(in) :: Ordinal
+    integer(C_SIZE_T)             :: Prime
+    integer(C_SIZE_T)             :: Candidate, Divisor, Found
+    logical                       :: IsPrime
+
+    Prime     = 2_C_SIZE_T
+    Candidate = 2_C_SIZE_T
+    Found     = 0_C_SIZE_T
+
+    do while (Found < Ordinal)
+
+      IsPrime = .true.
+      Divisor = 2_C_SIZE_T
+
+      do while (Divisor <= (Candidate / Divisor))
+        if (mod(Candidate, Divisor) == 0_C_SIZE_T) then
+          IsPrime = .false.
+          exit
+        endif
+        Divisor = Divisor + 1_C_SIZE_T
+      enddo
+
+      if (IsPrime) then
+        Prime = Candidate
+        Found = Found + 1_C_SIZE_T
+      endif
+
+      Candidate = Candidate + 1_C_SIZE_T
+
+    enddo
+
+  end function NthPrime
 
 end submodule FOA_F_Implementation
