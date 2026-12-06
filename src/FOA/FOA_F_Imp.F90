@@ -683,21 +683,23 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
     Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
 
+    if (present(UserContext)) then
+      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
+                                 UserContext = UserContext)
+    else
+      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+    endif
+
+    if (IEEE_IS_NAN(fEstimate)) return
+
     do i = 1_C_SIZE_T, MaxIterations
 
-      if (present(UserContext)) then
-        fStart = LocalObjective(EvaluationPoint = Estimate, UserContext = UserContext)
-      else
-        fStart = LocalObjective(EvaluationPoint = Estimate)
-      endif
-
-      if (IEEE_IS_NAN(fStart)) return
+      fStart = fEstimate
 
       MaxDecrease      = 0.0_C_DOUBLE
       MaxDecreaseIndex = 0_C_SIZE_T
 
       SweepStart = Estimate
-      fEstimate  = fStart
 
       do j = 1_C_SIZE_T, Dimension
 
@@ -708,13 +710,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                                     Directions(:, j), &
                                                     MinParam, &
                                                     MaxParam)
-
-        !The clipped line is a segment of finite length only when the two
-        !parameters exist and are ordered; otherwise there is nothing to
-        !minimize on and the direction is skipped.
-        if (.not.(IEEE_IS_FINITE(MinParam) .and. &
-                  IEEE_IS_FINITE(MaxParam) .and. &
-                  MinParam <= MaxParam)) cycle
 
         LeftPivot  = min(max(Estimate + MinParam * Directions(:, j), LowerBounds), UpperBounds)
         RightPivot = min(max(Estimate + MaxParam * Directions(:, j), LowerBounds), UpperBounds)
@@ -805,42 +800,36 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                                       MinParam, &
                                                       MaxParam)
 
-          if (IEEE_IS_FINITE(MinParam) .and. &
-              IEEE_IS_FINITE(MaxParam) .and. &
-              MinParam <= MaxParam) then
+          LeftPivot  = min(max(Estimate + MinParam * ConjugateDirection, LowerBounds), UpperBounds)
+          RightPivot = min(max(Estimate + MaxParam * ConjugateDirection, LowerBounds), UpperBounds)
 
-            LeftPivot  = min(max(Estimate + MinParam * ConjugateDirection, LowerBounds), UpperBounds)
-            RightPivot = min(max(Estimate + MaxParam * ConjugateDirection, LowerBounds), UpperBounds)
-
-            if (present(UserContext)) then
-              SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                              RightPivot = RightPivot, &
-                                              ObjectiveFunction = LocalObjective, &
-                                              MaxIterations = MinimizerMaxIterations, &
-                                              Tolerance = MinimizerTolerance, &
-                                              UserContext = UserContext)
-            else
-              SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                              RightPivot = RightPivot, &
-                                              ObjectiveFunction = LocalObjective, &
-                                              MaxIterations = MinimizerMaxIterations, &
-                                              Tolerance = MinimizerTolerance)
-            endif
-
-            if (any(IEEE_IS_NAN(SegmentMinimum))) return
-
-            if (present(UserContext)) then
-              fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
-            else
-              fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
-            endif
-
-            if (IEEE_IS_NAN(fCandidate)) return
-
-            Estimate  = SegmentMinimum
-            fEstimate = fCandidate
-
+          if (present(UserContext)) then
+            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                            RightPivot = RightPivot, &
+                                            ObjectiveFunction = LocalObjective, &
+                                            MaxIterations = MinimizerMaxIterations, &
+                                            Tolerance = MinimizerTolerance, &
+                                            UserContext = UserContext)
+          else
+            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
+                                            RightPivot = RightPivot, &
+                                            ObjectiveFunction = LocalObjective, &
+                                            MaxIterations = MinimizerMaxIterations, &
+                                            Tolerance = MinimizerTolerance)
           endif
+
+          if (any(IEEE_IS_NAN(SegmentMinimum))) return
+
+          if (present(UserContext)) then
+            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+          else
+            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+          endif
+
+          if (IEEE_IS_NAN(fCandidate)) return
+
+          Estimate  = SegmentMinimum
+          fEstimate = fCandidate
 
           Directions(:, MaxDecreaseIndex) = ConjugateDirection
 

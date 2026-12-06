@@ -677,7 +677,9 @@ module FunctionalOptimizationAlgorithms
   !< -------------------------------------------------------------------------
   !<
   !< The method is robust: unlike PowellMinimization, a run converges, as the
-  !< iterations go on, to a critical point of the objective.
+  !< iterations go on, to a Clarke-stationary point of the objective: a point
+  !< which no direction decreases to first order, and which is a critical point
+  !< of an objective which is differentiable.
   !<
   !< Tolerance bounds the poll size, and not the value of the objective or the
   !< distance to a minimizer: it is a stopping rule and not a promise.
