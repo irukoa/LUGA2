@@ -99,17 +99,17 @@ module FunctionalOptimizationAlgorithms
   !< the segment scaled by a power of two.
   !<
   !< The search stops at whichever of these conditions comes first: a pivot at
-  !< which the objective vanishes, a value which is NaN, a residual |f(Root)|
+  !< which the objective vanishes, a value which is NaN, a residual |f(Result)|
   !< less than or equal to Tolerance, a bracket which cannot be halved any
-  !< further, or MaxIterations iterations. Root is the last estimate in every
+  !< further, or MaxIterations iterations. Result is the last estimate in every
   !< case. No flag reports which condition was met, and Tolerance is a
-  !< stopping rule and not a promise, so the caller validates Root.
+  !< stopping rule and not a promise, so the caller validates Result.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
-  !< Root holds an answer when the objective takes opposite signs at the
+  !< Result holds an answer when the objective takes opposite signs at the
   !< pivots or vanishes at one of them; otherwise, and on every rejection, the
   !< returned array is filled with NaN.
   !<
@@ -145,7 +145,7 @@ module FunctionalOptimizationAlgorithms
                                                    MaxIterations, &
                                                    Tolerance, &
                                                    UserContext) &
-      result(Root)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -153,7 +153,7 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Root(size(LeftPivot, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LeftPivot, KIND = C_SIZE_T))
     end function BisectionRootFinding
   end interface
 
@@ -256,7 +256,7 @@ module FunctionalOptimizationAlgorithms
                                                         MaxIterations, &
                                                         Tolerance, &
                                                         UserContext) &
-      result(Minimum)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -264,7 +264,7 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Minimum(size(LeftPivot, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LeftPivot, KIND = C_SIZE_T))
     end function GoldenSectionMinimization
   end interface
 
@@ -310,17 +310,17 @@ module FunctionalOptimizationAlgorithms
   !< superlinearly.
   !<
   !< The search stops at whichever of these conditions is met first: a pivot at
-  !< which the objective vanishes, a value which is NaN, a residual |f(Root)|
+  !< which the objective vanishes, a value which is NaN, a residual |f(Result)|
   !< less than or equal to Tolerance, a bracket which has reached the spacing
-  !< of the parameter, or MaxIterations iterations. Root is the last estimate
+  !< of the parameter, or MaxIterations iterations. Result is the last estimate
   !< in every case. No flag reports which condition was met, and Tolerance is a
-  !< stopping rule and not a promise, so the caller validates Root.
+  !< stopping rule and not a promise, so the caller validates Result.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
-  !< Root holds an answer when the objective takes opposite signs at the
+  !< Result holds an answer when the objective takes opposite signs at the
   !< pivots, or vanishes at one of them; otherwise, and on every rejection, the
   !< returned array is filled with NaN.
   !<
@@ -359,7 +359,7 @@ module FunctionalOptimizationAlgorithms
                                                MaxIterations, &
                                                Tolerance, &
                                                UserContext) &
-      result(Root)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -367,7 +367,7 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Root(size(LeftPivot, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LeftPivot, KIND = C_SIZE_T))
     end function BrentRootFinding
   end interface
 
@@ -468,7 +468,7 @@ module FunctionalOptimizationAlgorithms
                                                 MaxIterations, &
                                                 Tolerance, &
                                                 UserContext) &
-      result(Minimum)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -476,7 +476,7 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Minimum(size(LeftPivot, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LeftPivot, KIND = C_SIZE_T))
     end function BrentMinimization
   end interface
 
@@ -495,13 +495,13 @@ module FunctionalOptimizationAlgorithms
   !      an internal procedure gets a stack trampoline,
   !      and makes the executable require an executable stack.
   abstract interface
-    recursive module function MinimizationInterface(LeftPivot, &
-                                                    RightPivot, &
-                                                    ObjectiveFunction, &
-                                                    MaxIterations, &
-                                                    Tolerance, &
-                                                    UserContext) &
-      result(Minimum)
+    recursive module function MinimizationProcedureInterface(LeftPivot, &
+                                                             RightPivot, &
+                                                             ObjectiveFunction, &
+                                                             MaxIterations, &
+                                                             Tolerance, &
+                                                             UserContext) &
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -509,11 +509,11 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Minimum(size(LeftPivot, KIND = C_SIZE_T))
-    end function MinimizationInterface
+      real(C_DOUBLE) :: Result(size(LeftPivot, KIND = C_SIZE_T))
+    end function MinimizationProcedureInterface
   end interface
 
-  public :: MinimizationInterface
+  public :: MinimizationProcedureInterface
 
   !< PowellMinimization locates the minimum of an objective function over a
   !< hyperrectangle.
@@ -577,7 +577,7 @@ module FunctionalOptimizationAlgorithms
   !<
   !< -Every point at which the objective is evaluated lies inside the box.
   !< -MinimizationProcedure is a contract: it must be a segment minimizer
-  !<  conforming to MinimizationInterface, such as GoldenSectionMinimization or
+  !<  conforming to MinimizationProcedureInterface, such as GoldenSectionMinimization or
   !<  BrentMinimization, and it is called with an internal tolerance of a tenth
   !<  of Tolerance, so Tolerance must leave it a meaningful precision.
   !< -A non-finite bound (NaN or infinite), a size mismatch between the bounds,
@@ -606,7 +606,7 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: MinimizationProcedure must be a segment minimizer conforming to
-    !      MinimizationInterface, and MinimizerMaxIterations bounds its own
+    !      MinimizationProcedureInterface, and MinimizerMaxIterations bounds its own
     !      iterations.
     recursive module function PowellMinimization(LowerBounds, &
                                                  UpperBounds, &
@@ -616,17 +616,17 @@ module FunctionalOptimizationAlgorithms
                                                  MinimizationProcedure, &
                                                  MinimizerMaxIterations, &
                                                  UserContext) &
-      result(Minimum)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
       real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
-      procedure(MinimizationInterface),           pointer :: MinimizationProcedure
+      procedure(MinimizationProcedureInterface),           pointer :: MinimizationProcedure
       integer(C_SIZE_T), intent(in)                       :: MinimizerMaxIterations
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Minimum(size(LowerBounds, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LowerBounds, KIND = C_SIZE_T))
     end function PowellMinimization
   end interface
 
@@ -727,7 +727,7 @@ module FunctionalOptimizationAlgorithms
                                                MaxIterations, &
                                                Tolerance, &
                                                UserContext) &
-      result(Minimum)
+      result(Result)
       real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
       real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
@@ -735,7 +735,7 @@ module FunctionalOptimizationAlgorithms
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       class(*),          intent(inout), optional, pointer :: UserContext
 
-      real(C_DOUBLE) :: Minimum(size(LowerBounds, KIND = C_SIZE_T))
+      real(C_DOUBLE) :: Result(size(LowerBounds, KIND = C_SIZE_T))
     end function MadsMinimization
   end interface
 
@@ -767,15 +767,15 @@ module FunctionalOptimizationAlgorithms
   !< BisectionRootFinding, as called from C.
   !<
   !< Same contract as the Fortran function, with the C conventions: every
-  !< array is passed by address, and the result is written through the Root
+  !< array is passed by address, and the result is written through the Result
   !< address supplied by the caller.
   !<
-  !< -Root is filled with NaN before any other argument is validated, so a
+  !< -Result is filled with NaN before any other argument is validated, so a
   !<  rejected call still leaves the caller with a defined value.
-  !< -Root must not overlap either pivot: the NaN fill runs before the pivots
+  !< -Result must not overlap either pivot: the NaN fill runs before the pivots
   !<  are read, so an overlapping buffer would be overwritten and the call
   !<  would report the absence of an answer.
-  !< -A NULL pivot, a NULL objective, or a NULL Root is a rejection.
+  !< -A NULL pivot, a NULL objective, or a NULL Result is a rejection.
   !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
   !<  no objective is evaluated.
   !<
@@ -788,7 +788,7 @@ module FunctionalOptimizationAlgorithms
                                              ObjectiveFunction, &
                                              MaxIterations, &
                                              Tolerance, &
-                                             Root, &
+                                             Result, &
                                              UserContext) &
       bind(C, name="BisectionRootFinding")
       integer(C_SIZE_T), intent(in), value :: Dimension
@@ -797,7 +797,7 @@ module FunctionalOptimizationAlgorithms
       type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
       integer(C_SIZE_T), intent(in), value :: MaxIterations
       real(C_DOUBLE),    intent(in), value :: Tolerance
-      type(C_PTR),       intent(in), value :: Root
+      type(C_PTR),       intent(in), value :: Result
       type(C_PTR),       intent(in), value :: UserContext
     end subroutine BisectionRootFinding_C
   end interface
@@ -805,15 +805,15 @@ module FunctionalOptimizationAlgorithms
   !< GoldenSectionMinimization, as called from C.
   !<
   !< Same contract as the Fortran function, with the C conventions: every
-  !< array is passed by address, and the result is written through the Minimum
+  !< array is passed by address, and the result is written through the Result
   !< address supplied by the caller.
   !<
-  !< -Minimum is filled with NaN before any other argument is validated, so a
+  !< -Result is filled with NaN before any other argument is validated, so a
   !<  rejected call still leaves the caller with a defined value.
-  !< -Minimum must not overlap either pivot: the NaN fill runs before the pivots
+  !< -Result must not overlap either pivot: the NaN fill runs before the pivots
   !<  are read, so an overlapping buffer would be overwritten and the call
   !<  would report the absence of an answer.
-  !< -A NULL pivot, a NULL objective, or a NULL Minimum is a rejection.
+  !< -A NULL pivot, a NULL objective, or a NULL Result is a rejection.
   !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
   !<  no objective is evaluated.
   !<
@@ -826,7 +826,7 @@ module FunctionalOptimizationAlgorithms
                                                   ObjectiveFunction, &
                                                   MaxIterations, &
                                                   Tolerance, &
-                                                  Minimum, &
+                                                  Result, &
                                                   UserContext) &
       bind(C, name="GoldenSectionMinimization")
       integer(C_SIZE_T), intent(in), value :: Dimension
@@ -835,7 +835,7 @@ module FunctionalOptimizationAlgorithms
       type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
       integer(C_SIZE_T), intent(in), value :: MaxIterations
       real(C_DOUBLE),    intent(in), value :: Tolerance
-      type(C_PTR),       intent(in), value :: Minimum
+      type(C_PTR),       intent(in), value :: Result
       type(C_PTR),       intent(in), value :: UserContext
     end subroutine GoldenSectionMinimization_C
   end interface
@@ -843,15 +843,15 @@ module FunctionalOptimizationAlgorithms
   !< BrentRootFinding, as called from C.
   !<
   !< Same contract as the Fortran function, with the C conventions: every
-  !< array is passed by address, and the result is written through the Root
+  !< array is passed by address, and the result is written through the Result
   !< address supplied by the caller.
   !<
-  !< -Root is filled with NaN before any other argument is validated, so a
+  !< -Result is filled with NaN before any other argument is validated, so a
   !<  rejected call still leaves the caller with a defined value.
-  !< -Root must not overlap either pivot: the NaN fill runs before the pivots
+  !< -Result must not overlap either pivot: the NaN fill runs before the pivots
   !<  are read, so an overlapping buffer would be overwritten and the call
   !<  would report the absence of an answer.
-  !< -A NULL pivot, a NULL objective, or a NULL Root is a rejection.
+  !< -A NULL pivot, a NULL objective, or a NULL Result is a rejection.
   !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
   !<  no objective is evaluated.
   !<
@@ -864,7 +864,7 @@ module FunctionalOptimizationAlgorithms
                                          ObjectiveFunction, &
                                          MaxIterations, &
                                          Tolerance, &
-                                         Root, &
+                                         Result, &
                                          UserContext) &
       bind(C, name="BrentRootFinding")
       integer(C_SIZE_T), intent(in), value :: Dimension
@@ -873,7 +873,7 @@ module FunctionalOptimizationAlgorithms
       type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
       integer(C_SIZE_T), intent(in), value :: MaxIterations
       real(C_DOUBLE),    intent(in), value :: Tolerance
-      type(C_PTR),       intent(in), value :: Root
+      type(C_PTR),       intent(in), value :: Result
       type(C_PTR),       intent(in), value :: UserContext
     end subroutine BrentRootFinding_C
   end interface
@@ -881,15 +881,15 @@ module FunctionalOptimizationAlgorithms
   !< BrentMinimization, as called from C.
   !<
   !< Same contract as the Fortran function, with the C conventions: every
-  !< array is passed by address, and the result is written through the Minimum
+  !< array is passed by address, and the result is written through the Result
   !< address supplied by the caller.
   !<
-  !< -Minimum is filled with NaN before any other argument is validated, so a
+  !< -Result is filled with NaN before any other argument is validated, so a
   !<  rejected call still leaves the caller with a defined value.
-  !< -Minimum must not overlap either pivot: the NaN fill runs before the pivots
+  !< -Result must not overlap either pivot: the NaN fill runs before the pivots
   !<  are read, so an overlapping buffer would be overwritten and the call
   !<  would report the absence of an answer.
-  !< -A NULL pivot, a NULL objective, or a NULL Minimum is a rejection.
+  !< -A NULL pivot, a NULL objective, or a NULL Result is a rejection.
   !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
   !<  no objective is evaluated.
   !<
@@ -902,7 +902,7 @@ module FunctionalOptimizationAlgorithms
                                           ObjectiveFunction, &
                                           MaxIterations, &
                                           Tolerance, &
-                                          Minimum, &
+                                          Result, &
                                           UserContext) &
       bind(C, name="BrentMinimization")
       integer(C_SIZE_T), intent(in), value :: Dimension
@@ -911,9 +911,123 @@ module FunctionalOptimizationAlgorithms
       type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
       integer(C_SIZE_T), intent(in), value :: MaxIterations
       real(C_DOUBLE),    intent(in), value :: Tolerance
-      type(C_PTR),       intent(in), value :: Minimum
+      type(C_PTR),       intent(in), value :: Result
       type(C_PTR),       intent(in), value :: UserContext
     end subroutine BrentMinimization_C
+  end interface
+
+  !< Segment minimizer signature, as called from C.
+  !<
+  !< Same contract as MinimizationProcedureInterface, expressed with the C
+  !< conventions: the dimension as a size, the buffers as addresses, the
+  !< objective as a C_FUNPTR, and every argument passed by value.
+  !<
+  !< -The caller retains the ownership of every buffer: the minimizer only
+  !<  borrows it for the duration of the call.
+  !< -A NULL pivot, a NULL objective, or a NULL result is a rejection: the
+  !<  minimizer writes NaN and evaluates nothing.
+  abstract interface
+    subroutine MinimizationProcedureInterface_C(Dimension, &
+                                                LeftPivot, &
+                                                RightPivot, &
+                                                ObjectiveFunction, &
+                                                MaxIterations, &
+                                                Tolerance, &
+                                                Result, &
+                                                UserContext)
+      import C_SIZE_T, C_PTR, C_FUNPTR, C_DOUBLE
+      integer(C_SIZE_T), intent(in), value :: Dimension
+      type(C_PTR),       intent(in), value :: LeftPivot
+      type(C_PTR),       intent(in), value :: RightPivot
+      type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in), value :: MaxIterations
+      real(C_DOUBLE),    intent(in), value :: Tolerance
+      type(C_PTR),       intent(in), value :: Result
+      type(C_PTR),       intent(in), value :: UserContext
+    end subroutine MinimizationProcedureInterface_C
+  end interface
+
+  !< PowellMinimization, as called from C.
+  !<
+  !< Same contract as the Fortran function, with the C conventions: every
+  !< array is passed by address, both callbacks as C_FUNPTR, and the result is
+  !< written through the Result address supplied by the caller.
+  !<
+  !< -Result is filled with NaN before any other argument is validated, so a
+  !<  rejected call still leaves the caller with a defined value.
+  !< -Result must not overlap either bound: the NaN fill runs before the bounds
+  !<  are read, so an overlapping buffer would be overwritten and the call
+  !<  would report the absence of an answer.
+  !< -A NULL bound, a NULL objective, a NULL minimizer, or a NULL Result is a
+  !<  rejection.
+  !< -MinimizationProcedure is handed the address of ObjectiveFunction, so it
+  !<  evaluates the objective of the caller in place of the library.
+  !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
+  !<  no objective is evaluated.
+  !<
+  interface
+    !Note: The caller retains the ownership of every buffer: the entry point
+    !      only borrows them for the duration of the call.
+    module subroutine PowellMinimization_C(Dimension, &
+                                           LowerBounds, &
+                                           UpperBounds, &
+                                           ObjectiveFunction, &
+                                           MaxIterations, &
+                                           Tolerance, &
+                                           MinimizationProcedure, &
+                                           MinimizerMaxIterations, &
+                                           Result, &
+                                           UserContext) &
+      bind(C, name="PowellMinimization")
+      integer(C_SIZE_T), intent(in), value :: Dimension
+      type(C_PTR),       intent(in), value :: LowerBounds
+      type(C_PTR),       intent(in), value :: UpperBounds
+      type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in), value :: MaxIterations
+      real(C_DOUBLE),    intent(in), value :: Tolerance
+      type(C_FUNPTR),    intent(in), value :: MinimizationProcedure
+      integer(C_SIZE_T), intent(in), value :: MinimizerMaxIterations
+      type(C_PTR),       intent(in), value :: Result
+      type(C_PTR),       intent(in), value :: UserContext
+    end subroutine PowellMinimization_C
+  end interface
+
+  !< MadsMinimization, as called from C.
+  !<
+  !< Same contract as the Fortran function, with the C conventions: every
+  !< array is passed by address, the objective as a C_FUNPTR, and the result is
+  !< written through the Result address supplied by the caller.
+  !<
+  !< -Result is filled with NaN before any other argument is validated, so a
+  !<  rejected call still leaves the caller with a defined value.
+  !< -Result must not overlap either bound: the NaN fill runs before the bounds
+  !<  are read, so an overlapping buffer would be overwritten and the call
+  !<  would report the absence of an answer.
+  !< -A NULL bound, a NULL objective, or a NULL Result is a rejection.
+  !< -Dimension = 0 is a no-op: nothing is written, not even the NaN fill, and
+  !<  no objective is evaluated.
+  !<
+  interface
+    !Note: The caller retains the ownership of every buffer: the entry point
+    !      only borrows them for the duration of the call.
+    module subroutine MadsMinimization_C(Dimension, &
+                                         LowerBounds, &
+                                         UpperBounds, &
+                                         ObjectiveFunction, &
+                                         MaxIterations, &
+                                         Tolerance, &
+                                         Result, &
+                                         UserContext) &
+      bind(C, name="MadsMinimization")
+      integer(C_SIZE_T), intent(in), value :: Dimension
+      type(C_PTR),       intent(in), value :: LowerBounds
+      type(C_PTR),       intent(in), value :: UpperBounds
+      type(C_FUNPTR),    intent(in), value :: ObjectiveFunction
+      integer(C_SIZE_T), intent(in), value :: MaxIterations
+      real(C_DOUBLE),    intent(in), value :: Tolerance
+      type(C_PTR),       intent(in), value :: Result
+      type(C_PTR),       intent(in), value :: UserContext
+    end subroutine MadsMinimization_C
   end interface
 
 end module FunctionalOptimizationAlgorithms

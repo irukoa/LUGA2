@@ -3374,12 +3374,12 @@ TEST_E(FOAFortranPowellBowlNominal)
                             DiagonalValleyObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   real(C_DOUBLE)    :: Expected(2)
@@ -3505,12 +3505,12 @@ TEST_E(FOAFortranPowellCreaseAccuracyEdgeCase)
   use TestObjectives, only: CreaseObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   real(C_DOUBLE)    :: CreasePoint(2), CreaseFloor(2), CreaseValue
@@ -3621,12 +3621,12 @@ TEST_E(FOAFortranPowellRectangleNominal)
   use TestObjectives, only: RectangleObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   real(C_DOUBLE)    :: Cost
@@ -3712,12 +3712,12 @@ TEST_E(FOAFortranPowellContextNominal)
   use TestObjectives, only: ContextValleyObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE), target  :: Target
   class(*),       pointer :: UserContext
@@ -3843,12 +3843,12 @@ TEST_E(FOAFortranPowellIterationCapEdgeCase)
   use TestObjectives, only: ChannelObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   real(C_DOUBLE)    :: Capped(2), CappedValue
@@ -3992,14 +3992,14 @@ TEST_E(FOAFortranPowellRejectionStructural)
                             ResetRecords
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface, &
+                                              MinimizationProcedureInterface, &
                                               ObjectiveFunctionInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface),      pointer :: Minimizer
-  procedure(MinimizationInterface),      pointer :: NoMinimizer
+  procedure(MinimizationProcedureInterface),      pointer :: Minimizer
+  procedure(MinimizationProcedureInterface),      pointer :: NoMinimizer
   procedure(ObjectiveFunctionInterface), pointer :: NoObjective
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2)
@@ -4314,12 +4314,12 @@ TEST_E(FOAFortranPowellTimetableAccuracyEdgeCase)
   use TestObjectives, only: TimetableObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   real(C_DOUBLE)    :: Departure(2), Floor(2), Delay
@@ -4424,12 +4424,12 @@ TEST_E(FOAFortranPowellNaNObjectiveEdgeCase)
                             ResetRecords
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
@@ -4471,12 +4471,12 @@ TEST_E(FOAFortranPowellNaNExtrapolationEdgeCase)
   use TestObjectives, only: CornerNaNObjective
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: SmallLower(2), SmallUpper(2)
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
@@ -4536,12 +4536,12 @@ TEST_E(FOAFortranPowellNaNSegmentMinimumEdgeCase)
                             ResetRecords
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  procedure(MinimizationInterface), pointer :: Minimizer
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
   integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations

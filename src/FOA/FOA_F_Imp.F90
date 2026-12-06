@@ -26,7 +26,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: fa, fb, fRoot
     integer(C_SIZE_T) :: i
 
-    Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
@@ -57,12 +57,12 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Root = a
+      Result = a
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Root = b
+      Result = b
       return
     endif
 
@@ -72,32 +72,32 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     do i = 1_C_SIZE_T, MaxIterations
       !Half of each end is summed separately, so the midpoint cannot overflow
       !even when the bracket nearly fills the range of the type.
-      Root = a / 2.0_C_DOUBLE + b / 2.0_C_DOUBLE
+      Result = a / 2.0_C_DOUBLE + b / 2.0_C_DOUBLE
 
       !The two ends are adjacent representable values,
       !no point lies strictly between them, and
       !the last estimate is the answer.
-      if (all(Root <= min(a, b) .or. Root >= max(a, b))) return
+      if (all(Result <= min(a, b) .or. Result >= max(a, b))) return
 
       if (present(UserContext)) then
-        fRoot = LocalObjective(EvaluationPoint = Root, &
+        fRoot = LocalObjective(EvaluationPoint = Result, &
                                UserContext = UserContext)
       else
-        fRoot = LocalObjective(EvaluationPoint = Root)
+        fRoot = LocalObjective(EvaluationPoint = Result)
       endif
 
       if (IEEE_IS_NAN(fRoot)) then
-        Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+        Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
         return
       endif
 
       if (abs(fRoot) <= Tolerance) return
 
       if ((fRoot < 0.0_C_DOUBLE) .eqv. (fa < 0.0_C_DOUBLE)) then
-        a  = Root
+        a  = Result
         fa = fRoot
       else
-        b = Root
+        b = Result
       endif
     enddo
 
@@ -113,7 +113,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     logical           :: Exhausted
     integer(C_SIZE_T) :: i
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
@@ -223,7 +223,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     enddo
 
     t       = (lo + hi) / 2.0_C_DOUBLE
-    Minimum = (1.0_C_DOUBLE - t) * LeftPivot + t * RightPivot
+    Result  = (1.0_C_DOUBLE - t) * LeftPivot + t * RightPivot
 
   end procedure GoldenSectionMinimization
 
@@ -238,7 +238,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: ta, tb, tc, Tol1, xm
     integer(C_SIZE_T) :: i
 
-    Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
@@ -269,12 +269,12 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Root = a
+      Result = a
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Root = b
+      Result = b
       return
     endif
 
@@ -387,17 +387,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
 
       if (IEEE_IS_NAN(fb)) then
-        Root = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+        Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
         return
       endif
 
       if (abs(fb) <= Tolerance) then
-        Root = b
+        Result = b
         return
       endif
     enddo
 
-    Root = b
+    Result = b
 
   end procedure BrentRootFinding
 
@@ -412,7 +412,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     integer(C_SIZE_T) :: i
     logical           :: Exhausted
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
@@ -586,7 +586,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
     enddo
 
-    Minimum = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
+    Result = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
 
   end procedure BrentMinimization
 
@@ -628,7 +628,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     integer(C_SIZE_T) :: Dimension, i, j, MaxDecreaseIndex
 
     procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-    procedure(MinimizationInterface),      pointer :: LocalMinimizer
+    procedure(MinimizationProcedureInterface),      pointer :: LocalMinimizer
 
     real(C_DOUBLE) :: MinimizerTolerance
 
@@ -648,7 +648,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                       Decrease, DisplacementNorm, &
                       fExtrapolated, ExtrapolationTest
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     Dimension = size(LowerBounds, KIND = C_SIZE_T)
 
@@ -760,7 +760,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       !A zero norm divides nothing: it is the exact answer when the sweep did
       !not move at all.
       if (DisplacementNorm <= Tolerance) then
-        Minimum = Estimate
+        Result = Estimate
         return
       endif
 
@@ -839,7 +839,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
     enddo
 
-    Minimum = Estimate
+    Result = Estimate
 
   end procedure PowellMinimization
 
@@ -860,7 +860,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
     logical :: Improved, Moved, Undefined
 
-    Minimum = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
 
     Dimension = size(LowerBounds, KIND = C_SIZE_T)
 
@@ -987,7 +987,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
     enddo
 
-    Minimum = Estimate
+    Result = Estimate
 
   contains
 

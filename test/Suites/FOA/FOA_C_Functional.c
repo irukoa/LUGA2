@@ -272,6 +272,49 @@ static double BowlObjective(const size_t Dimension,
              (EvaluationPoint[1] - (double)3.0);
 }
 
+// The box which WatchedBowlObjective checks its points against, how many
+// evaluations it made, and how many of those points fell outside the box.
+static double WatchedLower[2];
+static double WatchedUpper[2];
+static size_t BowlEvaluations;
+static size_t PointsOutsideBox;
+
+// Starts a fresh watch: nothing evaluated, nothing outside the box, whose
+// corners must be the ones the call under test is given.
+static void WatchBox(const double Lower[2],
+                     const double Upper[2]) {
+  WatchedLower[0]  = Lower[0];
+  WatchedLower[1]  = Lower[1];
+  WatchedUpper[0]  = Upper[0];
+  WatchedUpper[1]  = Upper[1];
+  BowlEvaluations  = 0;
+  PointsOutsideBox = 0;
+}
+
+// (x0 - 2)^2 + (x1 - 3)^2, counting its evaluations and checking that each
+// point lies inside [WatchedLower, WatchedUpper]: a routine which evaluates
+// outside the box asks its caller for a value the caller did not define.
+static double WatchedBowlObjective(const size_t Dimension,
+                                   const double EvaluationPoint[Dimension],
+                                   void        *UserContext) {
+  size_t i;
+
+  (void)UserContext;
+
+  BowlEvaluations++;
+  for (i = 0; i < Dimension; i++) {
+    if (EvaluationPoint[i] < WatchedLower[i] ||
+        EvaluationPoint[i] > WatchedUpper[i]) {
+      PointsOutsideBox++;
+    }
+  }
+
+  return (EvaluationPoint[0] - (double)2.0) *
+             (EvaluationPoint[0] - (double)2.0) +
+         (EvaluationPoint[1] - (double)3.0) *
+             (EvaluationPoint[1] - (double)3.0);
+}
+
 // 1e6 (x - 0.7)^2: a steep valley, whose value stays large close to the
 // minimum.
 static double SteepObjective(const size_t Dimension,
@@ -651,6 +694,87 @@ TEST(FOABrentMinimumContextForwardingNominal) {
   ASSERT(fabs(Minimum[0] - (double)3.0) <= (double)1.0E-12);
 }
 
+// Two components, a minimum which depends on both and a box which does not
+// favour either: the sweeps of conjugate directions reach it, each line search
+// being a call to the minimizer the caller supplied.
+TEST(FOAPowellBowlMultidimensionalNominal) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  PowellMinimization(2, A, B, BowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(fabs(Result[0] - (double)2.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[1] - (double)3.0) <= (double)1.0E-10);
+}
+
+// The minimizer is part of the interface, not an implementation detail: the
+// same box with Brent line searches, which are exact on a quadratic, lands on
+// the minimum itself.
+TEST(FOAPowellBrentMinimizerNominal) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  PowellMinimization(2, A, B, BowlObjective, MaxIterations, Tolerance,
+                     BrentMinimization, MinimizerMaxIterations, Result, NULL);
+
+  ASSERT(fabs(Result[0] - (double)2.0) <= (double)1.0E-12);
+  ASSERT(fabs(Result[1] - (double)3.0) <= (double)1.0E-12);
+}
+
+// The minimum lies outside the box, so the answer is the corner which holds the
+// closest point, and no evaluation leaves the box: the extrapolation of a sweep
+// is clipped to the box before it becomes a line search.
+TEST(FOAPowellClippedExtrapolationNominal) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)0.5, (double)2.5};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(BowlEvaluations > 0);
+  ASSERT(PointsOutsideBox == 0);
+  ASSERT(fabs(Result[0] - (double)0.5) <= (double)1.0E-10);
+  ASSERT(fabs(Result[1] - (double)2.5) <= (double)1.0E-10);
+}
+
+// A direct search which starts at the midpoint of the box and refines the mesh
+// until the poll size is not greater than the tolerance: the polls walk down to
+// the minimum, and every trial point is snapped inside the box.
+TEST(FOAMadsBowlMultidimensionalNominal) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations = 2000;
+  const double Tolerance     = (double)1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+
+  ASSERT(BowlEvaluations > 0);
+  ASSERT(PointsOutsideBox == 0);
+  ASSERT(fabs(Result[0] - (double)2.0) <= Tolerance);
+  ASSERT(fabs(Result[1] - (double)3.0) <= Tolerance);
+}
+
 TEST_SUITE(FOACFunctionalNominalSuite,
            FOAOneDimensionalNominal,
            FOAMultidimensionalSegmentNominal,
@@ -671,7 +795,11 @@ TEST_SUITE(FOACFunctionalNominalSuite,
            FOABrentMinimumSquareNominal,
            FOABrentMinimumBowlNominal,
            FOABrentMinimumReversedPivotNominal,
-           FOABrentMinimumContextForwardingNominal);
+           FOABrentMinimumContextForwardingNominal,
+           FOAPowellBowlMultidimensionalNominal,
+           FOAPowellBrentMinimizerNominal,
+           FOAPowellClippedExtrapolationNominal,
+           FOAMadsBowlMultidimensionalNominal);
 
 // A minimum at a pivot is approached but never reached: the bracket collapses
 // onto the end of the segment which holds it.
@@ -1744,6 +1872,48 @@ TEST(FOABrentMinimumNaNEncounteredEdgeCase) {
   ASSERT(RecordedPoints[0] == (double)2.0);
 }
 
+// A box whose corners coincide holds a single point, and it is the answer: the
+// smallest line search has no length, so the estimate is returned as it stands.
+TEST(FOAPowellCollapsedBoxEdgeCase) {
+  double       A[2]                   = {(double)2.0, (double)3.0};
+  double       B[2]                   = {(double)2.0, (double)3.0};
+  double       Result[2]              = {(double)42.0, (double)42.0};
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(PointsOutsideBox == 0);
+  ASSERT(Result[0] == (double)2.0);
+  ASSERT(Result[1] == (double)3.0);
+}
+
+// The poll size of a box whose corners coincide is zero, which is already not
+// greater than a non-negative tolerance: the midpoint is the answer, and it is
+// the only point evaluated.
+TEST(FOAMadsCollapsedBoxEdgeCase) {
+  double       A[2]          = {(double)2.0, (double)3.0};
+  double       B[2]          = {(double)2.0, (double)3.0};
+  double       Result[2]     = {(double)42.0, (double)42.0};
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+
+  ASSERT(BowlEvaluations == 1);
+  ASSERT(PointsOutsideBox == 0);
+  ASSERT(Result[0] == (double)2.0);
+  ASSERT(Result[1] == (double)3.0);
+}
+
 TEST_SUITE(FOACFunctionalEdgeCaseSuite,
            FOAExactZeroAtPivotEdgeCase,
            FOAExactZeroAtMidpointEdgeCase,
@@ -1782,7 +1952,9 @@ TEST_SUITE(FOACFunctionalEdgeCaseSuite,
            FOABrentMinimumExtremePivotEdgeCase,
            FOABrentMinimumOverflowEdgeCase,
            FOABrentMinimumNaNObjectiveEdgeCase,
-           FOABrentMinimumNaNEncounteredEdgeCase);
+           FOABrentMinimumNaNEncounteredEdgeCase,
+           FOAPowellCollapsedBoxEdgeCase,
+           FOAMadsCollapsedBoxEdgeCase);
 
 // A result buffer which overlaps a pivot is filled with NaN before the pivots
 // are read, so an overlapping buffer is poisoned and the call reports the
@@ -1971,6 +2143,203 @@ TEST(FOABrentMinimumRejectionEdgeCase) {
   ASSERT(Result[0] == (double)42.0);
 }
 
+// A NULL bound is not a box: the call is rejected before the objective is
+// evaluated, whichever corner is missing.
+TEST(FOAPowellNullBoundEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, NULL, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+
+  PowellMinimization(2, A, NULL, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A NULL minimizer is a rejection: there is no line search to make, so the
+// first sweep never starts.
+TEST(FOAPowellNullMinimizerEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     NULL, MinimizerMaxIterations, Result, NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A NULL result buffer is a rejection before anything is evaluated.
+TEST(FOAPowellNullResultEdgeCase) {
+  double       A[2]                   = {(double)0.0, (double)0.0};
+  double       B[2]                   = {(double)4.0, (double)7.0};
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, NULL,
+                     NULL);
+
+  ASSERT(BowlEvaluations == 0);
+}
+
+// A lower corner above its upper one describes an empty box, which holds no
+// point to return.
+TEST(FOAPowellInvertedBoundsEdgeCase) {
+  double       A[2] = {(double)4.0, (double)7.0};
+  double       B[2] = {(double)0.0, (double)0.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(B, A);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A zero cap on the line searches is a rejection like every other zero cap: a
+// sweep cannot be completed, so not even the starting point is evaluated.
+TEST(FOAPowellZeroMinimizerIterationsEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-12;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, 0, Result, NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+// A size_t above HUGE(0_C_SIZE_T) arrives at the Fortran side as a negative
+// integer, which describes no component: the call is a no-op and the caller
+// buffer keeps the values it had.
+TEST(FOAPowellWrappedDimensionEdgeCase) {
+  double A[2]      = {(double)0.0, (double)0.0};
+  double B[2]      = {(double)4.0, (double)7.0};
+  double Result[2] = {(double)42.0, (double)42.0};
+
+  WatchBox(A, B);
+
+  PowellMinimization((size_t)-1, NULL, NULL, WatchedBowlObjective, 200,
+                     (double)1.0E-12, GoldenSectionMinimization, 200, Result,
+                     NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(Result[0] == (double)42.0);
+  ASSERT(Result[1] == (double)42.0);
+}
+#pragma GCC diagnostic pop
+
+// A NULL objective is a rejection: the poll has no value to compare.
+TEST(FOAMadsNullObjectiveEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-6;
+
+  MadsMinimization(2, A, B, NULL, MaxIterations, Tolerance, Result, NULL);
+
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A lower corner above its upper one describes an empty box, which holds no
+// point to return; its midpoint is not even defined.
+TEST(FOAMadsInvertedBoundsEdgeCase) {
+  double       A[2] = {(double)4.0, (double)7.0};
+  double       B[2] = {(double)0.0, (double)0.0};
+  double       Result[2];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-6;
+
+  WatchBox(B, A);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A negative tolerance is a rejection: the poll size starts positive and no
+// number of halvings makes it not greater than a negative bound.
+TEST(FOAMadsNegativeToleranceEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)-1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A wrapped iteration cap is a rejection, just like a zero cap: the search
+// returns without evaluating the objective.
+TEST(FOAMadsWrappedIterationsEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t Wrapped   = (size_t)-1;
+  const double Tolerance = (double)1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, Wrapped, Tolerance, Result,
+                   NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
 TEST_SUITE(FOACStructuralSuite,
            FOAOverlappingRootEdgeCase,
            FOANaNPivotEdgeCase,
@@ -1999,4 +2368,14 @@ TEST_SUITE(FOACStructuralSuite,
            FOABrentNonFinitePivotEdgeCase,
            FOABrentRootUnbracketedPivotEdgeCase,
            FOABrentRootRejectionEdgeCase,
-           FOABrentMinimumRejectionEdgeCase);
+           FOABrentMinimumRejectionEdgeCase,
+           FOAPowellNullBoundEdgeCase,
+           FOAPowellNullMinimizerEdgeCase,
+           FOAPowellNullResultEdgeCase,
+           FOAPowellInvertedBoundsEdgeCase,
+           FOAPowellZeroMinimizerIterationsEdgeCase,
+           FOAPowellWrappedDimensionEdgeCase,
+           FOAMadsNullObjectiveEdgeCase,
+           FOAMadsInvertedBoundsEdgeCase,
+           FOAMadsNegativeToleranceEdgeCase,
+           FOAMadsWrappedIterationsEdgeCase);
