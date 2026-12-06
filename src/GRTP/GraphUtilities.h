@@ -513,10 +513,10 @@ bool GraphSupportHasEdge(const GraphSupport *Support,
  *   the object it points to, and the algorithm only stores and forwards the
  *   pointer.
  */
-typedef double (*GraphWeightFunction)(const GraphSupport *Support,
-                                      const size_t        Origin,
-                                      const size_t        Destination,
-                                      void               *UserContext);
+typedef double GraphWeightFunction(const GraphSupport *Support,
+                                   const size_t        Origin,
+                                   const size_t        Destination,
+                                   void               *UserContext);
 
 /**
  * @brief Opaque workspace for shortest-path algorithms.
@@ -662,11 +662,11 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
-bool GraphDijkstra(GraphWorkspace           *Workspace,
-                   const size_t              SourceCount,
-                   const size_t              Source[SourceCount],
-                   const GraphWeightFunction WeightFunction,
-                   void                     *UserContext);
+bool GraphDijkstra(GraphWorkspace     *Workspace,
+                   const size_t        SourceCount,
+                   const size_t        Source[SourceCount],
+                   GraphWeightFunction WeightFunction,
+                   void               *UserContext);
 
 /**
  * @brief Computes the shortest path between two vertices using
@@ -735,15 +735,15 @@ bool GraphDijkstra(GraphWorkspace           *Workspace,
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
-bool GraphBidirectionalDijkstra(GraphWorkspace           *ForwardWorkspace,
-                                GraphWorkspace           *BackwardWorkspace,
-                                const size_t              Source,
-                                const size_t              Target,
-                                const GraphWeightFunction WeightFunction,
-                                void                     *UserContext,
-                                size_t                   *ShortestPath,
-                                size_t *ShortestPathVertexCount,
-                                double *ShortestDistance);
+bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
+                                GraphWorkspace     *BackwardWorkspace,
+                                const size_t        Source,
+                                const size_t        Target,
+                                GraphWeightFunction WeightFunction,
+                                void               *UserContext,
+                                size_t             *ShortestPath,
+                                size_t             *ShortestPathVertexCount,
+                                double             *ShortestDistance);
 
 /**
  * @brief Computes multiple-source shortest paths using the Bellman-Ford
@@ -798,11 +798,11 @@ bool GraphBidirectionalDijkstra(GraphWorkspace           *ForwardWorkspace,
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
-bool GraphBellmanFord(GraphWorkspace           *Workspace,
-                      const size_t              SourceCount,
-                      const size_t              Source[SourceCount],
-                      const GraphWeightFunction WeightFunction,
-                      void                     *UserContext,
-                      bool                     *NegativeCycles);
+bool GraphBellmanFord(GraphWorkspace     *Workspace,
+                      const size_t        SourceCount,
+                      const size_t        Source[SourceCount],
+                      GraphWeightFunction WeightFunction,
+                      void               *UserContext,
+                      bool               *NegativeCycles);
 
 #endif

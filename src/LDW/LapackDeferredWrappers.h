@@ -50,7 +50,7 @@
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void (*ZHEEVDSymbol)(void);
+typedef void ZHEEVDSymbol(void);
 
 /**
  * @brief Computes the eigenvalues and eigenvectors of a complex Hermitian
@@ -126,8 +126,8 @@ void HermitianEigendecomposition(const size_t Dimension,
                                                 Matrix[Dimension * Dimension],
                                  double complex Unitary[Dimension * Dimension],
                                  double         Eigenvalues[Dimension],
-                                 const ZHEEVDSymbol ZHEEVDProcedure,
-                                 int               *Info);
+                                 ZHEEVDSymbol   ZHEEVDProcedure,
+                                 int           *Info);
 
 /**
  * @brief Opaque address of a LAPACK ZGEES implementation.
@@ -147,7 +147,7 @@ void HermitianEigendecomposition(const size_t Dimension,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void (*ZGEESSymbol)(void);
+typedef void ZGEESSymbol(void);
 
 /**
  * @brief Computes the Schur form and eigenvectors of a complex
@@ -219,7 +219,7 @@ void SchurDecomposition(const size_t         Dimension,
                         const double complex Matrix[Dimension * Dimension],
                         double complex       Unitary[Dimension * Dimension],
                         double complex       SchurForm[Dimension * Dimension],
-                        const ZGEESSymbol    ZGEESProcedure,
+                        ZGEESSymbol          ZGEESProcedure,
                         int                 *Info);
 
 /**
@@ -240,7 +240,7 @@ void SchurDecomposition(const size_t         Dimension,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void (*ZGESDDSymbol)(void);
+typedef void ZGESDDSymbol(void);
 
 /**
  * @brief Computes the singular value decomposition of a complex matrix.
@@ -332,7 +332,7 @@ void SVDecomposition(const size_t         Rows,
                      double               SingularValues[LDW_MIN(Rows,
                                                                  Columns)],
                      double complex       UnitaryVH[Columns * Columns],
-                     const ZGESDDSymbol   ZGESDDProcedure,
+                     ZGESDDSymbol         ZGESDDProcedure,
                      int                 *Info);
 
 /**
@@ -353,7 +353,7 @@ void SVDecomposition(const size_t         Rows,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void (*ZGGESSymbol)(void);
+typedef void ZGGESSymbol(void);
 
 /**
  * @brief Computes the generalized Schur decomposition of a complex matrix
@@ -449,7 +449,7 @@ void GeneralizedSchurDecomposition(
     double complex       EigenvaluesA[Dimension],
     double complex       EigenvaluesB[Dimension],
     double complex       UnitaryVH[Dimension * Dimension],
-    const ZGGESSymbol    ZGGESProcedure,
+    ZGGESSymbol          ZGGESProcedure,
     int                 *Info);
 
 /**

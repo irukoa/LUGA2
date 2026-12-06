@@ -85,13 +85,13 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace) {
   return (const size_t *)Workspace->Parent;
 }
 
-static bool DijkstraExpandFrontier(const GraphSupport       *Support,
-                                   const GraphWeightFunction WeightFunction,
-                                   void                     *UserContext,
-                                   IndexedMinBinaryHeap     *Heap,
-                                   double                   *Distance,
-                                   size_t                   *Parent,
-                                   size_t                   *ExpandedVertex) {
+static bool DijkstraExpandFrontier(const GraphSupport   *Support,
+                                   GraphWeightFunction   WeightFunction,
+                                   void                 *UserContext,
+                                   IndexedMinBinaryHeap *Heap,
+                                   double               *Distance,
+                                   size_t               *Parent,
+                                   size_t               *ExpandedVertex) {
   size_t        Vertex, NeighborCount, Neighbor, i;
   double        Priority, Weight, CandidateDistance;
   const size_t *NeighborIndices = NULL;
@@ -123,14 +123,14 @@ static bool DijkstraExpandFrontier(const GraphSupport       *Support,
   return false;
 }
 
-static bool GraphDijkstra_Impl(const GraphSupport       *Support,
-                               const GraphWeightFunction WeightFunction,
-                               void                     *UserContext,
-                               const size_t              SourceCount,
-                               const size_t              Source[SourceCount],
-                               IndexedMinBinaryHeap     *Heap,
-                               double                   *Distance,
-                               size_t                   *Parent) {
+static bool GraphDijkstra_Impl(const GraphSupport   *Support,
+                               GraphWeightFunction   WeightFunction,
+                               void                 *UserContext,
+                               const size_t          SourceCount,
+                               const size_t          Source[SourceCount],
+                               IndexedMinBinaryHeap *Heap,
+                               double               *Distance,
+                               size_t               *Parent) {
   size_t VertexCount, i;
 
   VertexCount = GraphSupportGetVertexCount(Support);
@@ -155,21 +155,20 @@ static bool GraphDijkstra_Impl(const GraphSupport       *Support,
   return true;
 }
 
-static bool
-GraphBidirectionalDijkstra_Impl(const GraphSupport       *ForwardSupport,
-                                const GraphSupport       *BackwardSupport,
-                                const GraphWeightFunction WeightFunction,
-                                void                     *UserContext,
-                                const size_t              Source,
-                                const size_t              Target,
-                                IndexedMinBinaryHeap     *ForwardHeap,
-                                double                   *ForwardDistance,
-                                size_t                   *ForwardParent,
-                                IndexedMinBinaryHeap     *BackwardHeap,
-                                double                   *BackwardDistance,
-                                size_t                   *BackwardParent,
-                                double                   *Distance,
-                                size_t                   *Meeting) {
+static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
+                                            const GraphSupport *BackwardSupport,
+                                            GraphWeightFunction WeightFunction,
+                                            void               *UserContext,
+                                            const size_t        Source,
+                                            const size_t        Target,
+                                            IndexedMinBinaryHeap *ForwardHeap,
+                                            double *ForwardDistance,
+                                            size_t *ForwardParent,
+                                            IndexedMinBinaryHeap *BackwardHeap,
+                                            double *BackwardDistance,
+                                            size_t *BackwardParent,
+                                            double *Distance,
+                                            size_t *Meeting) {
   size_t VertexCount, ExpandedVertex, BestMeeting, i;
   double ForwardPriority, BackwardPriority, TotalDistance, BestDistance;
 
@@ -226,11 +225,11 @@ GraphBidirectionalDijkstra_Impl(const GraphSupport       *ForwardSupport,
   return true;
 }
 
-bool GraphDijkstra(GraphWorkspace           *Workspace,
-                   const size_t              SourceCount,
-                   const size_t              Source[SourceCount],
-                   const GraphWeightFunction WeightFunction,
-                   void                     *UserContext) {
+bool GraphDijkstra(GraphWorkspace     *Workspace,
+                   const size_t        SourceCount,
+                   const size_t        Source[SourceCount],
+                   GraphWeightFunction WeightFunction,
+                   void               *UserContext) {
   if (!Workspace) {
     return false;
   }
@@ -245,15 +244,15 @@ bool GraphDijkstra(GraphWorkspace           *Workspace,
                             Workspace->Distance, Workspace->Parent);
 }
 
-bool GraphBidirectionalDijkstra(GraphWorkspace           *ForwardWorkspace,
-                                GraphWorkspace           *BackwardWorkspace,
-                                const size_t              Source,
-                                const size_t              Target,
-                                const GraphWeightFunction WeightFunction,
-                                void                     *UserContext,
-                                size_t                   *ShortestPath,
-                                size_t *ShortestPathVertexCount,
-                                double *ShortestDistance) {
+bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
+                                GraphWorkspace     *BackwardWorkspace,
+                                const size_t        Source,
+                                const size_t        Target,
+                                GraphWeightFunction WeightFunction,
+                                void               *UserContext,
+                                size_t             *ShortestPath,
+                                size_t             *ShortestPathVertexCount,
+                                double             *ShortestDistance) {
   bool   Status = false;
   double Distance;
   size_t Meeting, Current, ForwardSteps, BackwardSteps, i;
@@ -323,14 +322,14 @@ bool GraphBidirectionalDijkstra(GraphWorkspace           *ForwardWorkspace,
   return Status;
 }
 
-static bool GraphBellmanFord_Impl(const GraphSupport       *Support,
-                                  const GraphWeightFunction WeightFunction,
-                                  void                     *UserContext,
-                                  const size_t              SourceCount,
-                                  const size_t              Source[SourceCount],
-                                  double                   *Distance,
-                                  size_t                   *Parent,
-                                  bool                     *NegativeCycles) {
+static bool GraphBellmanFord_Impl(const GraphSupport *Support,
+                                  GraphWeightFunction WeightFunction,
+                                  void               *UserContext,
+                                  const size_t        SourceCount,
+                                  const size_t        Source[SourceCount],
+                                  double             *Distance,
+                                  size_t             *Parent,
+                                  bool               *NegativeCycles) {
   size_t VertexCount, EdgeCount, Edge, Origin, Destination, i;
   double Weight, CandidateDistance;
   bool   Changed;
@@ -393,12 +392,12 @@ static bool GraphBellmanFord_Impl(const GraphSupport       *Support,
   return true;
 }
 
-bool GraphBellmanFord(GraphWorkspace           *Workspace,
-                      const size_t              SourceCount,
-                      const size_t              Source[SourceCount],
-                      const GraphWeightFunction WeightFunction,
-                      void                     *UserContext,
-                      bool                     *NegativeCycles) {
+bool GraphBellmanFord(GraphWorkspace     *Workspace,
+                      const size_t        SourceCount,
+                      const size_t        Source[SourceCount],
+                      GraphWeightFunction WeightFunction,
+                      void               *UserContext,
+                      bool               *NegativeCycles) {
   if (!Workspace) {
     return false;
   }
