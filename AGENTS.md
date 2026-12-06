@@ -14,7 +14,7 @@ The modules share one build, one test framework and one style. Each lives in `sr
 
 - **MAC** — Multidimensional Array Containers: `MultidimensionalArrayContainers`.
 - **EINT** — Extrapolation Integration: `ExtrapolationIntegration`.
-- **GRTP** — Graph Topologies and Shortest-path Algorithms: `GraphUtilities` and `PriorityQueues`.
+- **GRTP** — Graph Topologies and Shortest-path Algorithms: `GraphUtilities`, with a private `PriorityQueues` header and C implementation behind the algorithms, which is neither installed nor documented as public.
 - **FOA** — Functional Optimization Algorithms: `FunctionalOptimizationAlgorithms`.
 
 A module added later follows section 4 and changes no text in this file: it is registered in `buildsystem/ModuleRegistry.mk` and `buildsystem/TestRegistry.mk` (section 10), and that is all.
@@ -225,6 +225,8 @@ Each public procedure carries a `!<` block opened by a one-sentence summary and 
 | `ACCURACY` | The guarantee, the lack of one, and what `Tolerance` actually bounds. |
 | `STORAGE LAYOUT` / `ARRAY LAYOUT` | What a returned buffer holds and in which order. |
 | `NOTES` | Rejections, ownership, thread safety, and the surprises. |
+
+A `NOTES` banner and `!Note:` lines (section 7) hold the same content at two lengths — a list the reader scans, against caveats placed beside the declaration that raises them — and a routine may use either, so `!Note:` lines do satisfy this row: FOA states all of its notes that way, and so does `GraphUtilities`, which records in `!Note:` lines the bounds, the lifetimes, the borrowed reference to the support and the `.FALSE.` of a rejected call. The gap that remains is `GraphUtilities` under the first three banners: its algorithms, `GraphDijkstra`, `GraphBidirectionalDijkstra` and `GraphBellmanFord`, state no mathematical problem, no numerical method and no accuracy, and that is what the next change to the module owes.
 
 Bullets inside a block are `!< -Item...`, continuing with `!<  ...` aligned under the text. The block of a routine states the contract of the *Fortran* call; the `_C` twin opens with "Same contract as the Fortran function, with the C conventions: ..." and lists only the differences (sizes as `integer(C_SIZE_T)`, `type(C_PTR)` for arrays and callbacks, the context as an address).
 

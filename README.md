@@ -67,7 +67,7 @@ $$
 
 ## Functional Optimization Algorithms (FOA)
 
-Root finding and unimodal minimization along the segment
+Root finding and unimodal minimization along the segment:
 
 $$
 \textbf{x}(t) = \textbf{a} + t\left(\textbf{b} - \textbf{a}\right), \qquad t \in [0, 1],
