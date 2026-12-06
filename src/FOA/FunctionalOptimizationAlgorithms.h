@@ -1,6 +1,7 @@
 #ifndef FunctionalOptimizationAlgorithms_CH
 #define FunctionalOptimizationAlgorithms_CH
 
+#include <stdbool.h>
 #include <stddef.h>
 
 /*
@@ -80,6 +81,11 @@ ObjectiveFunctionInterface(const size_t Dimension,
  * the signature and nothing else: a root finder which a future entry point
  * accepts is expected to have this shape.
  *
+ * The value the procedure returns reports what the Converged of the routines of
+ * the module reports: true when the search reached a stopping rule of its own,
+ * and false when it ran out of iterations, when the objective returned NaN, or
+ * when the call was rejected.
+ *
  * A definition of this type describes a function and not an object:
  * `RootFindingProcedureInterface MyRootFinder;` declares a function, and a
  * pointer to one is `RootFindingProcedureInterface *MyRootFinder`.
@@ -112,7 +118,9 @@ ObjectiveFunctionInterface(const size_t Dimension,
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the search stopped on a condition of its own, and
+ *     false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so every
@@ -122,7 +130,7 @@ ObjectiveFunctionInterface(const size_t Dimension,
  *
  * @see ObjectiveFunctionInterface
  */
-typedef void
+typedef bool
 RootFindingProcedureInterface(const size_t               Dimension,
                               const double               LeftPivot[Dimension],
                               const double               RightPivot[Dimension],
@@ -147,6 +155,11 @@ RootFindingProcedureInterface(const size_t               Dimension,
  * with an internal tolerance of a tenth of its own, so the Tolerance which
  * reaches the minimizer is the tolerance of a line search and not the one of
  * the sweep.
+ *
+ * The value the procedure returns reports what the Converged of the routines of
+ * the module reports: true when the search reached a stopping rule of its own,
+ * and false when it ran out of iterations, when the objective returned NaN, or
+ * when the call was rejected.
  *
  * A definition of this type describes a function and not an object:
  * `MinimizationProcedureInterface MyMinimizer;` declares a function, and a
@@ -179,7 +192,9 @@ RootFindingProcedureInterface(const size_t               Dimension,
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the minimizer reached a stopping rule of its own,
+ *     and false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - The procedure must stay on the segment: PowellMinimization takes the point
@@ -193,7 +208,7 @@ RootFindingProcedureInterface(const size_t               Dimension,
  * @see ObjectiveFunctionInterface
  * @see PowellMinimization
  */
-typedef void
+typedef bool
 MinimizationProcedureInterface(const size_t               Dimension,
                                const double               LeftPivot[Dimension],
                                const double               RightPivot[Dimension],
@@ -249,8 +264,9 @@ MinimizationProcedureInterface(const size_t               Dimension,
  * which the objective vanishes, a value which is NaN, a residual |f(Result)|
  * less than or equal to Tolerance, a bracket which cannot be halved any
  * further, or MaxIterations iterations. Result is the last estimate in every
- * case. No flag reports which condition was met, and Tolerance is a stopping
- * rule and not a promise, so the caller validates Result.
+ * case. Converged tells a search which reached a condition of its own from one
+ * which ran out of iterations, and Tolerance is a stopping rule and not a
+ * promise, so the caller validates Result either way.
  *
  * -------------------------------------------------------------------------
  * NOTES
@@ -260,6 +276,12 @@ MinimizationProcedureInterface(const size_t               Dimension,
  * pivots or vanishes at one of them; otherwise, and on every rejection, it is
  * filled with NaN.
  *
+ * Converged reports the outcome: it is true when the search stopped on a
+ * condition of its own, and false when it ran out of iterations, when the
+ * objective returned NaN, or when the call was rejected. Running out of
+ * iterations is the case worth watching: Result is then the last estimate, a
+ * finite point the search had no reason to trust.
+ *
  * - The result never shares storage with the pivots: Result must not overlap
  *   either of them.
  * - The pivots are copied before the first evaluation, so an objective which
@@ -268,8 +290,9 @@ MinimizationProcedureInterface(const size_t               Dimension,
  * - A non-finite pivot (NaN or infinite), a negative or NaN Tolerance and a
  *   MaxIterations of zero are rejections: the objective is not evaluated.
  * - An objective which returns NaN terminates the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -300,7 +323,9 @@ MinimizationProcedureInterface(const size_t               Dimension,
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the search stopped on a condition of its own, and
+ *     false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -369,6 +394,10 @@ RootFindingProcedureInterface BisectionRootFinding;
  * coincident points, or MaxIterations iterations. In the first case the
  * returned point lies within Tolerance / 2 of a minimizer.
  *
+ * Converged tells a search which reached one of these conditions of its own
+ * from one which ran out of iterations, where the returned point is the
+ * midpoint of the last bracket and not an answer.
+ *
  * Tolerance bounds the width of the bracket, and not the value of the
  * objective: it is a stopping rule and not a promise, so the caller validates
  * Result.
@@ -381,7 +410,9 @@ RootFindingProcedureInterface BisectionRootFinding;
  * not have been evaluated there, and no exact answer can be reached, because
  * rho is irrational. It holds an answer only when the objective is unimodal
  * along the segment; when it is not, it is the minimum of the last bracket, and
- * nothing reports it.
+ * Converged is still true, because unimodality is assumed rather than checked.
+ * Converged is false when the iteration budget ran out, when the objective
+ * returned NaN, or when the call was rejected.
  *
  * - The pivots are read in place at every iteration: an objective which writes
  *   to their memory through UserContext alters the search.
@@ -392,8 +423,9 @@ RootFindingProcedureInterface BisectionRootFinding;
  *   MaxIterations of zero are rejections: the objective is not evaluated, and
  *   Result is NaN.
  * - An objective which returns NaN terminates the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -426,7 +458,9 @@ RootFindingProcedureInterface BisectionRootFinding;
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the minimizer reached a stopping rule of its own,
+ *     and false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -487,8 +521,9 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  * which the objective vanishes, a value which is NaN, a residual |f(Result)|
  * less than or equal to Tolerance, a bracket which has reached the spacing of
  * the parameter, or MaxIterations iterations. Result is the last estimate in
- * every case. No flag reports which condition was met, and Tolerance is a
- * stopping rule and not a promise, so the caller validates Result.
+ * every case. Converged tells a search which reached a condition of its own
+ * from one which ran out of iterations, and Tolerance is a stopping rule and
+ * not a promise, so the caller validates Result either way.
  *
  * -------------------------------------------------------------------------
  * NOTES
@@ -497,6 +532,12 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  * Result holds an answer when the objective takes opposite signs at the pivots,
  * or vanishes at one of them; otherwise, and on every rejection, it is filled
  * with NaN.
+ *
+ * Converged reports the outcome: it is true when the search stopped on a
+ * condition of its own, and false when it ran out of iterations, when the
+ * objective returned NaN, or when the call was rejected. Running out of
+ * iterations is the case worth watching: Result is then the last estimate, a
+ * finite point the search had no reason to trust.
  *
  * - The result never shares storage with the pivots: Result must not overlap
  *   either of them.
@@ -509,8 +550,9 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  *   zero, a negative or NaN Tolerance and a MaxIterations of zero are
  *   rejections: the objective is not evaluated.
  * - An objective which returns NaN terminates the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -543,7 +585,9 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the search stopped on a condition of its own, and
+ *     false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -612,6 +656,10 @@ RootFindingProcedureInterface BrentRootFinding;
  * first case the returned point lies within twice Tolerance of a minimizer,
  * because no step shorter than Tolerance is taken.
  *
+ * Converged tells a search which reached one of these conditions of its own
+ * from one which ran out of iterations, where the returned point is the best
+ * point of the last bracket and not an answer.
+ *
  * Tolerance bounds the width of the bracket, and not the value of the
  * objective: it is a stopping rule and not a promise, so the caller validates
  * Result.
@@ -623,7 +671,10 @@ RootFindingProcedureInterface BrentRootFinding;
  * Result was evaluated by the objective, unless the search stopped before the
  * first evaluation, in which case it is the midpoint of the segment. It holds
  * an answer only when the objective is unimodal along the segment; when it is
- * not, it is the best point of the last bracket, and nothing reports it.
+ * not, it is the best point of the last bracket, and Converged is still true,
+ * because unimodality is assumed rather than checked. Converged is false when
+ * the iteration budget ran out, when the objective returned NaN, or when the
+ * call was rejected.
  *
  * - The pivots are read in place at every iteration: an objective which writes
  *   to their memory through UserContext alters the search.
@@ -633,8 +684,9 @@ RootFindingProcedureInterface BrentRootFinding;
  *   MaxIterations of zero are rejections: the objective is not evaluated, and
  *   Result is NaN.
  * - An objective which returns NaN terminates the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -668,7 +720,9 @@ RootFindingProcedureInterface BrentRootFinding;
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the minimizer reached a stopping rule of its own,
+ *     and false when it ran out of iterations, when the objective
+ *     returned NaN, or when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -738,6 +792,9 @@ MinimizationProcedureInterface BrentMinimization;
  * and far fewer evaluations are spent than a direct search of the box would
  * spend.
  *
+ * Converged tells a sweep which reached its own stopping rule, a displacement
+ * within Tolerance, from one which ran out of sweeps.
+ *
  * Tolerance bounds the displacement of a sweep, and not the value of the
  * objective or the distance to a minimizer: it is a stopping rule and not a
  * promise, so the caller validates Result.
@@ -752,6 +809,12 @@ MinimizationProcedureInterface BrentMinimization;
  *   GoldenSectionMinimization or BrentMinimization, and it is called with an
  *   internal tolerance of a tenth of Tolerance, so Tolerance must leave it a
  *   meaningful precision.
+ * - The Converged of MinimizationProcedure is not read: a line search which
+ *   runs out of its own iterations still returns a point, and the sweeps
+ *   govern the search.
+ * - Converged reports the sweeps alone: it is true when a displacement fell
+ *   within Tolerance, and false when the sweeps ran out, when the objective or
+ *   the segment minimizer returned NaN, or when the call was rejected.
  * - A non-finite bound (NaN or infinite), a null objective, a null
  *   MinimizationProcedure, a negative or NaN Tolerance, a MaxIterations of zero
  *   and a MinimizerMaxIterations of zero are rejections: the objective is not
@@ -760,8 +823,9 @@ MinimizationProcedureInterface BrentMinimization;
  *   rejection.
  * - An objective which returns NaN, and a segment minimizer which returns a NaN
  *   point, terminate the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -804,7 +868,10 @@ MinimizationProcedureInterface BrentMinimization;
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when a sweep displaced the estimate by at most Tolerance,
+ *     and false when the sweeps ran out, when the objective or the
+ *     segment minimizer returned NaN, or when the call was
+ *     rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -825,7 +892,7 @@ MinimizationProcedureInterface BrentMinimization;
  * @see MinimizationProcedureInterface
  * @see MadsMinimization
  */
-void PowellMinimization(const size_t                   Dimension,
+bool PowellMinimization(const size_t                   Dimension,
                         const double                   LowerBounds[Dimension],
                         const double                   UpperBounds[Dimension],
                         ObjectiveFunctionInterface     ObjectiveFunction,
@@ -884,6 +951,10 @@ void PowellMinimization(const size_t                   Dimension,
  * which no direction decreases to first order, and which is a critical point of
  * an objective which is differentiable.
  *
+ * Converged tells a poll which reached its own stopping rule, a poll size
+ * within Tolerance or a poll which no longer moves the estimate, from one
+ * which ran out of iterations.
+ *
  * Tolerance bounds the poll size, and not the value of the objective or the
  * distance to a minimizer: it is a stopping rule and not a promise, so the
  * caller validates Result.
@@ -905,10 +976,14 @@ void PowellMinimization(const size_t                   Dimension,
  * - A hyperrectangle with LowerBounds > UpperBounds on any component is a
  *   rejection.
  * - An objective which returns NaN terminates the search: Result is NaN.
- * - A zero-length space is a valid no-op: the objective is not evaluated and
- *   nothing is written, so Dimension tells the case apart from a rejection.
+ * - A zero-length space is a valid no-op: the objective is not evaluated,
+ *   nothing is written, and true is returned, so Dimension tells the case
+ *   apart from a rejection.
  * - A box reduced to a point is evaluated once and returned: no step is
  *   possible, and the answer is that point.
+ * - Converged reports the outcome: it is true when the search stopped on a
+ *   condition of its own, and false when it ran out of iterations, when the
+ *   objective returned NaN, or when the call was rejected.
  * - The routine has no global state. Concurrent calls are safe provided the
  *   objective function is thread-safe.
  *
@@ -940,7 +1015,9 @@ void PowellMinimization(const size_t                   Dimension,
  *     Caller-defined context, forwarded verbatim. May be NULL.
  *
  * @return
- *     None. The outcome is reported through Result.
+ *     true when the poll reached a stopping rule of its own, and false
+ *     when the iterations ran out, when the objective returned NaN, or
+ *     when the call was rejected.
  *
  * @note
  * - Result is filled with NaN before any other argument is validated, so a
@@ -957,7 +1034,7 @@ void PowellMinimization(const size_t                   Dimension,
  * @see ObjectiveFunctionInterface
  * @see PowellMinimization
  */
-void MadsMinimization(const size_t               Dimension,
+bool MadsMinimization(const size_t               Dimension,
                       const double               LowerBounds[Dimension],
                       const double               UpperBounds[Dimension],
                       ObjectiveFunctionInterface ObjectiveFunction,

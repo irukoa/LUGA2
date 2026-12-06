@@ -26,12 +26,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: fa, fb, fRoot
     integer(C_SIZE_T) :: i
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot,  KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot,  KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -57,12 +62,14 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Result = a
+      Result    = a
+      Converged = .true.
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Result = b
+      Result    = b
+      Converged = .true.
       return
     endif
 
@@ -77,7 +84,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       !The two ends are adjacent representable values,
       !no point lies strictly between them, and
       !the last estimate is the answer.
-      if (all(Result <= min(a, b) .or. Result >= max(a, b))) return
+      if (all(Result <= min(a, b) .or. Result >= max(a, b))) then
+        Converged = .true.
+        return
+      endif
 
       if (present(UserContext)) then
         fRoot = LocalObjective(EvaluationPoint = Result, &
@@ -91,7 +101,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         return
       endif
 
-      if (abs(fRoot) <= Tolerance) return
+      if (abs(fRoot) <= Tolerance) then
+        Converged = .true.
+        return
+      endif
 
       if ((fRoot < 0.0_C_DOUBLE) .eqv. (fa < 0.0_C_DOUBLE)) then
         a  = Result
@@ -113,12 +126,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     logical           :: Exhausted
     integer(C_SIZE_T) :: i
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -172,10 +190,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     do i = 1_C_SIZE_T, MaxIterations
-      if (Exhausted) exit
+      if (Exhausted) then
+        Converged = .true.
+        exit
+      endif
 
       Width = hi - lo
-      if (Width * Scale <= Tolerance) exit
+      if (Width * Scale <= Tolerance) then
+        Converged = .true.
+        exit
+      endif
 
       if (fa < fb) then
         hi = bT
@@ -188,7 +212,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         a     = (1.0_C_DOUBLE - aT) * LeftPivot + aT * RightPivot
 
         Exhausted = all(abs(a - b) <= 0.0_C_DOUBLE)
-        if (Exhausted) exit
+        if (Exhausted) then
+          Converged = .true.
+          exit
+        endif
 
         if (present(UserContext)) then
           fa = LocalObjective(EvaluationPoint = a, &
@@ -209,7 +236,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         b     = (1.0_C_DOUBLE - bT) * LeftPivot + bT * RightPivot
 
         Exhausted = all(abs(b - a) <= 0.0_C_DOUBLE)
-        if (Exhausted) exit
+        if (Exhausted) then
+          Converged = .true.
+          exit
+        endif
 
         if (present(UserContext)) then
           fb = LocalObjective(EvaluationPoint = b, &
@@ -238,12 +268,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: ta, tb, tc, Tol1, xm
     integer(C_SIZE_T) :: i
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -269,12 +304,14 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
-      Result = a
+      Result    = a
+      Converged = .true.
       return
     endif
 
     if (abs(fb) <= 0.0_C_DOUBLE) then
-      Result = b
+      Result    = b
+      Converged = .true.
       return
     endif
 
@@ -325,7 +362,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Tol1 = 2.0_C_DOUBLE * EpsDouble * abs(tb)
       xm   = 0.5_C_DOUBLE * (tc - tb)
 
-      if (abs(xm) <= Tol1) exit
+      if (abs(xm) <= Tol1) then
+        Converged = .true.
+        exit
+      endif
 
       !The step is the inverse quadratic interpolation through the three most
       !recent estimates, or the secant through the two most recent ones when
@@ -392,7 +432,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
 
       if (abs(fb) <= Tolerance) then
-        Result = b
+        Result    = b
+        Converged = .true.
         return
       endif
     enddo
@@ -412,12 +453,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     integer(C_SIZE_T) :: i
     logical           :: Exhausted
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     if (size(LeftPivot,  KIND = C_SIZE_T) /= &
         size(RightPivot, KIND = C_SIZE_T)) return
 
-    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LeftPivot, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -478,12 +524,18 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     e = 0.0_C_DOUBLE
 
     do i = 1_C_SIZE_T, MaxIterations
-      if (Exhausted) exit
+      if (Exhausted) then
+        Converged = .true.
+        exit
+      endif
 
       Center = (lo + hi) / 2.0_C_DOUBLE
       Width  = hi - lo
 
-      if (Width * Scale <= 2.0_C_DOUBLE * Tolerance) exit
+      if (Width * Scale <= 2.0_C_DOUBLE * Tolerance) then
+        Converged = .true.
+        exit
+      endif
 
       !The step is the vertex of the parabola through (x, fx), (w, fw) and
       !(v, fv) when that vertex lies inside the bracket and is closer to x
@@ -537,9 +589,15 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
       !The step cannot move the estimate: the bracket is at the resolution of
       !the type and the last estimate is the answer.
-      if (abs(u - x) <= 0.0_C_DOUBLE) exit
+      if (abs(u - x) <= 0.0_C_DOUBLE) then
+        Converged = .true.
+        exit
+      endif
 
-      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) exit
+      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) then
+        Converged = .true.
+        exit
+      endif
 
       Trial = (1.0_C_DOUBLE - u) * LeftPivot + u * RightPivot
 
@@ -648,14 +706,21 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                       Decrease, DisplacementNorm, &
                       fExtrapolated, ExtrapolationTest
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    logical :: MinimizerConverged
+
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     Dimension = size(LowerBounds, KIND = C_SIZE_T)
 
     if (size(LowerBounds, KIND = C_SIZE_T) /= &
         size(UpperBounds, KIND = C_SIZE_T)) return
 
-    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -720,13 +785,15 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                           ObjectiveFunction = LocalObjective, &
                                           MaxIterations = MinimizerMaxIterations, &
                                           Tolerance = MinimizerTolerance, &
-                                          UserContext = UserContext)
+                                          UserContext = UserContext, &
+                                          Converged = MinimizerConverged)
         else
           SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
                                           RightPivot = RightPivot, &
                                           ObjectiveFunction = LocalObjective, &
                                           MaxIterations = MinimizerMaxIterations, &
-                                          Tolerance = MinimizerTolerance)
+                                          Tolerance = MinimizerTolerance, &
+                                          Converged = MinimizerConverged)
         endif
 
         if (any(IEEE_IS_NAN(SegmentMinimum))) return
@@ -760,7 +827,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       !A zero norm divides nothing: it is the exact answer when the sweep did
       !not move at all.
       if (DisplacementNorm <= Tolerance) then
-        Result = Estimate
+        Result    = Estimate
+        Converged = .true.
         return
       endif
 
@@ -809,13 +877,15 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                             ObjectiveFunction = LocalObjective, &
                                             MaxIterations = MinimizerMaxIterations, &
                                             Tolerance = MinimizerTolerance, &
-                                            UserContext = UserContext)
+                                            UserContext = UserContext, &
+                                            Converged = MinimizerConverged)
           else
             SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
                                             RightPivot = RightPivot, &
                                             ObjectiveFunction = LocalObjective, &
                                             MaxIterations = MinimizerMaxIterations, &
-                                            Tolerance = MinimizerTolerance)
+                                            Tolerance = MinimizerTolerance, &
+                                            Converged = MinimizerConverged)
           endif
 
           if (any(IEEE_IS_NAN(SegmentMinimum))) return
@@ -860,14 +930,19 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
     logical :: Improved, Moved, Undefined
 
-    Result = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    Converged = .false.
 
     Dimension = size(LowerBounds, KIND = C_SIZE_T)
 
     if (size(LowerBounds, KIND = C_SIZE_T) /= &
         size(UpperBounds, KIND = C_SIZE_T)) return
 
-    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) return
+    !Nothing was asked of the search, so there is nothing it could fail.
+    if (size(LowerBounds, KIND = C_SIZE_T) == 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (.not.associated(ObjectiveFunction)) return
     LocalObjective => ObjectiveFunction
@@ -907,7 +982,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     do Iteration = 1_C_SIZE_T, MaxIterations
 
       !A poll size no longer than Tolerance is not worth a trial point.
-      if (StepSize <= Tolerance) exit
+      if (StepSize <= Tolerance) then
+        Converged = .true.
+        exit
+      endif
 
       Improved = .false.
       Moved    = .false.
@@ -981,7 +1059,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         StepSize = 0.5_C_DOUBLE * StepSize
 
         !A poll which can move nothing is rounding.
-        if (.not.Moved) exit
+        if (.not.Moved) then
+          Converged = .true.
+          exit
+        endif
 
       endif
 

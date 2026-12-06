@@ -61,6 +61,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                                 ObjectiveFunction, &
                                                 MaxIterations, &
                                                 Tolerance, &
+                                                Converged, &
                                                 UserContext) &
     result(Result)
     real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
@@ -68,6 +69,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
     integer(C_SIZE_T), intent(in)                       :: MaxIterations
     real(C_DOUBLE),    intent(in)                       :: Tolerance
+        logical,           intent(out)                      :: Converged
     class(*),          intent(inout), optional, pointer :: UserContext
 
     real(C_DOUBLE), target :: LocalLeftPivot(size(LeftPivot))
@@ -78,6 +80,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     logical :: Dummy
 
     !A minimizer which writes nothing leaves the NaN, which ends the search.
+    Converged   = .false.
     Result      = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
     LocalResult = Result
 
@@ -90,14 +93,14 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
 
     select type (UserContext)
       type is (FortranContextMinimizerWrapper)
-        call UserContext%MinimizationProcedure(size(LeftPivot, KIND = C_SIZE_T), &
-                                               C_LOC(LocalLeftPivot), &
-                                               C_LOC(LocalRightPivot), &
-                                               UserContext%ObjectiveAddress, &
-                                               MaxIterations, &
-                                               Tolerance, &
-                                               C_LOC(LocalResult), &
-                                               UserContext%Context)
+        Converged = UserContext%MinimizationProcedure(size(LeftPivot, KIND = C_SIZE_T), &
+                                                      C_LOC(LocalLeftPivot), &
+                                                      C_LOC(LocalRightPivot), &
+                                                      UserContext%ObjectiveAddress, &
+                                                      MaxIterations, &
+                                                      Tolerance, &
+                                                      C_LOC(LocalResult), &
+                                                      UserContext%Context)
     end select
 
     Result = LocalResult
@@ -111,8 +114,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface_C), pointer :: CSideObjectiveFunction
     type(FortranContextWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -155,7 +166,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                       FSideObjectiveFunction, &
                                       MaxIterations, &
                                       Tolerance, &
+                                      FortranConverged, &
                                       LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure BisectionRootFinding_C
 
@@ -167,8 +181,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface_C), pointer :: CSideObjectiveFunction
     type(FortranContextWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -211,7 +233,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                            FSideObjectiveFunction, &
                                            MaxIterations, &
                                            Tolerance, &
+                                           FortranConverged, &
                                            LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure GoldenSectionMinimization_C
 
@@ -223,8 +248,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface_C), pointer :: CSideObjectiveFunction
     type(FortranContextWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -267,7 +300,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                   FSideObjectiveFunction, &
                                   MaxIterations, &
                                   Tolerance, &
+                                  FortranConverged, &
                                   LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure BrentRootFinding_C
 
@@ -279,8 +315,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface_C), pointer :: CSideObjectiveFunction
     type(FortranContextWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -323,7 +367,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                    FSideObjectiveFunction, &
                                    MaxIterations, &
                                    Tolerance, &
+                                   FortranConverged, &
                                    LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure BrentMinimization_C
 
@@ -337,8 +384,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
 
     type(FortranContextMinimizerWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -392,7 +447,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                     Tolerance, &
                                     FSideMinimizationProcedure, &
                                     MinimizerMaxIterations, &
+                                    FortranConverged, &
                                     LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure PowellMinimization_C
 
@@ -404,8 +462,16 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface_C), pointer :: CSideObjectiveFunction
     type(FortranContextWrapper),             target  :: LocalWrapper
     class(*),                                pointer :: LocalWrapperPointer
+    logical                                          :: FortranConverged
 
-    if (Dimension <= 0_C_SIZE_T) return
+    !The outcome is the value of the call, so it is decided before the routine
+    !leaves by any of its doors: a rejection is false, and a no-op is true.
+    Converged = .false.
+
+    if (Dimension <= 0_C_SIZE_T) then
+      Converged = .true.
+      return
+    endif
 
     if (C_ASSOCIATED(Result)) then
       call C_F_POINTER(Result, &
@@ -448,7 +514,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
                                   FSideObjectiveFunction, &
                                   MaxIterations, &
                                   Tolerance, &
+                                  FortranConverged, &
                                   LocalWrapperPointer)
+
+    Converged = logical(FortranConverged, C_BOOL)
 
   end procedure MadsMinimization_C
 
