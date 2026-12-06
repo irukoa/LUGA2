@@ -180,21 +180,18 @@ module FunctionalOptimizationAlgorithms
   !< -------------------------------------------------------------------------
   !<
   !< Golden-section search along the segment. The bracket is kept in the
-  !< parameter t and holds two interior points at
-  !<
-  !<     t = hi - rho * (hi - lo)     and     t = lo + rho * (hi - lo),
-  !<
-  !< where rho is (sqrt(5) - 1) / 2, near 0.618. The interior point whose value
-  !< is larger is discarded together with the part of the bracket beyond it, so
-  !< the bracket keeps a fraction rho of its width per iteration, and the point
-  !< which is kept is not evaluated again. Two points are evaluated before the
-  !< first iteration and at most one per iteration afterwards.
+  !< parameter t and holds two interior points, each at a fraction rho of its
+  !< width from an end, where rho is (sqrt(5) - 1) / 2, near 0.618. The
+  !< interior point whose value is larger is discarded together with the part
+  !< of the bracket beyond it, so the bracket keeps a fraction rho of its width
+  !< per iteration, and the point which is kept is not evaluated again. Two
+  !< points are evaluated before the first iteration and at most one per
+  !< iteration afterwards.
   !<
   !< A point of the segment is the convex combination (1 - t) * LeftPivot +
   !< t * RightPivot, which lies between the pivots and never forms their
-  !< difference, so the points cannot overflow. The length of the segment is
-  !< measured in halves for the same reason, and is capped at the largest value
-  !< of the type when the segment is wider than its range.
+  !< difference, so neither the points nor the width of the bracket can
+  !< overflow.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
@@ -296,10 +293,8 @@ module FunctionalOptimizationAlgorithms
   !< the two most recent ones when the first and the third coincide, and by
   !< bisection of the bracket whenever the interpolated point falls outside
   !< the bracket or is not shorter than the step which produced the current
-  !< estimate. Interpolation is therefore always backed by bisection: a step is
-  !< accepted only if it is shorter than half of the step which produced the
-  !< current estimate, so the bracket is halved at least every second
-  !< iteration, and much faster when the objective is smooth.
+  !< estimate. Interpolation is therefore always backed by bisection, and the
+  !< bracket is halved at least every second iteration.
   !<
   !< A point of the segment is the convex combination (1 - t) * LeftPivot +
   !< t * RightPivot, so the points cannot overflow, and the values are compared
@@ -310,10 +305,8 @@ module FunctionalOptimizationAlgorithms
   !< ACCURACY
   !< -------------------------------------------------------------------------
   !<
-  !< The search falls back on bisection whenever the interpolation cannot be
-  !< trusted, so the bracket is halved at least every second iteration, and the
-  !< search needs at most twice the iterations of BisectionRootFinding. On a
-  !< smooth objective it needs far fewer, because the estimate converges
+  !< The search needs at most twice the iterations of BisectionRootFinding, and
+  !< on a smooth objective far fewer, because the estimate converges
   !< superlinearly.
   !<
   !< The search stops at whichever of these conditions is met first: a pivot at
@@ -397,24 +390,21 @@ module FunctionalOptimizationAlgorithms
   !<
   !< The Brent method for minimization along the segment. The bracket is kept
   !< in the parameter t together with three estimates: x, the best point
-  !< found, and w and v, the two points which precede it. Every iteration
-  !< fits the parabola through the three, and evaluates its vertex when the
-  !< vertex lies inside the bracket and is nearer to x than the step which
-  !< produced w. Otherwise it takes the golden-section step
+  !< found, and w and v, the two points which precede it. Every iteration fits
+  !< the parabola through the three, and evaluates its vertex when the vertex
+  !< lies inside the bracket and is nearer to x than the step which produced w.
+  !< Otherwise it takes the golden-section step
   !<
   !<     d = c * e,     c = (3 - sqrt(5)) / 2, near 0.382,
   !<
   !< towards the larger part of the bracket. The point whose value is larger is
-  !< discarded together with the part of the bracket beyond it, so the three
-  !< estimates keep their meaning: the parabola is replaced by another as soon
-  !< as the objective departs from it.
+  !< discarded together with the part of the bracket beyond it, so the parabola
+  !< is replaced by another as soon as the objective departs from it.
   !<
   !< A point of the segment is the convex combination (1 - t) * LeftPivot +
-  !< t * RightPivot, so the points cannot overflow. The length of the segment
-  !< is measured in halves for the same reason, and is capped at the largest
-  !< value of the type when the segment is wider than its range. One point is
-  !< evaluated before the first iteration and at most one per iteration
-  !< afterwards.
+  !< t * RightPivot, so neither the points nor the width can overflow, and one
+  !< point is evaluated before the first iteration and at most one per
+  !< iteration afterwards.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
@@ -428,15 +418,13 @@ module FunctionalOptimizationAlgorithms
   !<
   !< The search stops at whichever of these conditions is met first: a bracket
   !< whose width is less than or equal to twice Tolerance, a value which is
-  !< NaN, a step which lands on an end of the bracket or cannot move the
-  !< estimate, or MaxIterations iterations. In the first case the returned
-  !< point lies within twice Tolerance of a minimizer, and rounding is the only
-  !< reason why that bound may not be reached.
+  !< NaN, a step which cannot move the estimate, or MaxIterations iterations.
+  !< In the first case the returned point lies within twice Tolerance of a
+  !< minimizer, because no step shorter than Tolerance is taken.
   !<
   !< Tolerance bounds the width of the bracket, and not the value of the
   !< objective: it is a stopping rule and not a promise, so the caller
-  !< validates the returned point. No step lands nearer to the estimate than
-  !< Tolerance, so the bracket is measured against twice that value.
+  !< validates the returned point.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
@@ -543,8 +531,7 @@ module FunctionalOptimizationAlgorithms
   !<
   !< The method seeks a local minimizer of f over the box, and it assumes that
   !< f is smooth enough for the line searches it performs: a kink, a jump, or
-  !< two valleys along a line are outside what it assumes, and are the subject
-  !< of the caution in ACCURACY.
+  !< two valleys along a line are outside what it assumes.
   !<
   !< -------------------------------------------------------------------------
   !< NUMERICAL METHOD
@@ -556,30 +543,24 @@ module FunctionalOptimizationAlgorithms
   !<
   !< The set starts as the axes of R^n and the estimate as the midpoint of the
   !< box, (LowerBounds + UpperBounds) / 2. A sweep minimizes the objective
-  !< along every direction. The objective is minimized on the resulting
-  !< segment by MinimizationProcedure, the segment minimizer supplied by the
-  !< caller (MinimizationInterface), with MinimizerMaxIterations iterations and
-  !< an internal tolerance of a tenth of Tolerance. The estimate moves to the
-  !< minimum of every segment.
-  !<
-  !< The search stops when the norm of the displacement of a sweep is less than
-  !< or equal to Tolerance, or after MaxIterations sweeps.
+  !< along every direction of the set, each such line search made by
+  !< MinimizationProcedure, the segment minimizer supplied by the caller, with
+  !< MinimizerMaxIterations iterations and an internal tolerance of a tenth of
+  !< Tolerance, and the estimate moves to the minimum of every one. The search
+  !< stops when the norm of the displacement of a sweep is less than or equal
+  !< to Tolerance, or after MaxIterations sweeps.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
   !< -------------------------------------------------------------------------
   !<
-  !< This method is not robust. An algorithm is robust when it always
-  !< converges, as iterations go on, to a local critical point, that is, when
-  !< it guarantees asymptotic global convergence to the critical points of the
-  !< objective. Powell does not give that guarantee, for the reasons which
-  !< follow. For a method which does, use MadsMinimization.
-  !<
-  !< The search replaces one direction of the set per accepted extrapolation
-  !< and never resets the set to the axes, so the linear independence of the
-  !< directions is not maintained as the iterations go on. A set which becomes
-  !< nearly dependent searches a proper subspace, the sweeps stall, and the
-  !< point at which the search stops need not be a critical point.
+  !< The method is not robust, in the sense that it need not converge, as the
+  !< iterations go on, to a critical point of the objective. The search
+  !< replaces one direction of the set per accepted extrapolation and never
+  !< resets the set to the axes, so the directions need not stay independent: a
+  !< set which becomes nearly dependent searches a proper subspace, the sweeps
+  !< stall, and the point at which the search stops need not be a critical
+  !< point. For a method which is robust, use MadsMinimization.
   !<
   !< Where the assumptions hold the method is fast: on a smooth objective,
   !< near a quadratic, the conjugate directions make the sweeps converge
@@ -597,10 +578,8 @@ module FunctionalOptimizationAlgorithms
   !< -Every point at which the objective is evaluated lies inside the box.
   !< -MinimizationProcedure is a contract: it must be a segment minimizer
   !<  conforming to MinimizationInterface, such as GoldenSectionMinimization or
-  !<  BrentMinimization.
-  !< -The segment minimizer is called with an internal tolerance of a tenth of
-  !<  Tolerance, so Tolerance must be large enough to leave it a meaningful
-  !<  precision.
+  !<  BrentMinimization, and it is called with an internal tolerance of a tenth
+  !<  of Tolerance, so Tolerance must leave it a meaningful precision.
   !< -A non-finite bound (NaN or infinite), a size mismatch between the bounds,
   !<  a null objective, a null MinimizationProcedure, a negative or NaN
   !<  Tolerance, a MaxIterations of zero and a MinimizerMaxIterations of zero
@@ -676,21 +655,17 @@ module FunctionalOptimizationAlgorithms
   !<
   !< Mesh adaptive direct search, MADS. The search keeps an estimate of the
   !< minimizer, a poll size, the length of the moves it tries, and a mesh, the
-  !< lattice those moves are snapped to. The estimate starts at the midpoint of
-  !< the box, and the poll size at half of its widest component.
+  !< lattice those moves are snapped to, which is never coarser than the poll
+  !< size and is far finer than it once the poll size is below one. The
+  !< estimate starts at the midpoint of the box, and the poll size at half of
+  !< its widest component.
   !<
-  !< Every iteration is a poll, and the first trial point which decreases the
-  !< objective ends it.
-  !<
-  !< The search axes are a positive spanning set of R^n, and they are the same set at
-  !< every iteration. The frame is not: it is n orthogonal directions, the
-  !< columns of a Householder reflection of the axes built from the
-  !< iteration-th point of the Halton sequence, whose bases are the first n
-  !< primes.
-  !<
-  !< The mesh is min(Poll, Poll^2): as coarse as the step while the step
-  !< is longer than one, and its square below that, where it is far shorter
-  !< than the step.
+  !< Every iteration is a poll: the axes of R^n in both senses, which are the
+  !< same set at every iteration and are a positive spanning set of the space,
+  !< and then n orthogonal directions which turn from iteration to iteration,
+  !< so that the directions the search tries are dense in the unit sphere as
+  !< the poll size falls. The first trial point which decreases the objective
+  !< ends the poll, and the estimate moves there.
   !<
   !< A poll which fails halves the poll size, and with it the mesh; a poll
   !< which succeeds keeps the size it succeeded with. The search stops when the
@@ -701,12 +676,10 @@ module FunctionalOptimizationAlgorithms
   !< ACCURACY
   !< -------------------------------------------------------------------------
   !<
-  !< This method is robust. An algorithm is robust when it always converges,
-  !< as iterations go on, to a local critical point, that is, when it
-  !< guarantees asymptotic global convergence to the critical points of the
-  !< objective.
+  !< The method is robust: unlike PowellMinimization, a run converges, as the
+  !< iterations go on, to a critical point of the objective.
   !<
-  !< Tolerance bounds the step, and not the value of the objective or the
+  !< Tolerance bounds the poll size, and not the value of the objective or the
   !< distance to a minimizer: it is a stopping rule and not a promise.
   !<
   !< -------------------------------------------------------------------------
@@ -717,10 +690,9 @@ module FunctionalOptimizationAlgorithms
   !< is the smallest value the search has seen.
   !<
   !< -Every point at which the objective is evaluated lies inside the box.
-  !< -An iteration evaluates at most 4 * n trial points, the axes in both senses
-  !<  followed by the frame in both senses, and it ends at the first of them
-  !<  which decreases the objective. A one-dimensional problem polls the axes
-  !<  alone, which are all the directions that space has.
+  !< -An iteration evaluates at most 4 * n trial points, and it ends at the
+  !<  first of them which decreases the objective. A one-dimensional problem
+  !<  polls the axes alone, which are all the directions that space has.
   !< -A non-finite bound (NaN or infinite), a size mismatch between the bounds,
   !<  a null objective, a negative or NaN Tolerance and a MaxIterations of zero
   !<  are rejections: the objective is not evaluated, and the returned array
