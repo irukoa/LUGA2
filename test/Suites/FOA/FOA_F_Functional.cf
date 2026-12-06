@@ -25,6 +25,21 @@ module TestObjectives
 
   logical, save :: SawNullContext = .false.
 
+  !The point ScriptedMinimizer answers with instead of searching a segment, the
+  !number of the segment search it does that on, counted over one Powell run,
+  !and the number of searches made so far. A number of zero poisons no search,
+  !and a point without a value stands for a minimizer which searched nothing.
+  !The point is two-dimensional, like the boxes the tests below search.
+  integer,        save :: ScriptedCalls    = 0
+  integer,        save :: ScriptedPoisonAt = 0
+
+  real(C_DOUBLE), save :: ScriptedAnswer(2)
+
+  !The segment the search ScriptedPoisonAt answered on, so that a test can
+  !check that the segment it meant to poison is the one it did.
+  real(C_DOUBLE), save :: ScriptedLeftPivot(2)
+  real(C_DOUBLE), save :: ScriptedRightPivot(2)
+
   public :: QuadraticObjective
   public :: LineObjective
   public :: TargetLineObjective
@@ -42,7 +57,9 @@ module TestObjectives
   public :: NestedObjective
   public :: SquareObjective
   public :: RecordedSquareObjective
+  public :: RecordedBowlObjective
   public :: BowlObjective
+  public :: CoupledBowlObjective
   public :: DiagonalValleyObjective
   public :: ChannelObjective
   public :: CreaseObjective
@@ -61,19 +78,31 @@ module TestObjectives
   public :: MidpointNaNObjective
   public :: CornerNaNObjective
   public :: LineSupportedObjective
+  public :: PocketNaNObjective
   public :: EndpointMinimizer
+  public :: ScriptedMinimizer
   public :: RecordedPoints
   public :: RecordedCount
   public :: ResetRecords
   public :: SawNullContext
+  public :: ScriptedAnswer
+  public :: ScriptedCalls
+  public :: ScriptedLeftPivot
+  public :: ScriptedPoisonAt
+  public :: ScriptedRightPivot
 
   contains
 
   !Forgets the evaluations of the previous test.
   subroutine ResetRecords()
-    RecordedPoints = 0.0_C_DOUBLE
-    RecordedCount  = 0
-    SawNullContext = .false.
+    RecordedPoints     = 0.0_C_DOUBLE
+    RecordedCount      = 0
+    SawNullContext     = .false.
+    ScriptedAnswer     = 0.0_C_DOUBLE
+    ScriptedCalls      = 0
+    ScriptedLeftPivot  = 0.0_C_DOUBLE
+    ScriptedPoisonAt   = 0
+    ScriptedRightPivot = 0.0_C_DOUBLE
   end subroutine ResetRecords
 
   !x^2 - 1, whose zeros are -1 and 1.
@@ -346,6 +375,24 @@ module TestObjectives
     Value = (EvaluationPoint(1) - 1.0_C_DOUBLE)**2
   end function RecordedSquareObjective
 
+  !Same bowl as BowlObjective, recording the first component of every
+  !evaluation, so that a test can check how many of them an algorithm spent.
+  function RecordedBowlObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    RecordedCount = RecordedCount + 1
+    if (RecordedCount <= RecordLimit) then
+      RecordedPoints(RecordedCount) = EvaluationPoint(1)
+    endif
+
+    Value = (EvaluationPoint(1) - 2.0_C_DOUBLE)**2 + &
+      (EvaluationPoint(2) - 3.0_C_DOUBLE)**2
+  end function RecordedBowlObjective
+
   !(x1 - 2)^2 + (x2 - 3)^2: the minimum depends on both components, so a search
   !which treats the point as a single scalar cannot find it.
   function BowlObjective(EvaluationPoint, UserContext) &
@@ -358,6 +405,26 @@ module TestObjectives
     Value = (EvaluationPoint(1) - 2.0_C_DOUBLE)**2 + &
       (EvaluationPoint(2) - 3.0_C_DOUBLE)**2
   end function BowlObjective
+
+  !The bowl of the five-dimensional space, the products of the errors of
+  !neighbouring components added to their squares: the floor is (1, 2, 3, 4, 5),
+  !where every error is zero, and the axes of the box are not conjugate
+  !directions of it.
+  function CoupledBowlObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+    real(C_DOUBLE) :: Errors(5)
+    integer        :: i
+
+    do i = 1, 5
+      Errors(i) = EvaluationPoint(i) - real(i, C_DOUBLE)
+    enddo
+
+    Value = sum(Errors**2) + sum(Errors(1:4) * Errors(2:5))
+  end function CoupledBowlObjective
 
   !(x1 + x2)^2: the valley runs along a diagonal, so a step along an axis
   !leaves it, and its floor is the corner (0, 0) of the box.
@@ -656,6 +723,24 @@ module TestObjectives
     endif
   end function CornerNaNObjective
 
+  !(x1 + x2)^2, undefined at the point (1.5, 2.5) alone: the valley is swept
+  !along the axes of the box and then along its diagonal, none of which visits
+  !that point, so it is only reached by a segment which runs elsewhere.
+  function PocketNaNObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    if (abs(EvaluationPoint(1) - 1.5_C_DOUBLE) <= 0.0_C_DOUBLE .and. &
+        abs(EvaluationPoint(2) - 2.5_C_DOUBLE) <= 0.0_C_DOUBLE) then
+      Value = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+    else
+      Value = (EvaluationPoint(1) + EvaluationPoint(2))**2
+    endif
+  end function PocketNaNObjective
+
   !(x1 - 2)^2 under a square root of the opposite sign: the objective has a
   !value on the line x1 = 2 alone, where that value is 0, and none anywhere
   !else in a box which holds that line. The estimate of a direct search starts
@@ -722,6 +807,47 @@ module TestObjectives
       Minimum = LeftPivot
     endif
   end function EndpointMinimizer
+
+  !A segment minimizer which answers with ScriptedAnswer on the segment
+  !numbered ScriptedPoisonAt and searches every other one: a minimizer of the
+  !caller which is free to be wrong on a segment, and whose answer the routine
+  !which called it reads the value of by itself.
+  function ScriptedMinimizer(LeftPivot, RightPivot, ObjectiveFunction, &
+                             MaxIterations, Tolerance, UserContext) &
+    result(Minimum)
+    real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
+    real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
+    procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+    integer(C_SIZE_T), intent(in)                       :: MaxIterations
+    real(C_DOUBLE),    intent(in)                       :: Tolerance
+    class(*),          intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Minimum(size(LeftPivot, KIND = C_SIZE_T))
+
+    ScriptedCalls = ScriptedCalls + 1
+
+    if (ScriptedCalls == ScriptedPoisonAt) then
+      ScriptedLeftPivot  = LeftPivot
+      ScriptedRightPivot = RightPivot
+      Minimum            = ScriptedAnswer
+      return
+    endif
+
+    if (present(UserContext)) then
+      Minimum = GoldenSectionMinimization(LeftPivot         = LeftPivot, &
+                                          RightPivot        = RightPivot, &
+                                          ObjectiveFunction = ObjectiveFunction, &
+                                          MaxIterations     = MaxIterations, &
+                                          Tolerance         = Tolerance, &
+                                          UserContext       = UserContext)
+    else
+      Minimum = GoldenSectionMinimization(LeftPivot         = LeftPivot, &
+                                          RightPivot        = RightPivot, &
+                                          ObjectiveFunction = ObjectiveFunction, &
+                                          MaxIterations     = MaxIterations, &
+                                          Tolerance         = Tolerance)
+    endif
+  end function ScriptedMinimizer
 
 end module TestObjectives
 #endif
@@ -3897,6 +4023,151 @@ TEST_E(FOAFortranPowellIterationCapEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranPowellConjugateDirectionsAccuracyEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: ChannelObjective, &
+                            ScriptedCalls, &
+                            ScriptedMinimizer, &
+                            ScriptedPoisonAt, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => ScriptedMinimizer
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [4.0_C_DOUBLE, 6.0_C_DOUBLE]
+  MaxIterations          = 4_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  call ResetRecords()
+  ScriptedPoisonAt = 0
+
+  !The channel falls along a diagonal, so a sweep of the axes of the box leaves
+  !the estimate far from the floor (3, 1): four sweeps of the conjugate
+  !directions reach it, and twelve searches is the bound of the two axes and
+  !at most one accepted extrapolation per sweep.
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = ChannelObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(abs(Minimum(1) - 3.0_C_DOUBLE) <= 1.0E-6_C_DOUBLE)
+  ASSERT(abs(Minimum(2) - 1.0_C_DOUBLE) <= 1.0E-6_C_DOUBLE)
+  ASSERT(ChannelObjective(Minimum) <= 1.0E-12_C_DOUBLE)
+  ASSERT(ScriptedCalls <= 12)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranPowellLooseToleranceEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: BowlObjective, &
+                            ScriptedCalls, &
+                            ScriptedMinimizer, &
+                            ScriptedPoisonAt, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Midpoint(2), Bottom(2)
+  integer           :: CoarseCalls
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => ScriptedMinimizer
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Midpoint               = [1.5_C_DOUBLE, 2.0_C_DOUBLE]
+  Bottom                 = [2.0_C_DOUBLE, 3.0_C_DOUBLE]
+  MaxIterations          = 200_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+
+  !The segment searches take a tenth of the tolerance, so a tolerance wider than
+  !the box leaves them wider than any segment of it: each answers the midpoint
+  !of its segment without evaluating the objective, the sweep does not move, and
+  !the displacement it reports, zero, meets the tolerance after that one sweep.
+  Tolerance = 100.0_C_DOUBLE
+
+  call ResetRecords()
+  ScriptedPoisonAt = 0
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = BowlObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(abs(Minimum - Midpoint) <= 0.0_C_DOUBLE))
+  ASSERT(abs(BowlObjective(Minimum) - 1.25_C_DOUBLE) <= 0.0_C_DOUBLE)
+  ASSERT(ScriptedCalls == 2)
+
+  !A tolerance which asks for a tighter answer searches the segments again, and
+  !the answer it reaches is inside that tolerance of the floor of the bowl.
+  Tolerance = 1.0E-3_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = BowlObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  CoarseCalls = ScriptedCalls
+
+  ASSERT(all(abs(Minimum - Bottom) <= 1.0E-4_C_DOUBLE))
+  ASSERT(CoarseCalls > 2)
+
+  !The tighter the tolerance, the more sweeps a run may spend before the
+  !displacement of one meets it: the run which asks for twelve places searches
+  !more often than the one which asked for three.
+  Tolerance = 1.0E-12_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = BowlObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(abs(Minimum - Bottom) <= 1.0E-10_C_DOUBLE))
+  ASSERT(ScriptedCalls > CoarseCalls)
+
+#endif
+END_TEST_E
+
 TEST_E(FOAFortranMadsNaNEncounteredEdgeCase)
 #ifdef TSD_FORTRAN_IMPL
 
@@ -3978,6 +4249,98 @@ TEST_E(FOAFortranMadsThreeDimensionalNominal)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranPowellFiveDimensionalNominal)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: CoupledBowlObjective
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              GoldenSectionMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(5), UpperBounds(5), Minimum(5), Tolerance
+  real(C_DOUBLE)    :: Expected(5)
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => GoldenSectionMinimization
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE, 0.0_C_DOUBLE, &
+    0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [6.0_C_DOUBLE, 6.0_C_DOUBLE, 6.0_C_DOUBLE, &
+    6.0_C_DOUBLE, 6.0_C_DOUBLE]
+  Expected               = [1.0_C_DOUBLE, 2.0_C_DOUBLE, 3.0_C_DOUBLE, &
+    4.0_C_DOUBLE, 5.0_C_DOUBLE]
+  MaxIterations          = 200_C_SIZE_T
+  MinimizerMaxIterations = 400_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = CoupledBowlObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  !The floor moves in every component, none of them is at the midpoint the
+  !search starts from, and the errors of neighbours are coupled: the set of
+  !directions starts as the five axes, and each accepted extrapolation replaces
+  !one of them by a direction which crosses the box, until five of them carry
+  !the estimate to the floor and the displacement of a sweep meets Tolerance.
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+  ASSERT(CoupledBowlObjective(Minimum) <= 1.0E-20_C_DOUBLE)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsFiveDimensionalNominal)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: CoupledBowlObjective
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(5), UpperBounds(5), Minimum(5), Tolerance
+  real(C_DOUBLE)    :: Expected(5)
+  integer(C_SIZE_T) :: MaxIterations
+
+  LowerBounds   = [0.0_C_DOUBLE, 0.0_C_DOUBLE, 0.0_C_DOUBLE, &
+    0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds   = [6.0_C_DOUBLE, 6.0_C_DOUBLE, 6.0_C_DOUBLE, &
+    6.0_C_DOUBLE, 6.0_C_DOUBLE]
+  Expected      = [1.0_C_DOUBLE, 2.0_C_DOUBLE, 3.0_C_DOUBLE, &
+    4.0_C_DOUBLE, 5.0_C_DOUBLE]
+  MaxIterations = 1000_C_SIZE_T
+  Tolerance     = 1.0E-12_C_DOUBLE
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = CoupledBowlObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  !The frame of the fifth dimension is as wide as the space and its bases are
+  !the first five primes, so the polls turn in it and not only along the axes:
+  !the walk reaches a floor the box holds whatever the coupling between the
+  !components of the objective, and it stops once the step is no longer than
+  !Tolerance.
+  ASSERT(all(abs(Minimum - Expected) <= 1.0E-10_C_DOUBLE))
+  ASSERT(all(Minimum >= LowerBounds))
+  ASSERT(all(Minimum <= UpperBounds))
+
+#endif
+END_TEST_E
+
 TEST_E(FOAFortranPowellRejectionStructural)
 #ifdef TSD_FORTRAN_IMPL
 
@@ -4004,6 +4367,7 @@ TEST_E(FOAFortranPowellRejectionStructural)
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2)
   real(C_DOUBLE)    :: MismatchedBounds(3), NaNBound(2), InfiniteBound(2)
+  real(C_DOUBLE)    :: NaNUpperBound(2), InfiniteUpperBound(2)
   real(C_DOUBLE)    :: CrossedLower(2), NegativeTolerance, NaNTolerance
   real(C_DOUBLE)    :: EmptyMinimum(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
@@ -4020,6 +4384,10 @@ TEST_E(FOAFortranPowellRejectionStructural)
   NaNBound(2)            = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
   InfiniteBound(1)       = 0.0_C_DOUBLE
   InfiniteBound(2)       = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
+  NaNUpperBound(1)       = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+  NaNUpperBound(2)       = 4.0_C_DOUBLE
+  InfiniteUpperBound(1)  = 3.0_C_DOUBLE
+  InfiniteUpperBound(2)  = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
   NegativeTolerance      = -1.0E-12_C_DOUBLE
   NaNTolerance           = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
   MaxIterations          = 50_C_SIZE_T
@@ -4152,6 +4520,32 @@ TEST_E(FOAFortranPowellRejectionStructural)
   ASSERT(all(IEEE_IS_NAN(Minimum)))
   ASSERT(RecordedCount == 0)
 
+  !An upper corner without a value rejects the box just the same: the box is
+  !described by both of its corners or by neither, so neither is searched.
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = NaNUpperBound, &
+                               ObjectiveFunction      = RecordObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(RecordedCount == 0)
+
+  !The infinite upper corner is the same rejection, and the sweep would have no
+  !displacement to normalize if it were not.
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = InfiniteUpperBound, &
+                               ObjectiveFunction      = RecordObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(RecordedCount == 0)
+
   !An inverted box has no interior to search.
   Minimum = PowellMinimization(LowerBounds            = CrossedLower, &
                                UpperBounds            = UpperBounds, &
@@ -4189,6 +4583,7 @@ TEST_E(FOAFortranMadsRejectionStructural)
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2)
   real(C_DOUBLE)    :: MismatchedBounds(3), NaNBound(2), InfiniteBound(2)
+  real(C_DOUBLE)    :: NaNUpperBound(2), InfiniteUpperBound(2)
   real(C_DOUBLE)    :: CrossedLower(2), NegativeTolerance, NaNTolerance
   real(C_DOUBLE)    :: EmptyMinimum(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations
@@ -4203,6 +4598,10 @@ TEST_E(FOAFortranMadsRejectionStructural)
   NaNBound(2)            = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
   InfiniteBound(1)       = 0.0_C_DOUBLE
   InfiniteBound(2)       = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
+  NaNUpperBound(1)       = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+  NaNUpperBound(2)       = 4.0_C_DOUBLE
+  InfiniteUpperBound(1)  = 3.0_C_DOUBLE
+  InfiniteUpperBound(2)  = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
   NegativeTolerance      = -1.0E-12_C_DOUBLE
   NaNTolerance           = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
   MaxIterations          = 200_C_SIZE_T
@@ -4286,6 +4685,28 @@ TEST_E(FOAFortranMadsRejectionStructural)
   !point, and the step of a poll would not be a length.
   Minimum = MadsMinimization(LowerBounds       = InfiniteBound, &
                              UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RecordObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(RecordedCount == 0)
+
+  !An upper corner without a value rejects the box just the same: the box is
+  !described by both of its corners or by neither, so neither is polled.
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = NaNUpperBound, &
+                             ObjectiveFunction = RecordObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(RecordedCount == 0)
+
+  !The infinite upper corner is the same rejection, and the step of the poll
+  !would not be a length if it were not.
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = InfiniteUpperBound, &
                              ObjectiveFunction = RecordObjective, &
                              MaxIterations     = MaxIterations, &
                              Tolerance         = Tolerance)
@@ -4668,6 +5089,304 @@ TEST_E(FOAFortranMadsOneDimensionalNominal)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranPowellConjugateNaNEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, &
+                                           IEEE_QUIET_NAN, &
+                                           IEEE_VALUE
+  use TestObjectives, only: DiagonalValleyObjective, &
+                            ScriptedAnswer, &
+                            ScriptedCalls, &
+                            ScriptedLeftPivot, &
+                            ScriptedMinimizer, &
+                            ScriptedPoisonAt, &
+                            ScriptedRightPivot, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Corner(2)
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => ScriptedMinimizer
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Corner                 = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  MaxIterations          = 50_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  !The diagonal valley is swept along the two axes of the box, which leaves the
+  !estimate in the corner, and the extrapolation then accepts the diagonal as a
+  !direction: the third search of the run is that direction, and the two which
+  !follow are the axes of the sweep which the corner has made immobile.
+  call ResetRecords()
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = DiagonalValleyObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(abs(Minimum - Corner) <= 1.0E-10_C_DOUBLE))
+  ASSERT(ScriptedCalls == 5)
+
+  !A minimizer which answers the conjugate search with a point without a value
+  !ends the run at that search, which is what keeps the NaN out of the estimate.
+  !The segment it was asked about is the diagonal of the box, from its upper
+  !corner to its lower one: the only one of a sweep whose ends differ in more
+  !than one coordinate.
+  call ResetRecords()
+  ScriptedPoisonAt = 3
+  ScriptedAnswer   = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = DiagonalValleyObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(ScriptedCalls == 3)
+  ASSERT(abs(ScriptedLeftPivot(1) - 4.0_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+  ASSERT(abs(ScriptedLeftPivot(2) - 4.0_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+  ASSERT(abs(ScriptedRightPivot(1) - 0.0_C_DOUBLE) <= 0.0_C_DOUBLE)
+  ASSERT(abs(ScriptedRightPivot(2) - 0.0_C_DOUBLE) <= 0.0_C_DOUBLE)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranPowellCandidateNaNEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN
+  use TestObjectives, only: PocketNaNObjective, &
+                            ScriptedAnswer, &
+                            ScriptedCalls, &
+                            ScriptedMinimizer, &
+                            ScriptedPoisonAt, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Corner(2), Pocket(2)
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+
+  Minimizer => ScriptedMinimizer
+
+  LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds            = [4.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Corner                 = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  Pocket                 = [1.5_C_DOUBLE, 2.5_C_DOUBLE]
+  MaxIterations          = 50_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  !The point the objective has no value at lies off both axes of the sweep and
+  !off its diagonal, so a run which searches nothing there is the run of every
+  !other Powell search, and it converges on the corner of the box.
+  call ResetRecords()
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = PocketNaNObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(abs(Minimum - Corner) <= 1.0E-10_C_DOUBLE))
+  ASSERT(ScriptedCalls == 5)
+
+  !A minimizer which answers the conjugate search with that point gives Powell a
+  !candidate whose value it reads by itself, and there is none: the run ends on
+  !the evaluation of the candidate rather than on the segment which named it.
+  call ResetRecords()
+  ScriptedPoisonAt = 3
+  ScriptedAnswer   = Pocket
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = PocketNaNObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations)
+
+  ASSERT(all(IEEE_IS_NAN(Minimum)))
+  ASSERT(ScriptedCalls == 3)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsSubnormalStepEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: RecordObjective, &
+                            RecordedCount, &
+                            RecordedPoints, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+
+  LowerBounds   = [-1.0E-200_C_DOUBLE, -1.0E-200_C_DOUBLE]
+  UpperBounds   = [1.0E-200_C_DOUBLE, 1.0E-200_C_DOUBLE]
+  MaxIterations = 1_C_SIZE_T
+  Tolerance     = 0.0_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RecordObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  !The box is two units of 1e-200 wide, so the poll steps by 1e-200 and the
+  !square of that step is zero: a mesh as fine as the square would divide the
+  !step by the mesh before snapping a trial point to it, and snap every trial
+  !point onto the estimate itself, so the mesh of a step that fine is the step,
+  !and the eight directions of the one poll are eight points of the box. None of
+  !them improves on the midpoint the run starts from, which is zero in both
+  !coordinates.
+  ASSERT(all(abs(Minimum) <= 0.0_C_DOUBLE))
+  ASSERT(RecordedCount == 9)
+  ASSERT(all(abs(RecordedPoints(1:RecordedCount)) <= 1.0E-199_C_DOUBLE))
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsImmobilePollEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: RecordObjective, &
+                            RecordedCount, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Corner(2), Edge
+  integer(C_SIZE_T) :: MaxIterations
+
+  !The upper corner is one unit of the last place of 1.0 above it.
+  Edge          = 1.0_C_DOUBLE + epsilon(1.0_C_DOUBLE)
+  LowerBounds   = [1.0_C_DOUBLE, 1.0_C_DOUBLE]
+  UpperBounds   = [Edge, Edge]
+  Corner        = [1.0_C_DOUBLE, 1.0_C_DOUBLE]
+  MaxIterations = 200_C_SIZE_T
+  Tolerance     = 0.0_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RecordObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  !The box is one step wide at the resolution of a double, and its midpoint, the
+  !estimate the run starts from, rounds back to its lower corner: every trial
+  !point of the poll is held there by the box, so the poll evaluates nothing and
+  !the answer is the estimate it never moved from.
+  ASSERT(all(abs(Minimum - Corner) <= 0.0_C_DOUBLE))
+  ASSERT(RecordedCount == 1)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsLooseToleranceEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: RecordedBowlObjective, &
+                            RecordedCount, &
+                            RecordedPoints, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  real(C_DOUBLE)    :: Midpoint(2), Bottom(2)
+  integer(C_SIZE_T) :: MaxIterations
+
+  LowerBounds   = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
+  UpperBounds   = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
+  Midpoint      = [1.5_C_DOUBLE, 2.0_C_DOUBLE]
+  Bottom        = [2.0_C_DOUBLE, 3.0_C_DOUBLE]
+  MaxIterations = 200_C_SIZE_T
+
+  !The poll step is half of the widest component of the box, two, and a
+  !tolerance of a hundred is not tighter than it: the run evaluates the
+  !midpoint it starts from, where the bowl is 1.25, and stops before the poll.
+  Tolerance = 100.0_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RecordedBowlObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(abs(Minimum - Midpoint) <= 0.0_C_DOUBLE))
+  ASSERT(RecordedCount == 1)
+  ASSERT(abs(RecordedPoints(1) - 1.5_C_DOUBLE) <= 0.0_C_DOUBLE)
+
+  !A tolerance tighter than the step refines it, and the poll of the mesh
+  !around the midpoint walks the estimate onto the floor of the bowl itself.
+  Tolerance = 1.0E-3_C_DOUBLE
+
+  call ResetRecords()
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RecordedBowlObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance)
+
+  ASSERT(all(abs(Minimum - Bottom) <= 0.0_C_DOUBLE))
+  ASSERT(RecordedCount > 1)
+
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranOneDimensionalNominal,
@@ -4691,6 +5410,8 @@ TEST_SUITE(FOAFortranFunctionalNominalSuite,
            FOAFortranPowellContextNominal,
            FOAFortranMadsContextNominal,
            FOAFortranMadsThreeDimensionalNominal,
+           FOAFortranPowellFiveDimensionalNominal,
+           FOAFortranMadsFiveDimensionalNominal,
            FOAFortranMadsOneDimensionalNominal);
 
 TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
@@ -4726,13 +5447,20 @@ TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranPowellCreaseAccuracyEdgeCase,
            FOAFortranMadsCreaseAccuracyEdgeCase,
            FOAFortranPowellIterationCapEdgeCase,
+           FOAFortranPowellConjugateDirectionsAccuracyEdgeCase,
+           FOAFortranPowellLooseToleranceEdgeCase,
            FOAFortranMadsNaNEncounteredEdgeCase,
            FOAFortranPowellNaNObjectiveEdgeCase,
            FOAFortranPowellNaNExtrapolationEdgeCase,
            FOAFortranPowellNaNSegmentMinimumEdgeCase,
            FOAFortranMadsInitialNaNEdgeCase,
            FOAFortranPowellTimetableAccuracyEdgeCase,
-           FOAFortranMadsTimetableAccuracyEdgeCase);
+           FOAFortranMadsTimetableAccuracyEdgeCase,
+           FOAFortranPowellConjugateNaNEdgeCase,
+           FOAFortranPowellCandidateNaNEdgeCase,
+           FOAFortranMadsSubnormalStepEdgeCase,
+           FOAFortranMadsImmobilePollEdgeCase,
+           FOAFortranMadsLooseToleranceEdgeCase);
 
 TEST_SUITE(FOAFortranStructuralSuite,
            FOAFortranNaNPivotEdgeCase,

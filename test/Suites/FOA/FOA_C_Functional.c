@@ -272,6 +272,34 @@ static double BowlObjective(const size_t Dimension,
              (EvaluationPoint[1] - (double)3.0);
 }
 
+// The bowl of the five-dimensional space, the products of the errors of
+// neighbouring components added to their squares: the floor is (1, 2, 3, 4, 5),
+// where every error is zero, and the axes of the box are not conjugate
+// directions of it.
+static double CoupledBowlObjective(const size_t Dimension,
+                                   const double EvaluationPoint[Dimension],
+                                   void        *UserContext) {
+  double Errors[5];
+  double Value = (double)0.0;
+  size_t i;
+
+  (void)Dimension;
+  (void)UserContext;
+
+  for (i = 0; i < 5; i++) {
+    Errors[i] = EvaluationPoint[i] - (double)(i + 1);
+  }
+
+  for (i = 0; i < 5; i++) {
+    Value += Errors[i] * Errors[i];
+  }
+  for (i = 0; i < 4; i++) {
+    Value += Errors[i] * Errors[i + 1];
+  }
+
+  return Value;
+}
+
 // The box which WatchedBowlObjective checks its points against, how many
 // evaluations it made, and how many of those points fell outside the box.
 static double WatchedLower[2];
@@ -775,6 +803,59 @@ TEST(FOAMadsBowlMultidimensionalNominal) {
   ASSERT(fabs(Result[1] - (double)3.0) <= Tolerance);
 }
 
+// Five components, a floor at (1, 2, 3, 4, 5) and coupled errors: the set of
+// directions starts as the five axes of the box, each accepted extrapolation
+// replaces one of them by a direction which crosses the box, and the sweeps
+// carry the estimate to the floor.
+TEST(FOAPowellFiveDimensionalNominal) {
+  double       A[5] = {(double)0.0, (double)0.0, (double)0.0, (double)0.0,
+                       (double)0.0};
+  double       B[5] = {(double)6.0, (double)6.0, (double)6.0, (double)6.0,
+                       (double)6.0};
+  double       Result[5];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 400;
+
+  PowellMinimization(5, A, B, CoupledBowlObjective, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(fabs(Result[0] - (double)1.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[1] - (double)2.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[2] - (double)3.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[3] - (double)4.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[4] - (double)5.0) <= (double)1.0E-10);
+  ASSERT(CoupledBowlObjective(5, Result, NULL) <= (double)1.0E-20);
+}
+
+// The frame of the fifth dimension is as wide as the space and its bases are
+// the first five primes, so the polls turn in it and not only along the axes:
+// the walk reaches a floor the box holds whatever the coupling between the
+// components of the objective.
+TEST(FOAMadsFiveDimensionalNominal) {
+  double       A[5] = {(double)0.0, (double)0.0, (double)0.0, (double)0.0,
+                       (double)0.0};
+  double       B[5] = {(double)6.0, (double)6.0, (double)6.0, (double)6.0,
+                       (double)6.0};
+  double       Result[5];
+  const size_t MaxIterations = 1000;
+  const double Tolerance     = (double)1.0E-12;
+
+  MadsMinimization(5, A, B, CoupledBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+
+  ASSERT(fabs(Result[0] - (double)1.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[1] - (double)2.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[2] - (double)3.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[3] - (double)4.0) <= (double)1.0E-10);
+  ASSERT(fabs(Result[4] - (double)5.0) <= (double)1.0E-10);
+  ASSERT(Result[0] >= A[0] && Result[1] >= A[1] && Result[2] >= A[2] &&
+         Result[3] >= A[3] && Result[4] >= A[4]);
+  ASSERT(Result[0] <= B[0] && Result[1] <= B[1] && Result[2] <= B[2] &&
+         Result[3] <= B[3] && Result[4] <= B[4]);
+}
+
 TEST_SUITE(FOACFunctionalNominalSuite,
            FOAOneDimensionalNominal,
            FOAMultidimensionalSegmentNominal,
@@ -799,7 +880,9 @@ TEST_SUITE(FOACFunctionalNominalSuite,
            FOAPowellBowlMultidimensionalNominal,
            FOAPowellBrentMinimizerNominal,
            FOAPowellClippedExtrapolationNominal,
-           FOAMadsBowlMultidimensionalNominal);
+           FOAMadsBowlMultidimensionalNominal,
+           FOAPowellFiveDimensionalNominal,
+           FOAMadsFiveDimensionalNominal);
 
 // A minimum at a pivot is approached but never reached: the bracket collapses
 // onto the end of the segment which holds it.
@@ -2340,6 +2423,66 @@ TEST(FOAMadsWrappedIterationsEdgeCase) {
   ASSERT(isnan(Result[1]));
 }
 
+// A NULL objective is a rejection before the first sweep: there is no value to
+// compare along a segment, so nothing is evaluated.
+TEST(FOAPowellNullObjectiveEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+
+  WatchBox(A, B);
+
+  PowellMinimization(2, A, B, NULL, MaxIterations, Tolerance,
+                     GoldenSectionMinimization, MinimizerMaxIterations, Result,
+                     NULL);
+
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
+// A NULL result buffer is a rejection before the poll starts.
+TEST(FOAMadsNullResultEdgeCase) {
+  double       A[2]          = {(double)0.0, (double)0.0};
+  double       B[2]          = {(double)4.0, (double)7.0};
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   NULL, NULL);
+
+  ASSERT(BowlEvaluations == 0);
+}
+
+// A NULL bound is not a box: the call is rejected before the objective is
+// evaluated, whichever corner is missing.
+TEST(FOAMadsNullBoundEdgeCase) {
+  double       A[2] = {(double)0.0, (double)0.0};
+  double       B[2] = {(double)4.0, (double)7.0};
+  double       Result[2];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)1.0E-6;
+
+  WatchBox(A, B);
+
+  MadsMinimization(2, NULL, B, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+
+  MadsMinimization(2, A, NULL, WatchedBowlObjective, MaxIterations, Tolerance,
+                   Result, NULL);
+  ASSERT(BowlEvaluations == 0);
+  ASSERT(isnan(Result[0]));
+  ASSERT(isnan(Result[1]));
+}
+
 TEST_SUITE(FOACStructuralSuite,
            FOAOverlappingRootEdgeCase,
            FOANaNPivotEdgeCase,
@@ -2371,11 +2514,14 @@ TEST_SUITE(FOACStructuralSuite,
            FOABrentMinimumRejectionEdgeCase,
            FOAPowellNullBoundEdgeCase,
            FOAPowellNullMinimizerEdgeCase,
+           FOAPowellNullObjectiveEdgeCase,
            FOAPowellNullResultEdgeCase,
            FOAPowellInvertedBoundsEdgeCase,
            FOAPowellZeroMinimizerIterationsEdgeCase,
            FOAPowellWrappedDimensionEdgeCase,
            FOAMadsNullObjectiveEdgeCase,
+           FOAMadsNullBoundEdgeCase,
+           FOAMadsNullResultEdgeCase,
            FOAMadsInvertedBoundsEdgeCase,
            FOAMadsNegativeToleranceEdgeCase,
            FOAMadsWrappedIterationsEdgeCase);

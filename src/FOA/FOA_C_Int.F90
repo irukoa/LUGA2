@@ -75,6 +75,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     real(C_DOUBLE), target :: LocalResult(size(LeftPivot))
     real(C_DOUBLE)         :: Result(size(LeftPivot))
 
+    logical :: Dummy
+
     !A minimizer which writes nothing leaves the NaN, which ends the search.
     Result      = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
     LocalResult = Result
@@ -82,9 +84,12 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     LocalLeftPivot  = LeftPivot
     LocalRightPivot = RightPivot
 
+    Dummy = associated(ObjectiveFunction)
+    associate(DummyA => Dummy)
+    end associate
+
     select type (UserContext)
       type is (FortranContextMinimizerWrapper)
-        if (.not.associated(ObjectiveFunction)) return
         call UserContext%MinimizationProcedure(size(LeftPivot, KIND = C_SIZE_T), &
                                                C_LOC(LocalLeftPivot), &
                                                C_LOC(LocalRightPivot), &
