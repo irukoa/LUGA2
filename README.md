@@ -80,7 +80,7 @@ which joins two pivots $\textbf{a}$ and $\textbf{b}$ of $\mathbb{R}^n$:
 - **`GoldenSectionMinimization`** — minimum of a unimodal function. The bracket keeps a fraction $\rho = (\sqrt{5} - 1)/2$ of its width per iteration, so after $k$ iterations the returned point lies within $\rho^k |\textbf{b} - \textbf{a}| / 2$ of a minimizer, in the largest component.
 - **`BrentMinimization`** — the same minimum by successive parabolic interpolation, with the golden-section step whenever the parabola is not trusted: superlinear on a smooth function, and no worse than golden-section search up to a small factor in the iteration count.
 
-Only the sign change, or the unimodality, is assumed: neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow. The objective is a callback, optionally carrying a caller-defined context. `Tolerance` is a stopping rule rather than a promise, so the caller validates the result.
+Only the sign change, or the unimodality, is assumed: neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow. The objective is a callback, optionally carrying a caller-defined context. `Tolerance` is a stopping rule rather than a promise, so the caller validates the result, and every routine reports whether it stopped on a rule of its own or ran out of iterations: `Converged` on the Fortran side, the return value on the C side.
 
 Direct minimization over a hyperrectangle:
 

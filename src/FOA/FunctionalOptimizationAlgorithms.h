@@ -115,7 +115,7 @@ RootFindingProcedureInterface(const size_t               Dimension,
  * @brief Signature of a segment minimizer.
  *
  * @details
- * The signature which the minumum-finding algorithms of the module share.
+ * The signature which the minimum-finding algorithms of the module share.
  *
  * @param[in] Dimension
  *     Number of components of the pivots and of Result. 0 is a valid no-op.

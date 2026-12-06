@@ -69,7 +69,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
     integer(C_SIZE_T), intent(in)                       :: MaxIterations
     real(C_DOUBLE),    intent(in)                       :: Tolerance
-        logical,           intent(out)                      :: Converged
+    logical,           intent(out)                      :: Converged
     class(*),          intent(inout), optional, pointer :: UserContext
 
     real(C_DOUBLE), target :: LocalLeftPivot(size(LeftPivot))
