@@ -445,7 +445,7 @@ module FunctionalOptimizationAlgorithms
       procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
-      procedure(MinimizationProcedureInterface),           pointer :: MinimizationProcedure
+      procedure(MinimizationProcedureInterface),  pointer :: MinimizationProcedure
       integer(C_SIZE_T), intent(in)                       :: MinimizerMaxIterations
       logical,           intent(out)                      :: Converged
       class(*),          intent(inout), optional, pointer :: UserContext

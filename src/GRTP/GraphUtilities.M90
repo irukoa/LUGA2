@@ -394,7 +394,7 @@ module GraphUtilities
     !      before selecting on it, since it is absent when no context is supplied.
     !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
     !      so a weight function may start another run (nested or from a thread).
-    !Note: The function returns .FALSE., when Workspace is not initialized,
+    !Note: The function returns .FALSE. when Workspace is not initialized,
     !      when size(Source) is zero, or when a source is not a vertex of the support.
     recursive module function GraphDijkstra(Workspace, &
                                             Source, &
