@@ -170,7 +170,7 @@ The C headers use `size_t` for counts, sizes, and zero-based identifiers. The Fo
 C callers must therefore keep such arguments within `HUGE(0_C_SIZE_T)`. This applies to the C entry points implemented in Fortran:
 
 - `EINT` and `EINT_P`: `Count`.
-- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`.
+- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`; `PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `MadsMinimization`: `Dimension` and `MaxIterations`.
 - `HermitianEigendecomposition`, `SchurDecomposition`, `SVDecomposition`, and `GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `DegeneracyGrouping`: `Dimension`.
 - `TBCrystalHamiltonian` and `TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
 
