@@ -33,8 +33,9 @@ override MAKECMDGOALS := main
 endif
 
 # Compiler, flags, definitions and linker options.
-CC         := gcc
-FC         := gfortran
+CC         := ./gccBin/bin/gcc #gcc
+FC         := ./gccBin/bin/gfortran #gfortran
+GCCLIBDIR  := $(abspath $(dir $(shell $(FC) -print-file-name=libgcc_s.so.1)))
 CPP        := cpp
 DEPSCRIPT  := ./buildsystem/GetDeps.sh
 ifeq ($(PROFILE), debug)
@@ -50,7 +51,7 @@ endif
 override CFLAGS += -std=gnu23 -fPIC
 override FFLAGS += -fPIC -funsigned
 
-LDFLAGS :=
+LDFLAGS := -Wl,-rpath,$(GCCLIBDIR)
 LDLIBS  :=
 
 # Binutils
