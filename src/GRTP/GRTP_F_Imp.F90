@@ -333,16 +333,14 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     WeightFunctionPtr = C_NULL_FUNPTR
     UserContextPtr    = C_NULL_PTR
     if (present(WeightFunction)) then
-      if (associated(WeightFunction)) then
-        FSideUserContextWrapper%WeightFunction => WeightFunction
-        if (present(UserContext)) then
-          if (associated(UserContext)) then
-            FSideUserContextWrapper%Context => UserContext
-          endif
+      FSideUserContextWrapper%WeightFunction => WeightFunction
+      if (present(UserContext)) then
+        if (associated(UserContext)) then
+          FSideUserContextWrapper%Context => UserContext
         endif
-        WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
-        UserContextPtr    = C_LOC(FSideUserContextWrapper)
       endif
+      WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
+      UserContextPtr    = C_LOC(FSideUserContextWrapper)
     endif
 
     Success = GraphDijkstra_C(WorkspaceHandle = Workspace%OpaqueHandle, &
@@ -385,16 +383,14 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     WeightFunctionPtr = C_NULL_FUNPTR
     UserContextPtr    = C_NULL_PTR
     if (present(WeightFunction)) then
-      if (associated(WeightFunction)) then
-        FSideUserContextWrapper%WeightFunction => WeightFunction
-        if (present(UserContext)) then
-          if (associated(UserContext)) then
-            FSideUserContextWrapper%Context => UserContext
-          endif
+      FSideUserContextWrapper%WeightFunction => WeightFunction
+      if (present(UserContext)) then
+        if (associated(UserContext)) then
+          FSideUserContextWrapper%Context => UserContext
         endif
-        WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
-        UserContextPtr    = C_LOC(FSideUserContextWrapper)
       endif
+      WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
+      UserContextPtr    = C_LOC(FSideUserContextWrapper)
     endif
 
     Success = GraphBidirectionalDijkstra_C(ForwardHandle = ForwardWorkspace%OpaqueHandle, &
@@ -438,16 +434,14 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     WeightFunctionPtr = C_NULL_FUNPTR
     UserContextPtr    = C_NULL_PTR
     if (present(WeightFunction)) then
-      if (associated(WeightFunction)) then
-        FSideUserContextWrapper%WeightFunction => WeightFunction
-        if (present(UserContext)) then
-          if (associated(UserContext)) then
-            FSideUserContextWrapper%Context => UserContext
-          endif
+      FSideUserContextWrapper%WeightFunction => WeightFunction
+      if (present(UserContext)) then
+        if (associated(UserContext)) then
+          FSideUserContextWrapper%Context => UserContext
         endif
-        WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
-        UserContextPtr    = C_LOC(FSideUserContextWrapper)
       endif
+      WeightFunctionPtr = C_FUNLOC(FortranWeightCallback)
+      UserContextPtr    = C_LOC(FSideUserContextWrapper)
     endif
 
     Success = GraphBellmanFord_C(WorkspaceHandle = Workspace%OpaqueHandle, &

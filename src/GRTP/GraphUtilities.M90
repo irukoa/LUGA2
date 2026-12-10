@@ -571,7 +571,7 @@ module GraphUtilities
       class(GraphSupport),   intent(in)    :: Support
       integer(C_SIZE_T),     intent(in)    :: Source(:)
 
-      procedure(GraphWeightFunction), optional, pointer :: WeightFunction
+      procedure(GraphWeightFunction), optional          :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext
 
       logical :: Success
@@ -670,7 +670,7 @@ module GraphUtilities
       integer(C_SIZE_T),     intent(in)    :: Source
       integer(C_SIZE_T),     intent(in)    :: Target
 
-      procedure(GraphWeightFunction), optional, pointer :: WeightFunction
+      procedure(GraphWeightFunction), optional          :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext
 
       integer(C_SIZE_T), intent(inout), optional :: ShortestPath(:)
@@ -749,7 +749,7 @@ module GraphUtilities
       class(GraphSupport),   intent(in)    :: Support
       integer(C_SIZE_T),     intent(in)    :: Source(:)
 
-      procedure(GraphWeightFunction), optional, pointer :: WeightFunction
+      procedure(GraphWeightFunction), optional          :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext
       logical,  intent(inout),        optional          :: NegativeCycles
 

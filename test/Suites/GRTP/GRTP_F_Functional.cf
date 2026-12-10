@@ -1765,7 +1765,7 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   ASSERT(.not.Success)
   ASSERT(abs(ShortestDistance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE))
 
-  !A disassociated weight function falls back to the unit weights.
+  !Omitting the weight function falls back to the unit weights.
   nullify(ContextPtr)
   Weight  => null()
   Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
