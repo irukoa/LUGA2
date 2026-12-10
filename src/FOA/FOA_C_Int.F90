@@ -54,8 +54,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
   !< The minimizer evaluates the objective with the C conventions, so it is
   !< handed the address of the caller's objective and not a shim: a shim
   !< written for the Fortran side takes array descriptors, which a C callee
-  !< cannot honour. ObjectiveFunction is therefore only checked for
-  !< association, and the address stored by the entry point is forwarded.
+  !< cannot honour. ObjectiveFunction is therefore ignored, and the address
+  !< stored by the entry point is forwarded.
   recursive function FSideMinimizationProcedure(LeftPivot, &
                                                 RightPivot, &
                                                 ObjectiveFunction, &
@@ -66,7 +66,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     result(Result)
     real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
     real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-    procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+    procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
     integer(C_SIZE_T), intent(in)                       :: MaxIterations
     real(C_DOUBLE),    intent(in)                       :: Tolerance
     logical,           intent(out)                      :: Converged
@@ -77,7 +77,9 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
     real(C_DOUBLE), target :: LocalResult(size(LeftPivot))
     real(C_DOUBLE)         :: Result(size(LeftPivot))
 
-    logical :: Dummy
+    procedure(ObjectiveFunctionInterface), pointer :: UnusedProc
+
+    UnusedProc => ObjectiveFunction
 
     !A minimizer which writes nothing leaves the NaN, which ends the search.
     Converged   = .false.
@@ -86,10 +88,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_C_Interfaces
 
     LocalLeftPivot  = LeftPivot
     LocalRightPivot = RightPivot
-
-    Dummy = associated(ObjectiveFunction)
-    associate(DummyA => Dummy)
-    end associate
 
     select type (UserContext)
       type is (FortranContextMinimizerWrapper)
