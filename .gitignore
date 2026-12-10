@@ -17,3 +17,7 @@
 bin/**
 obj/**
 discard/**
+
+gccBuild/**
+gccBin/**
+gccSubmission/**
