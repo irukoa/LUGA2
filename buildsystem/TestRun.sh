@@ -29,8 +29,12 @@ TestsStatus=0
 rm -f "$OBJ/Core.gcda"
 
 CoverageStatus=0
+GcovTool=""
+if [ -n "${GCOV:-}" ] && [ -x "${GCOV}" ]; then
+	GcovTool="--gcov-tool $ROOT/${GCOV#./}"
+fi
 lcov --capture --directory "$OBJ" --rc branch_coverage=1 \
-	--ignore-errors inconsistent --output-file="$TESTREP/coverage.info" &&
+	--ignore-errors inconsistent $GcovTool --output-file="$TESTREP/coverage.info" &&
 	awk -f buildsystem/OmitTerminatorLines.awk "$TESTREP/coverage.info" >"$TESTREP/coverage.filtered.info" &&
 	mv "$TESTREP/coverage.filtered.info" "$TESTREP/coverage.info" &&
 	genhtml "$TESTREP/coverage.info" --output-directory="$TESTREP" || CoverageStatus=$?
