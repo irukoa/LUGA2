@@ -792,7 +792,7 @@ module TestObjectives
     result(Minimum)
     real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
     real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-    procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+    procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
     integer(C_SIZE_T), intent(in)                       :: MaxIterations
     real(C_DOUBLE),    intent(in)                       :: Tolerance
     class(*),          intent(inout), optional, pointer :: UserContext
@@ -807,8 +807,7 @@ module TestObjectives
     !with the left end, which is a point of the segment like any other, and
     !neither is an outcome of a search which took place.
     if (MaxIterations <= 0_C_SIZE_T .or. &
-        norm2(RightPivot - LeftPivot) <= Tolerance .or. &
-        .not.associated(ObjectiveFunction)) then
+        norm2(RightPivot - LeftPivot) <= Tolerance) then
       Minimum   = LeftPivot
       Converged = .false.
       return
@@ -847,7 +846,7 @@ module TestObjectives
     result(Minimum)
     real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
     real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-    procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+    procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
     integer(C_SIZE_T), intent(in)                       :: MaxIterations
     real(C_DOUBLE),    intent(in)                       :: Tolerance
     class(*),          intent(inout), optional, pointer :: UserContext
@@ -1681,28 +1680,26 @@ TEST_E(FOAFortranEmptySpaceEdgeCase)
 
   use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
                                          C_SIZE_T
-  use TestObjectives, only: ResetRecords, &
+  use TestObjectives, only: RecordObjective, &
+                            ResetRecords, &
                             RecordedCount
-  use FunctionalOptimizationAlgorithms, only: BisectionRootFinding, &
-                                              ObjectiveFunctionInterface
+  use FunctionalOptimizationAlgorithms, only: BisectionRootFinding
 
   implicit none
   TSD_TEST_E_INTERFACES
 
   real(C_DOUBLE)    :: Root(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
+  logical           :: Converged
 
   call ResetRecords()
 
   MaxIterations = 100_C_SIZE_T
   Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
 
   Root = BisectionRootFinding(LeftPivot         = [real(C_DOUBLE) ::], &
                               RightPivot        = [real(C_DOUBLE) ::], &
-                              ObjectiveFunction = NoObjective, &
+                              ObjectiveFunction = RecordObjective, &
                               MaxIterations     = MaxIterations, &
                               Tolerance         = Tolerance, &
                               Converged         = Converged)
@@ -1712,43 +1709,6 @@ TEST_E(FOAFortranEmptySpaceEdgeCase)
   !objective is never evaluated.
   ASSERT(RecordedCount == 0)
   ASSERT(size(Root) == 0)
-
-#endif
-END_TEST_E
-
-TEST_E(FOAFortranNullObjectiveEdgeCase)
-#ifdef TSD_FORTRAN_IMPL
-
-  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
-                                         C_SIZE_T
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN
-  use FunctionalOptimizationAlgorithms, only: BisectionRootFinding, &
-                                              ObjectiveFunctionInterface
-
-  implicit none
-  TSD_TEST_E_INTERFACES
-
-  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Root(1), Tolerance
-  integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
-
-  LeftPivot     = 0.0_C_DOUBLE
-  RightPivot    = 3.0_C_DOUBLE
-  MaxIterations = 100_C_SIZE_T
-  Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
-
-  Root = BisectionRootFinding(LeftPivot         = LeftPivot, &
-                              RightPivot        = RightPivot, &
-                              ObjectiveFunction = NoObjective, &
-                              MaxIterations     = MaxIterations, &
-                              Tolerance         = Tolerance, &
-                              Converged         = Converged)
-  ASSERT(.not.Converged)
-
-  !A disassociated objective leaves nothing to evaluate.
-  ASSERT(IEEE_IS_NAN(Root(1)))
 
 #endif
 END_TEST_E
@@ -2803,28 +2763,26 @@ TEST_E(FOAFortranMinimumEmptySpaceEdgeCase)
 
   use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
                                          C_SIZE_T
-  use TestObjectives, only: ResetRecords, &
+  use TestObjectives, only: RecordObjective, &
+                            ResetRecords, &
                             RecordedCount
-  use FunctionalOptimizationAlgorithms, only: GoldenSectionMinimization, &
-                                              ObjectiveFunctionInterface
+  use FunctionalOptimizationAlgorithms, only: GoldenSectionMinimization
 
   implicit none
   TSD_TEST_E_INTERFACES
 
   real(C_DOUBLE)    :: Minimum(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
+  logical           :: Converged
 
   call ResetRecords()
 
   MaxIterations = 100_C_SIZE_T
   Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
 
   Minimum = GoldenSectionMinimization(LeftPivot         = [real(C_DOUBLE) ::], &
                                       RightPivot        = [real(C_DOUBLE) ::], &
-                                      ObjectiveFunction = NoObjective, &
+                                      ObjectiveFunction = RecordObjective, &
                                       MaxIterations     = MaxIterations, &
                                       Tolerance         = Tolerance, &
                                       Converged         = Converged)
@@ -2869,43 +2827,6 @@ TEST_E(FOAFortranMinimumSizeMismatchEdgeCase)
 
   !Pivots of different lengths do not describe a segment.
   ASSERT(all(IEEE_IS_NAN(Minimum)))
-
-#endif
-END_TEST_E
-
-TEST_E(FOAFortranMinimumNullObjectiveEdgeCase)
-#ifdef TSD_FORTRAN_IMPL
-
-  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
-                                         C_SIZE_T
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN
-  use FunctionalOptimizationAlgorithms, only: GoldenSectionMinimization, &
-                                              ObjectiveFunctionInterface
-
-  implicit none
-  TSD_TEST_E_INTERFACES
-
-  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Minimum(1), Tolerance
-  integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
-
-  LeftPivot     = 0.0_C_DOUBLE
-  RightPivot    = 3.0_C_DOUBLE
-  MaxIterations = 100_C_SIZE_T
-  Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
-
-  Minimum = GoldenSectionMinimization(LeftPivot         = LeftPivot, &
-                                      RightPivot        = RightPivot, &
-                                      ObjectiveFunction = NoObjective, &
-                                      MaxIterations     = MaxIterations, &
-                                      Tolerance         = Tolerance, &
-                                      Converged         = Converged)
-  ASSERT(.not.Converged)
-
-  !A missing objective is a rejection before anything is evaluated.
-  ASSERT(IEEE_IS_NAN(Minimum(1)))
 
 #endif
 END_TEST_E
@@ -3461,29 +3382,27 @@ TEST_E(FOAFortranBrentEmptySpaceEdgeCase)
 
   use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
                                          C_SIZE_T
-  use TestObjectives, only: ResetRecords, &
+  use TestObjectives, only: RecordObjective, &
+                            ResetRecords, &
                             RecordedCount
   use FunctionalOptimizationAlgorithms, only: BrentRootFinding, &
-                                              BrentMinimization, &
-                                              ObjectiveFunctionInterface
+                                              BrentMinimization
 
   implicit none
   TSD_TEST_E_INTERFACES
 
   real(C_DOUBLE)    :: Root(0), Minimum(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
+  logical           :: Converged
 
   call ResetRecords()
 
   MaxIterations = 100_C_SIZE_T
   Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
 
   Root = BrentRootFinding(LeftPivot         = [real(C_DOUBLE) ::], &
                           RightPivot        = [real(C_DOUBLE) ::], &
-                          ObjectiveFunction = NoObjective, &
+                          ObjectiveFunction = RecordObjective, &
                           MaxIterations     = MaxIterations, &
                           Tolerance         = Tolerance, &
                           Converged         = Converged)
@@ -3496,7 +3415,7 @@ TEST_E(FOAFortranBrentEmptySpaceEdgeCase)
 
   Minimum = BrentMinimization(LeftPivot         = [real(C_DOUBLE) ::], &
                               RightPivot        = [real(C_DOUBLE) ::], &
-                              ObjectiveFunction = NoObjective, &
+                              ObjectiveFunction = RecordObjective, &
                               MaxIterations     = MaxIterations, &
                               Tolerance         = Tolerance, &
                               Converged         = Converged)
@@ -3504,55 +3423,6 @@ TEST_E(FOAFortranBrentEmptySpaceEdgeCase)
 
   ASSERT(RecordedCount == 0)
   ASSERT(size(Minimum) == 0)
-
-#endif
-END_TEST_E
-
-TEST_E(FOAFortranBrentNullObjectiveEdgeCase)
-#ifdef TSD_FORTRAN_IMPL
-
-  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
-                                         C_SIZE_T
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN
-  use FunctionalOptimizationAlgorithms, only: BrentRootFinding, &
-                                              BrentMinimization, &
-                                              ObjectiveFunctionInterface
-
-  implicit none
-  TSD_TEST_E_INTERFACES
-
-  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Root(1), Minimum(1), &
-                       Tolerance
-  integer(C_SIZE_T) :: MaxIterations
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
-  logical                                        :: Converged
-
-  LeftPivot     = 0.0_C_DOUBLE
-  RightPivot    = 3.0_C_DOUBLE
-  MaxIterations = 100_C_SIZE_T
-  Tolerance     = 0.0_C_DOUBLE
-  NoObjective   => null()
-
-  Root = BrentRootFinding(LeftPivot         = LeftPivot, &
-                          RightPivot        = RightPivot, &
-                          ObjectiveFunction = NoObjective, &
-                          MaxIterations     = MaxIterations, &
-                          Tolerance         = Tolerance, &
-                          Converged         = Converged)
-  ASSERT(.not.Converged)
-
-  !A disassociated objective leaves nothing to evaluate.
-  ASSERT(IEEE_IS_NAN(Root(1)))
-
-  Minimum = BrentMinimization(LeftPivot         = LeftPivot, &
-                              RightPivot        = RightPivot, &
-                              ObjectiveFunction = NoObjective, &
-                              MaxIterations     = MaxIterations, &
-                              Tolerance         = Tolerance, &
-                              Converged         = Converged)
-  ASSERT(.not.Converged)
-
-  ASSERT(IEEE_IS_NAN(Minimum(1)))
 
 #endif
 END_TEST_E
@@ -4696,15 +4566,12 @@ TEST_E(FOAFortranPowellRejectionStructural)
                             ResetRecords
   use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
                                               GoldenSectionMinimization, &
-                                              MinimizationProcedureInterface, &
-                                              ObjectiveFunctionInterface
+                                              MinimizationProcedureInterface
 
   implicit none
   TSD_TEST_E_INTERFACES
 
   procedure(MinimizationProcedureInterface),      pointer :: Minimizer
-  procedure(MinimizationProcedureInterface),      pointer :: NoMinimizer
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2)
   real(C_DOUBLE)    :: MismatchedBounds(3), NaNBound(2), InfiniteBound(2)
@@ -4715,8 +4582,6 @@ TEST_E(FOAFortranPowellRejectionStructural)
   logical           :: Converged
 
   Minimizer              => GoldenSectionMinimization
-  NoMinimizer            => null()
-  NoObjective            => null()
 
   LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
   UpperBounds            = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
@@ -4766,35 +4631,6 @@ TEST_E(FOAFortranPowellRejectionStructural)
   ASSERT(Converged)
 
   ASSERT(size(EmptyMinimum) == 0)
-  ASSERT(RecordedCount == 0)
-
-  !A missing objective is a rejection before anything is evaluated.
-  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
-                               UpperBounds            = UpperBounds, &
-                               ObjectiveFunction      = NoObjective, &
-                               MaxIterations          = MaxIterations, &
-                               Tolerance              = Tolerance, &
-                               MinimizationProcedure  = Minimizer, &
-                               MinimizerMaxIterations = MinimizerMaxIterations, &
-                               Converged              = Converged)
-  ASSERT(.not.Converged)
-
-  ASSERT(all(IEEE_IS_NAN(Minimum)))
-  ASSERT(RecordedCount == 0)
-
-  !A missing segment minimizer is a rejection too: without one there is no way
-  !to minimize along a direction.
-  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
-                               UpperBounds            = UpperBounds, &
-                               ObjectiveFunction      = RecordObjective, &
-                               MaxIterations          = MaxIterations, &
-                               Tolerance              = Tolerance, &
-                               MinimizationProcedure  = NoMinimizer, &
-                               MinimizerMaxIterations = MinimizerMaxIterations, &
-                               Converged              = Converged)
-  ASSERT(.not.Converged)
-
-  ASSERT(all(IEEE_IS_NAN(Minimum)))
   ASSERT(RecordedCount == 0)
 
   !A negative tolerance is not a stopping rule.
@@ -4941,13 +4777,10 @@ TEST_E(FOAFortranMadsRejectionStructural)
   use TestObjectives, only: RecordObjective, &
                             RecordedCount, &
                             ResetRecords
-  use FunctionalOptimizationAlgorithms, only: MadsMinimization, &
-                                              ObjectiveFunctionInterface
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
 
   implicit none
   TSD_TEST_E_INTERFACES
-
-  procedure(ObjectiveFunctionInterface), pointer :: NoObjective
 
   real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2)
   real(C_DOUBLE)    :: MismatchedBounds(3), NaNBound(2), InfiniteBound(2)
@@ -4956,8 +4789,6 @@ TEST_E(FOAFortranMadsRejectionStructural)
   real(C_DOUBLE)    :: EmptyMinimum(0), Tolerance
   integer(C_SIZE_T) :: MaxIterations
   logical           :: Converged
-
-  NoObjective            => null()
 
   LowerBounds            = [0.0_C_DOUBLE, 0.0_C_DOUBLE]
   UpperBounds            = [3.0_C_DOUBLE, 4.0_C_DOUBLE]
@@ -5002,18 +4833,6 @@ TEST_E(FOAFortranMadsRejectionStructural)
   ASSERT(Converged)
 
   ASSERT(size(EmptyMinimum) == 0)
-  ASSERT(RecordedCount == 0)
-
-  !A missing objective is a rejection before anything is evaluated.
-  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
-                             UpperBounds       = UpperBounds, &
-                             ObjectiveFunction = NoObjective, &
-                             MaxIterations     = MaxIterations, &
-                             Tolerance         = Tolerance, &
-                             Converged         = Converged)
-  ASSERT(.not.Converged)
-
-  ASSERT(all(IEEE_IS_NAN(Minimum)))
   ASSERT(RecordedCount == 0)
 
   !A negative tolerance is not a stopping rule.
@@ -6035,10 +5854,8 @@ TEST_SUITE(FOAFortranStructuralSuite,
            FOAFortranNaNToleranceEdgeCase,
            FOAFortranZeroIterationsEdgeCase,
            FOAFortranEmptySpaceEdgeCase,
-           FOAFortranNullObjectiveEdgeCase,
            FOAFortranSizeMismatchEdgeCase,
            FOAFortranBrentEmptySpaceEdgeCase,
-           FOAFortranBrentNullObjectiveEdgeCase,
            FOAFortranBrentNaNPivotEdgeCase,
            FOAFortranBrentUnbracketedPivotEdgeCase,
            FOAFortranBrentSizeMismatchEdgeCase,
@@ -6050,7 +5867,6 @@ TEST_SUITE(FOAFortranStructuralSuite,
            FOAFortranMinimumZeroIterationsEdgeCase,
            FOAFortranMinimumEmptySpaceEdgeCase,
            FOAFortranMinimumSizeMismatchEdgeCase,
-           FOAFortranMinimumNullObjectiveEdgeCase,
            FOAFortranMinimumNestedRunEdgeCase,
            FOAFortranPowellRejectionStructural,
            FOAFortranMadsRejectionStructural);

@@ -23,7 +23,6 @@ module FunctionalOptimizationAlgorithms
   !< -UserContext is forwarded verbatim.
   !< -A NaN marks a point without a defined value: the algorithms stop and
   !<  report the absence of an answer.
-  !< -A null procedure is rejected without being evaluated.
   !<
   abstract interface
     !Note: Declare objective functions as module or external procedures;
@@ -91,10 +90,10 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the pivots, a null
-    !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
-    !      non-finite pivot, and pivots on the same side of zero. A zero-length
-    !      space is not a rejection: it reports Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the pivots, a
+    !      negative or NaN Tolerance, a zero MaxIterations, a non-finite
+    !      pivot, and pivots on the same side of zero. A zero-length space is
+    !      not a rejection: it reports Converged with an empty result.
     recursive module function BisectionRootFinding(LeftPivot, &
                                                    RightPivot, &
                                                    ObjectiveFunction, &
@@ -105,7 +104,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged
@@ -167,10 +166,10 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the pivots, a null
-    !      objective, a negative or NaN Tolerance, a zero MaxIterations, and a
-    !      non-finite pivot. A zero-length space is not a rejection: it reports
-    !      Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the pivots, a
+    !      negative or NaN Tolerance, a zero MaxIterations, and a non-finite
+    !      pivot. A zero-length space is not a rejection: it reports Converged
+    !      with an empty result.
     recursive module function GoldenSectionMinimization(LeftPivot, &
                                                         RightPivot, &
                                                         ObjectiveFunction, &
@@ -181,7 +180,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged
@@ -239,10 +238,10 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the pivots, a null
-    !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
-    !      non-finite pivot, and pivots on the same side of zero. A zero-length
-    !      space is not a rejection: it reports Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the pivots, a
+    !      negative or NaN Tolerance, a zero MaxIterations, a non-finite
+    !      pivot, and pivots on the same side of zero. A zero-length space is
+    !      not a rejection: it reports Converged with an empty result.
     recursive module function BrentRootFinding(LeftPivot, &
                                                RightPivot, &
                                                ObjectiveFunction, &
@@ -253,7 +252,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged
@@ -312,10 +311,10 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the pivots, a null
-    !      objective, a negative or NaN Tolerance, a zero MaxIterations, and a
-    !      non-finite pivot. A zero-length space is not a rejection: it reports
-    !      Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the pivots, a
+    !      negative or NaN Tolerance, a zero MaxIterations, and a non-finite
+    !      pivot. A zero-length space is not a rejection: it reports Converged
+    !      with an empty result.
     recursive module function BrentMinimization(LeftPivot, &
                                                 RightPivot, &
                                                 ObjectiveFunction, &
@@ -326,7 +325,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged
@@ -363,7 +362,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LeftPivot(:)
       real(C_DOUBLE),    intent(in)                       :: RightPivot(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged
@@ -427,11 +426,11 @@ module FunctionalOptimizationAlgorithms
     !      its own iterations. The point it returns becomes the next estimate
     !      without clipping, so it must stay on the segment it is handed.
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the bounds, a null
-    !      objective or minimizer, a negative or NaN Tolerance, a zero
-    !      MaxIterations or MinimizerMaxIterations, a non-finite bound, and
-    !      bounds in the wrong order. A zero-length space is not a rejection:
-    !      it reports Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the bounds, a
+    !      negative or NaN Tolerance, a zero MaxIterations or
+    !      MinimizerMaxIterations, a non-finite bound, and bounds in the wrong
+    !      order. A zero-length space is not a rejection: it reports Converged
+    !      with an empty result.
     recursive module function PowellMinimization(LowerBounds, &
                                                  UpperBounds, &
                                                  ObjectiveFunction, &
@@ -444,10 +443,10 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
       real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
-      procedure(MinimizationProcedureInterface),  pointer :: MinimizationProcedure
+      procedure(MinimizationProcedureInterface)           :: MinimizationProcedure
       integer(C_SIZE_T), intent(in)                       :: MinimizerMaxIterations
       logical,           intent(out)                      :: Converged
       class(*),          intent(inout), optional, pointer :: UserContext
@@ -506,10 +505,10 @@ module FunctionalOptimizationAlgorithms
     !      state, so an objective function may start another run (nested or
     !      from a thread).
     !Note: A rejected argument leaves NaN in Result and .false. in Converged,
-    !      and evaluates nothing: a size mismatch between the bounds, a null
-    !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
-    !      non-finite bound, and bounds in the wrong order. A zero-length space
-    !      is not a rejection: it reports Converged with an empty result.
+    !      and evaluates nothing: a size mismatch between the bounds, a
+    !      negative or NaN Tolerance, a zero MaxIterations, a non-finite
+    !      bound, and bounds in the wrong order. A zero-length space is not a
+    !      rejection: it reports Converged with an empty result.
     recursive module function MadsMinimization(LowerBounds, &
                                                UpperBounds, &
                                                ObjectiveFunction, &
@@ -520,7 +519,7 @@ module FunctionalOptimizationAlgorithms
       result(Result)
       real(C_DOUBLE),    intent(in)                       :: LowerBounds(:)
       real(C_DOUBLE),    intent(in)                       :: UpperBounds(:)
-      procedure(ObjectiveFunctionInterface),      pointer :: ObjectiveFunction
+      procedure(ObjectiveFunctionInterface)               :: ObjectiveFunction
       integer(C_SIZE_T), intent(in)                       :: MaxIterations
       real(C_DOUBLE),    intent(in)                       :: Tolerance
       logical,           intent(out)                      :: Converged

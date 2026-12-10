@@ -19,8 +19,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   contains
 
   module procedure BisectionRootFinding
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-
     real(C_DOUBLE)    :: a(size(LeftPivot, KIND = C_SIZE_T)), &
                          b(size(LeftPivot, KIND = C_SIZE_T))
     real(C_DOUBLE)    :: fa, fb, fRoot
@@ -38,9 +36,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       return
     endif
 
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
-
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
     if (MaxIterations <= 0_C_SIZE_T) return
@@ -52,13 +47,13 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     b = RightPivot
 
     if (present(UserContext)) then
-      fa = LocalObjective(EvaluationPoint = a, &
-                          UserContext = UserContext)
-      fb = LocalObjective(EvaluationPoint = b, &
-                          UserContext = UserContext)
+      fa = ObjectiveFunction(EvaluationPoint = a, &
+                             UserContext = UserContext)
+      fb = ObjectiveFunction(EvaluationPoint = b, &
+                             UserContext = UserContext)
     else
-      fa = LocalObjective(EvaluationPoint = a)
-      fb = LocalObjective(EvaluationPoint = b)
+      fa = ObjectiveFunction(EvaluationPoint = a)
+      fb = ObjectiveFunction(EvaluationPoint = b)
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
@@ -90,10 +85,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
 
       if (present(UserContext)) then
-        fRoot = LocalObjective(EvaluationPoint = Result, &
-                               UserContext = UserContext)
+        fRoot = ObjectiveFunction(EvaluationPoint = Result, &
+                                  UserContext = UserContext)
       else
-        fRoot = LocalObjective(EvaluationPoint = Result)
+        fRoot = ObjectiveFunction(EvaluationPoint = Result)
       endif
 
       if (IEEE_IS_NAN(fRoot)) then
@@ -117,8 +112,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   end procedure BisectionRootFinding
 
   module procedure GoldenSectionMinimization
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-
     real(C_DOUBLE)    :: a(size(LeftPivot, KIND = C_SIZE_T)), &
                          b(size(LeftPivot, KIND = C_SIZE_T))
     real(C_DOUBLE)    :: fa, fb, aT, bT, t
@@ -137,9 +130,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Converged = .true.
       return
     endif
-
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
 
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
@@ -176,13 +166,13 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
       if (.not.Exhausted) then
         if (present(UserContext)) then
-          fa = LocalObjective(EvaluationPoint = a, &
-                              UserContext = UserContext)
-          fb = LocalObjective(EvaluationPoint = b, &
-                              UserContext = UserContext)
+          fa = ObjectiveFunction(EvaluationPoint = a, &
+                                 UserContext = UserContext)
+          fb = ObjectiveFunction(EvaluationPoint = b, &
+                                 UserContext = UserContext)
         else
-          fa = LocalObjective(EvaluationPoint = a)
-          fb = LocalObjective(EvaluationPoint = b)
+          fa = ObjectiveFunction(EvaluationPoint = a)
+          fb = ObjectiveFunction(EvaluationPoint = b)
         endif
 
         if (IEEE_IS_NAN(fa) .or. IEEE_IS_NAN(fb)) return
@@ -218,10 +208,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         endif
 
         if (present(UserContext)) then
-          fa = LocalObjective(EvaluationPoint = a, &
-                              UserContext = UserContext)
+          fa = ObjectiveFunction(EvaluationPoint = a, &
+                                 UserContext = UserContext)
         else
-          fa = LocalObjective(EvaluationPoint = a)
+          fa = ObjectiveFunction(EvaluationPoint = a)
         endif
 
         if (IEEE_IS_NAN(fa)) return
@@ -242,10 +232,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         endif
 
         if (present(UserContext)) then
-          fb = LocalObjective(EvaluationPoint = b, &
-                              UserContext = UserContext)
+          fb = ObjectiveFunction(EvaluationPoint = b, &
+                                 UserContext = UserContext)
         else
-          fb = LocalObjective(EvaluationPoint = b)
+          fb = ObjectiveFunction(EvaluationPoint = b)
         endif
 
         if (IEEE_IS_NAN(fb)) return
@@ -258,8 +248,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   end procedure GoldenSectionMinimization
 
   module procedure BrentRootFinding
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-
     real(C_DOUBLE)    :: a(size(LeftPivot, KIND = C_SIZE_T)), &
                          b(size(LeftPivot, KIND = C_SIZE_T)), &
                          c(size(LeftPivot, KIND = C_SIZE_T))
@@ -280,9 +268,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       return
     endif
 
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
-
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
     if (MaxIterations <= 0_C_SIZE_T) return
@@ -294,13 +279,13 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     b = RightPivot
 
     if (present(UserContext)) then
-      fa = LocalObjective(EvaluationPoint = a, &
-                          UserContext = UserContext)
-      fb = LocalObjective(EvaluationPoint = b, &
-                          UserContext = UserContext)
+      fa = ObjectiveFunction(EvaluationPoint = a, &
+                             UserContext = UserContext)
+      fb = ObjectiveFunction(EvaluationPoint = b, &
+                             UserContext = UserContext)
     else
-      fa = LocalObjective(EvaluationPoint = a)
-      fb = LocalObjective(EvaluationPoint = b)
+      fa = ObjectiveFunction(EvaluationPoint = a)
+      fb = ObjectiveFunction(EvaluationPoint = b)
     endif
 
     if (abs(fa) <= 0.0_C_DOUBLE) then
@@ -420,10 +405,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       b = (1.0_C_DOUBLE - tb) * LeftPivot + tb * RightPivot
 
       if (present(UserContext)) then
-        fb = LocalObjective(EvaluationPoint = b, &
-                            UserContext = UserContext)
+        fb = ObjectiveFunction(EvaluationPoint = b, &
+                               UserContext = UserContext)
       else
-        fb = LocalObjective(EvaluationPoint = b)
+        fb = ObjectiveFunction(EvaluationPoint = b)
       endif
 
       if (IEEE_IS_NAN(fb)) then
@@ -443,8 +428,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   end procedure BrentRootFinding
 
   module procedure BrentMinimization
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-
     real(C_DOUBLE)    :: a(size(LeftPivot, KIND = C_SIZE_T)), &
                          Trial(size(LeftPivot, KIND = C_SIZE_T))
     real(C_DOUBLE)    :: fu, fv, fw, fx
@@ -464,9 +447,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Converged = .true.
       return
     endif
-
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
 
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
@@ -503,10 +483,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       a = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
 
       if (present(UserContext)) then
-        fx = LocalObjective(EvaluationPoint = a, &
-                            UserContext = UserContext)
+        fx = ObjectiveFunction(EvaluationPoint = a, &
+                               UserContext = UserContext)
       else
-        fx = LocalObjective(EvaluationPoint = a)
+        fx = ObjectiveFunction(EvaluationPoint = a)
       endif
 
       if (IEEE_IS_NAN(fx)) return
@@ -602,10 +582,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Trial = (1.0_C_DOUBLE - u) * LeftPivot + u * RightPivot
 
       if (present(UserContext)) then
-        fu = LocalObjective(EvaluationPoint = Trial, &
-                            UserContext = UserContext)
+        fu = ObjectiveFunction(EvaluationPoint = Trial, &
+                               UserContext = UserContext)
       else
-        fu = LocalObjective(EvaluationPoint = Trial)
+        fu = ObjectiveFunction(EvaluationPoint = Trial)
       endif
 
       if (IEEE_IS_NAN(fu)) return
@@ -712,9 +692,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   module procedure PowellMinimization
     integer(C_SIZE_T) :: Dimension, i, j, MaxDecreaseIndex
 
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
-    procedure(MinimizationProcedureInterface),      pointer :: LocalMinimizer
-
     real(C_DOUBLE) :: MinimizerTolerance
 
     real(C_DOUBLE) :: Directions(size(LowerBounds, KIND = C_SIZE_T), &
@@ -749,12 +726,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       return
     endif
 
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
-
-    if (.not.associated(MinimizationProcedure)) return
-    LocalMinimizer => MinimizationProcedure
-
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
     if (MaxIterations <= 0_C_SIZE_T) return
@@ -776,10 +747,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     Estimate = (0.5_C_DOUBLE * LowerBounds) + (0.5_C_DOUBLE * UpperBounds)
 
     if (present(UserContext)) then
-      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
-                                 UserContext = UserContext)
+      fEstimate = ObjectiveFunction(EvaluationPoint = Estimate, &
+                                    UserContext = UserContext)
     else
-      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+      fEstimate = ObjectiveFunction(EvaluationPoint = Estimate)
     endif
 
     if (IEEE_IS_NAN(fEstimate)) return
@@ -807,28 +778,28 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         RightPivot = ClippedPoint(Estimate, Directions(:, j), MaxParam, LowerBounds, UpperBounds)
 
         if (present(UserContext)) then
-          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                          RightPivot = RightPivot, &
-                                          ObjectiveFunction = LocalObjective, &
-                                          MaxIterations = MinimizerMaxIterations, &
-                                          Tolerance = MinimizerTolerance, &
-                                          UserContext = UserContext, &
-                                          Converged = MinimizerConverged)
+          SegmentMinimum = MinimizationProcedure(LeftPivot = LeftPivot, &
+                                                 RightPivot = RightPivot, &
+                                                 ObjectiveFunction = ObjectiveFunction, &
+                                                 MaxIterations = MinimizerMaxIterations, &
+                                                 Tolerance = MinimizerTolerance, &
+                                                 UserContext = UserContext, &
+                                                 Converged = MinimizerConverged)
         else
-          SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                          RightPivot = RightPivot, &
-                                          ObjectiveFunction = LocalObjective, &
-                                          MaxIterations = MinimizerMaxIterations, &
-                                          Tolerance = MinimizerTolerance, &
-                                          Converged = MinimizerConverged)
+          SegmentMinimum = MinimizationProcedure(LeftPivot = LeftPivot, &
+                                                 RightPivot = RightPivot, &
+                                                 ObjectiveFunction = ObjectiveFunction, &
+                                                 MaxIterations = MinimizerMaxIterations, &
+                                                 Tolerance = MinimizerTolerance, &
+                                                 Converged = MinimizerConverged)
         endif
 
         if (any(IEEE_IS_NAN(SegmentMinimum))) return
 
         if (present(UserContext)) then
-          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+          fCandidate = ObjectiveFunction(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
         else
-          fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+          fCandidate = ObjectiveFunction(EvaluationPoint = SegmentMinimum)
         endif
 
         if (IEEE_IS_NAN(fCandidate)) return
@@ -878,9 +849,9 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                               UpperBounds)
 
       if (present(UserContext)) then
-        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint, UserContext = UserContext)
+        fExtrapolated = ObjectiveFunction(EvaluationPoint = ExtrapolatedPoint, UserContext = UserContext)
       else
-        fExtrapolated = LocalObjective(EvaluationPoint = ExtrapolatedPoint)
+        fExtrapolated = ObjectiveFunction(EvaluationPoint = ExtrapolatedPoint)
       endif
 
       if (IEEE_IS_NAN(fExtrapolated)) return
@@ -906,28 +877,28 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
           RightPivot = ClippedPoint(Estimate, ConjugateDirection, MaxParam, LowerBounds, UpperBounds)
 
           if (present(UserContext)) then
-            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                            RightPivot = RightPivot, &
-                                            ObjectiveFunction = LocalObjective, &
-                                            MaxIterations = MinimizerMaxIterations, &
-                                            Tolerance = MinimizerTolerance, &
-                                            UserContext = UserContext, &
-                                            Converged = MinimizerConverged)
+            SegmentMinimum = MinimizationProcedure(LeftPivot = LeftPivot, &
+                                                   RightPivot = RightPivot, &
+                                                   ObjectiveFunction = ObjectiveFunction, &
+                                                   MaxIterations = MinimizerMaxIterations, &
+                                                   Tolerance = MinimizerTolerance, &
+                                                   UserContext = UserContext, &
+                                                   Converged = MinimizerConverged)
           else
-            SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
-                                            RightPivot = RightPivot, &
-                                            ObjectiveFunction = LocalObjective, &
-                                            MaxIterations = MinimizerMaxIterations, &
-                                            Tolerance = MinimizerTolerance, &
-                                            Converged = MinimizerConverged)
+            SegmentMinimum = MinimizationProcedure(LeftPivot = LeftPivot, &
+                                                   RightPivot = RightPivot, &
+                                                   ObjectiveFunction = ObjectiveFunction, &
+                                                   MaxIterations = MinimizerMaxIterations, &
+                                                   Tolerance = MinimizerTolerance, &
+                                                   Converged = MinimizerConverged)
           endif
 
           if (any(IEEE_IS_NAN(SegmentMinimum))) return
 
           if (present(UserContext)) then
-            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
+            fCandidate = ObjectiveFunction(EvaluationPoint = SegmentMinimum, UserContext = UserContext)
           else
-            fCandidate = LocalObjective(EvaluationPoint = SegmentMinimum)
+            fCandidate = ObjectiveFunction(EvaluationPoint = SegmentMinimum)
           endif
 
           if (IEEE_IS_NAN(fCandidate)) return
@@ -950,8 +921,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
   module procedure MadsMinimization
     integer(C_SIZE_T) :: Dimension, Iteration, j, i
     integer(C_SIZE_T) :: Bases(size(LowerBounds, KIND = C_SIZE_T))
-
-    procedure(ObjectiveFunctionInterface), pointer :: LocalObjective
 
     real(C_DOUBLE) :: Estimate(size(LowerBounds, KIND = C_SIZE_T)), &
                       Candidate(size(LowerBounds, KIND = C_SIZE_T)), &
@@ -978,9 +947,6 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       return
     endif
 
-    if (.not.associated(ObjectiveFunction)) return
-    LocalObjective => ObjectiveFunction
-
     if (Tolerance < 0.0_C_DOUBLE) return
     if (IEEE_IS_NAN(Tolerance)) return
     if (MaxIterations <= 0_C_SIZE_T) return
@@ -997,10 +963,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                       (0.5_C_DOUBLE * LowerBounds))
 
     if (present(UserContext)) then
-      fEstimate = LocalObjective(EvaluationPoint = Estimate, &
-                                 UserContext = UserContext)
+      fEstimate = ObjectiveFunction(EvaluationPoint = Estimate, &
+                                    UserContext = UserContext)
     else
-      fEstimate = LocalObjective(EvaluationPoint = Estimate)
+      fEstimate = ObjectiveFunction(EvaluationPoint = Estimate)
     endif
 
     if (IEEE_IS_NAN(fEstimate)) return
@@ -1121,10 +1087,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Moved = .true.
 
       if (present(UserContext)) then
-        fCandidate = LocalObjective(EvaluationPoint = Candidate, &
-                                    UserContext = UserContext)
+        fCandidate = ObjectiveFunction(EvaluationPoint = Candidate, &
+                                       UserContext = UserContext)
       else
-        fCandidate = LocalObjective(EvaluationPoint = Candidate)
+        fCandidate = ObjectiveFunction(EvaluationPoint = Candidate)
       endif
 
       if (IEEE_IS_NAN(fCandidate)) then
