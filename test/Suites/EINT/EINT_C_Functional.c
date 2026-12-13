@@ -1,5 +1,6 @@
 #include "src/EINT/ExtrapolationIntegration.h"
 #include "test/TSD/TSD.h"
+#include <fenv.h>
 #include <float.h>
 #include <math.h>
 
@@ -84,11 +85,51 @@ TEST_SUITE(EINTNominalSuite,
            EINTNominalReference,
            EINTPrimeBaseReference);
 
+// The two ends are enormous and of the same sign: their sum overflows, so the
+// endpoint average must be formed from their halves. The average is the answer
+// of the two-point grid, and no exception is raised.
+TEST(EINTSaturatingEndpointAverage) {
+  double Array[2] = {(double)1.0E308, (double)1.5E308};
+
+  feclearexcept(FE_OVERFLOW);
+
+  ASSERT(fabs(EINT(2, Array, 2) - (double)1.25E308) <= (double)1.0E293);
+  ASSERT(fetestexcept(FE_OVERFLOW) == 0);
+}
+
+// Five enormous samples of one sign: the interior of the coarsest trapezoid
+// leaves the range, and so does the next level, whose difference with it is a
+// NaN. The refinement ends at the first saturated level, so the answer is the
+// infinity whose sign the samples give, through no extrapolation at all.
+TEST(EINTSaturatingTrapezoidalSum) {
+  double Array[5];
+  double Result;
+  size_t i;
+
+  for (i = 0; i < 5; i++) {
+    Array[i] = (double)1.0E308;
+  }
+
+  Result = EINT(5, Array, 2);
+  ASSERT(isinf(Result));
+  ASSERT(Result > (double)0.0);
+
+  for (i = 0; i < 5; i++) {
+    Array[i] = -(double)1.0E308;
+  }
+
+  Result = EINT(5, Array, 2);
+  ASSERT(isinf(Result));
+  ASSERT(Result < (double)0.0);
+}
+
 TEST_SUITE(EINTEdgeCaseSuite,
            EINTZeroCount,
            EINTWrappedCount,
            EINTNULLArray,
-           EINTFastReturn);
+           EINTFastReturn,
+           EINTSaturatingEndpointAverage,
+           EINTSaturatingTrapezoidalSum);
 
 TEST(EINT_PNominalReference) {
   const size_t Count = 2 * 2 * 2 * 2 * 2 * 2 * 2 * 2 * 3 * 3 * 3 + 1;
@@ -144,8 +185,46 @@ TEST(EINT_PFastReturn) {
 TEST_SUITE(EINT_PNominalSuite,
            EINT_PNominalReference);
 
+// Same endpoints as EINTSaturatingEndpointAverage, through the parallel entry
+// point: the reduction starts from the halves and adds no interior sample.
+TEST(EINT_PSaturatingEndpointAverage) {
+  double Array[2] = {(double)1.0E308, (double)1.5E308};
+
+  feclearexcept(FE_OVERFLOW);
+
+  ASSERT(fabs(EINT_P(2, Array, 2) - (double)1.25E308) <= (double)1.0E293);
+  ASSERT(fetestexcept(FE_OVERFLOW) == 0);
+}
+
+// Same samples as EINTSaturatingTrapezoidalSum, through the parallel entry
+// point: the reduction has no early exit to offer, so the saturated level is
+// recognized after the level is complete.
+TEST(EINT_PSaturatingTrapezoidalSum) {
+  double Array[5];
+  double Result;
+  size_t i;
+
+  for (i = 0; i < 5; i++) {
+    Array[i] = (double)1.0E308;
+  }
+
+  Result = EINT_P(5, Array, 2);
+  ASSERT(isinf(Result));
+  ASSERT(Result > (double)0.0);
+
+  for (i = 0; i < 5; i++) {
+    Array[i] = -(double)1.0E308;
+  }
+
+  Result = EINT_P(5, Array, 2);
+  ASSERT(isinf(Result));
+  ASSERT(Result < (double)0.0);
+}
+
 TEST_SUITE(EINT_PEdgeCaseSuite,
            EINT_PZeroCount,
            EINT_PWrappedCount,
            EINT_PNULLArray,
-           EINT_PFastReturn);
+           EINT_PFastReturn,
+           EINT_PSaturatingEndpointAverage,
+           EINT_PSaturatingTrapezoidalSum);

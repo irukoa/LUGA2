@@ -56,6 +56,14 @@
  *
  * where n_p is the highest exponent of Base dividing (N - 1).
  *
+ * The arithmetic is that of the type. The endpoint average is formed from
+ * the halves of its ends and cannot overflow, and every trapezoidal level
+ * is extrapolated only while it stays in range: a level whose partial sums
+ * leave the range ends the refinement, and the sum it saturated at is the
+ * answer, with the sign of the terms that produced it, rather than the NaN
+ * that the difference of two saturated levels would give. A sample that is
+ * itself NaN makes its level NaN, and that NaN is the answer.
+ *
  * -------------------------------------------------------------------------
  * NOTES
  * -------------------------------------------------------------------------

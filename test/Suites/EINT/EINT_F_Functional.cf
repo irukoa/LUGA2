@@ -94,11 +94,78 @@ TEST_E(EINTFortranFastReturn)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranSaturatingEndpointAverage)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_OVERFLOW, &
+                                           IEEE_GET_FLAG, &
+                                           IEEE_SET_FLAG
+  use ExtrapolationIntegration, only: EINT => EINT
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(2), Result
+  logical  :: Overflow
+
+  !The two ends are enormous and of the same sign, so their sum overflows: the
+  !endpoint average is formed from their halves, and it is the answer of the
+  !two-point grid.
+  Array = [1.0E308_rk, 1.5E308_rk]
+
+  call IEEE_SET_FLAG(IEEE_OVERFLOW, .false.)
+
+  Result = EINT(Array = Array, Base = 2_sk)
+
+  call IEEE_GET_FLAG(IEEE_OVERFLOW, Overflow)
+
+  ASSERT(.not.Overflow)
+  ASSERT(abs(Result - 1.25E308_rk) <= 1.0E293_rk)
+#endif
+END_TEST_E
+
+TEST_E(EINTFortranSaturatingTrapezoidalSum)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, IEEE_IS_NAN
+  use ExtrapolationIntegration, only: EINT => EINT
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(5), Result
+
+  !Five enormous samples of one sign: the interior of the coarsest trapezoid
+  !leaves the range, and so does the next level, whose difference with it is a
+  !NaN. The refinement ends at the first saturated level, so the answer is the
+  !infinity whose sign the samples give, through no extrapolation at all.
+  Array = 1.0E308_rk
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(.not.IEEE_IS_NAN(Result))
+  ASSERT(Result > 0.0_rk)
+
+  Array = -1.0E308_rk
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(.not.IEEE_IS_NAN(Result))
+  ASSERT(Result < 0.0_rk)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINTFortranNominalSuite,
            EINTFortranNominalReference,
            EINTFortranBaseSpecification,
-           EINTFortranFastReturn);
+           EINTFortranFastReturn,
+           EINTFortranSaturatingEndpointAverage,
+           EINTFortranSaturatingTrapezoidalSum);
 #endif
 
 TEST_E(EINT_PFortranNominalReference)
@@ -192,9 +259,75 @@ TEST_E(EINT_PFortranFastReturn)
 #endif
 END_TEST_E
 
+TEST_E(EINT_PFortranSaturatingEndpointAverage)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_OVERFLOW, &
+                                           IEEE_GET_FLAG, &
+                                           IEEE_SET_FLAG
+  use ExtrapolationIntegration, only: EINT => EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(2), Result
+  logical  :: Overflow
+
+  !Same endpoints as EINTFortranSaturatingEndpointAverage, through the parallel
+  !entry point: the reduction starts from the halves and adds no interior
+  !sample.
+  Array = [1.0E308_rk, 1.5E308_rk]
+
+  call IEEE_SET_FLAG(IEEE_OVERFLOW, .false.)
+
+  Result = EINT(Array = Array, Base = 2_sk)
+
+  call IEEE_GET_FLAG(IEEE_OVERFLOW, Overflow)
+
+  ASSERT(.not.Overflow)
+  ASSERT(abs(Result - 1.25E308_rk) <= 1.0E293_rk)
+#endif
+END_TEST_E
+
+TEST_E(EINT_PFortranSaturatingTrapezoidalSum)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, IEEE_IS_NAN
+  use ExtrapolationIntegration, only: EINT => EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(5), Result
+
+  !Same samples as EINTFortranSaturatingTrapezoidalSum, through the parallel
+  !entry point: the reduction has no early exit to offer, so the saturated
+  !level is recognized after the level is complete.
+  Array = 1.0E308_rk
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(.not.IEEE_IS_NAN(Result))
+  ASSERT(Result > 0.0_rk)
+
+  Array = -1.0E308_rk
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(.not.IEEE_IS_NAN(Result))
+  ASSERT(Result < 0.0_rk)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINT_PFortranNominalSuite,
            EINT_PFortranNominalReference,
            EINT_PFortranBaseSpecification,
-           EINT_PFortranFastReturn);
+           EINT_PFortranFastReturn,
+           EINT_PFortranSaturatingEndpointAverage,
+           EINT_PFortranSaturatingTrapezoidalSum);
 #endif

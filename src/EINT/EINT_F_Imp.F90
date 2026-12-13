@@ -2,6 +2,8 @@
 
 submodule (ExtrapolationIntegration) EINT_F_Implementation
 
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+
   implicit none
 
   !Kind aliases.
@@ -84,11 +86,15 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     do i = 1_sk, Power + 1_sk
       SummandCount   = &
         ((ArraySize - 1_sk) / LocalBase**(i - 1_sk)) + 1_sk
-      TrapezoidalSum = 0.5_rk * (Array(1) + Array(ArraySize))
+      TrapezoidalSum = Array(1) / 2.0_rk + Array(ArraySize) / 2.0_rk
       do j = 2_sk, SummandCount - 1_sk
         Index          = (LocalBase**(i - 1_sk)) * (j - 1_sk) + 1_sk
         TrapezoidalSum = TrapezoidalSum + Array(Index)
       enddo
+      if (.not.IEEE_IS_FINITE(TrapezoidalSum)) then
+        EINT = TrapezoidalSum
+        return
+      endif
       Work(Power + 2_sk - i) = TrapezoidalSum / real(SummandCount - 1_sk, rk)
     enddo
 
@@ -144,7 +150,7 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     do i = 1_sk, Power + 1_sk
       SummandCount   = &
         ((ArraySize - 1_sk) / LocalBase**(i - 1_sk)) + 1_sk
-      TrapezoidalSum = 0.5_rk * (Array(1) + Array(ArraySize))
+      TrapezoidalSum = Array(1) / 2.0_rk + Array(ArraySize) / 2.0_rk
       !$OMP PARALLEL DO SIMD PRIVATE(j, Index) &
       !$OMP SHARED(SummandCount, LocalBase, i, Array) &
       !$OMP REDUCTION(+: TrapezoidalSum) if (.not.omp_in_parallel())
@@ -153,6 +159,10 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
         TrapezoidalSum = TrapezoidalSum + Array(Index)
       enddo
       !$OMP END PARALLEL DO SIMD
+      if (.not.IEEE_IS_FINITE(TrapezoidalSum)) then
+        EINT_P = TrapezoidalSum
+        return
+      endif
       Work(Power + 2_sk - i) = TrapezoidalSum / real(SummandCount - 1_sk, rk)
     enddo
 
