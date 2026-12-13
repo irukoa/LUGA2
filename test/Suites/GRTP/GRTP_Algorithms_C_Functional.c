@@ -760,6 +760,61 @@ TEST(GRTPDijkstraReusesLargerWorkspace) {
   ASSERT_X(!Chain);
 }
 
+// Every weight is finite, but the second distance leaves the range of the
+// type: the saturated candidate relaxes no edge, so that vertex keeps the
+// distance and the parent of an unreachable one.
+TEST(GRTPDijkstraSaturatingWeights) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  CustomContext        Context   = {0};
+  size_t               FirstEdgeIndex, SecondEdgeIndex;
+  const double        *Distance = NULL;
+  const size_t        *Parent   = NULL;
+
+  /*
+
+      0 --DBL_MAX--> 1 --DBL_MAX--> 2
+
+  */
+
+  Builder = NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
+  Context.Weights[FirstEdgeIndex]  = (double)DBL_MAX;
+  Context.Weights[SecondEdgeIndex] = (double)DBL_MAX;
+
+  Workspace = NewGraphWorkspace(3);
+  ASSERT_X(Workspace);
+
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(Distance[1] == DBL_MAX);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == 0);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraIsolatedVertices,
            GRTPDijkstraUnitWeightsCycle,
@@ -770,7 +825,8 @@ TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraIgnoresUnreadNegativeWeight,
            GRTPDijkstraNonFiniteWeights,
            GRTPDijkstraAndBellmanFordOnNegativeWeight,
-           GRTPDijkstraReusesLargerWorkspace);
+           GRTPDijkstraReusesLargerWorkspace,
+           GRTPDijkstraSaturatingWeights);
 
 TEST(GRTPBidirectionalIsolatedVertices) {
   GraphWorkspace      *WorkspaceA = NULL;
@@ -1946,9 +2002,77 @@ TEST(GRTPBellmanFordNonFiniteWeights) {
   ASSERT_X(!Support);
 }
 
+// A chain of two enormous weights, of either sign: every weight is finite, but
+// the distance of the second vertex leaves the range of the type. The saturated
+// candidate is discarded, so that vertex stays unreachable, and a negative
+// saturation is not mistaken for a negative cycle.
+TEST(GRTPBellmanFordSaturatingWeights) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  CustomContext        Context   = {0};
+  size_t               FirstEdgeIndex, SecondEdgeIndex;
+  const double        *Distance = NULL;
+  const size_t        *Parent   = NULL;
+  bool                 NegativeCycles;
+
+  /*
+
+      0 --w--> 1 --w--> 2
+
+  */
+
+  Builder = NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
+
+  Workspace = NewGraphWorkspace(3);
+  ASSERT_X(Workspace);
+
+  Context.Weights[FirstEdgeIndex]  = (double)DBL_MAX;
+  Context.Weights[SecondEdgeIndex] = (double)DBL_MAX;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(Distance[1] == DBL_MAX);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == 0);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  Context.Weights[FirstEdgeIndex]  = (double)-DBL_MAX;
+  Context.Weights[SecondEdgeIndex] = (double)-DBL_MAX;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(Distance[1] == -DBL_MAX);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == 0);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBellmanFordSuite,
            GRTPBellmanFordIsolatedVertices,
            GRTPBellmanFordUnitWeightsCycle,
            GRTPBellmanFordDirectedDisjointComponents,
            GRTPBellmanFordNegativeCycle,
-           GRTPBellmanFordNonFiniteWeights);
+           GRTPBellmanFordNonFiniteWeights,
+           GRTPBellmanFordSaturatingWeights);

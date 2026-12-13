@@ -1607,6 +1607,106 @@ TEST_E(GRTPFortranBellmanFordNonFiniteWeights)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranBellmanFordSaturatingWeights)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBellmanFord, GraphWeightFunction, &
+                            C_SIZE_T, C_DOUBLE, UnreachableVertex
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  procedure(GraphWeightFunction), pointer :: Weight
+  integer(C_SIZE_T)         :: Parent(3), FirstEdgeIndex, SecondEdgeIndex
+  real(C_DOUBLE)            :: Distance(3), EdgeWeights(2)
+  logical                   :: HasNegativeCycles, Success
+
+  !0 --w--> 1 --w--> 2, with w = huge(1.0) and then w = -huge(1.0). The weights
+  !are finite, but the distance of the second vertex leaves the range of the
+  !type: the saturated candidate is discarded, so that vertex stays
+  !unreachable, and the negative saturation is not reported as a cycle.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  ASSERT_X(Support%EdgeIndex(0_C_SIZE_T, 1_C_SIZE_T, FirstEdgeIndex))
+  ASSERT_X(Support%EdgeIndex(1_C_SIZE_T, 2_C_SIZE_T, SecondEdgeIndex))
+
+  call Workspace%New(3_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  Weight => EdgeTableWeight
+
+  EdgeWeights                               =  1.0_C_DOUBLE
+  EdgeWeights(FirstEdgeIndex + 1_C_SIZE_T)  =  huge(1.0_C_DOUBLE)
+  EdgeWeights(SecondEdgeIndex + 1_C_SIZE_T) =  huge(1.0_C_DOUBLE)
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) / huge(1.0_C_DOUBLE) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  EdgeWeights(FirstEdgeIndex + 1_C_SIZE_T)  = -huge(1.0_C_DOUBLE)
+  EdgeWeights(SecondEdgeIndex + 1_C_SIZE_T) = -huge(1.0_C_DOUBLE)
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+  ASSERT(abs(Distance(2) / huge(1.0_C_DOUBLE) + 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  Weight => null()
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+
+  contains
+
+    function EdgeTableWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      integer(C_SIZE_T) :: LocalEdgeIndex
+
+      WeightValue = 1.0_C_DOUBLE
+      if (Support%EdgeIndex(Origin, Destination, LocalEdgeIndex)) then
+        WeightValue = EdgeWeights(LocalEdgeIndex + 1_C_SIZE_T)
+      endif
+    end function EdgeTableWeight
+#endif
+END_TEST_E
+
 TEST_E(GRTPFortranDijkstraRejectsNegativeWeight)
 #ifdef TSD_FORTRAN_IMPL
   use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
@@ -1786,6 +1886,87 @@ TEST_E(GRTPFortranBidirectionalRejectsNegativeWeight)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranDijkstraSaturatingWeights)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphDijkstra, GraphWeightFunction, &
+                            C_SIZE_T, C_DOUBLE, UnreachableVertex
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  procedure(GraphWeightFunction), pointer :: Weight
+  integer(C_SIZE_T)         :: Parent(3), FirstEdgeIndex, SecondEdgeIndex
+  real(C_DOUBLE)            :: Distance(3), EdgeWeights(2)
+
+  !0 --huge--> 1 --huge--> 2. Every weight is finite, but the distance of the
+  !second vertex leaves the range of the type: the saturated candidate relaxes
+  !no edge, so that vertex is unreachable.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  ASSERT_X(Support%EdgeIndex(0_C_SIZE_T, 1_C_SIZE_T, FirstEdgeIndex))
+  ASSERT_X(Support%EdgeIndex(1_C_SIZE_T, 2_C_SIZE_T, SecondEdgeIndex))
+
+  call Workspace%New(3_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  EdgeWeights                               =  1.0_C_DOUBLE
+  EdgeWeights(FirstEdgeIndex + 1_C_SIZE_T)  =  huge(1.0_C_DOUBLE)
+  EdgeWeights(SecondEdgeIndex + 1_C_SIZE_T) =  huge(1.0_C_DOUBLE)
+
+  Weight => EdgeTableWeight
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight))
+
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) / huge(1.0_C_DOUBLE) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  Weight => null()
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+
+  contains
+
+    function EdgeTableWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      integer(C_SIZE_T) :: LocalEdgeIndex
+
+      WeightValue = 1.0_C_DOUBLE
+      if (Support%EdgeIndex(Origin, Destination, LocalEdgeIndex)) then
+        WeightValue = EdgeWeights(LocalEdgeIndex + 1_C_SIZE_T)
+      endif
+    end function EdgeTableWeight
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranDijkstraSuite,
            GRTPFortranDijkstraIsolatedVertices,
@@ -1793,7 +1974,8 @@ TEST_SUITE(GRTPFortranDijkstraSuite,
            GRTPFortranDijkstraWeightedCycle,
            GRTPFortranDijkstraWeightedSingleSource,
            GRTPFortranDijkstraWeightedMultiSource,
-           GRTPFortranDijkstraRejectsNegativeWeight);
+           GRTPFortranDijkstraRejectsNegativeWeight,
+           GRTPFortranDijkstraSaturatingWeights);
 #endif
 
 #ifdef TSD_KERNEL
@@ -1813,5 +1995,6 @@ TEST_SUITE(GRTPFortranBellmanFordSuite,
            GRTPFortranBellmanFordUnitWeightsCycle,
            GRTPFortranBellmanFordDirectedDisjointComponents,
            GRTPFortranBellmanFordNegativeCycleDetected,
-           GRTPFortranBellmanFordNonFiniteWeights);
+           GRTPFortranBellmanFordNonFiniteWeights,
+           GRTPFortranBellmanFordSaturatingWeights);
 #endif

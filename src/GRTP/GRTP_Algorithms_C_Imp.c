@@ -421,6 +421,9 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
         continue;
       }
       CandidateDistance = Distance[Origin] + Weight;
+      if (!isfinite(CandidateDistance)) {
+        continue;
+      }
       if (CandidateDistance < Distance[Destination]) {
         Distance[Destination] = CandidateDistance;
         Parent[Destination]   = Origin;
@@ -448,6 +451,9 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
         continue;
       }
       CandidateDistance = Distance[Origin] + Weight;
+      if (!isfinite(CandidateDistance)) {
+        continue;
+      }
       if (CandidateDistance < Distance[Destination]) {
         *NegativeCycles = true;
         break;
