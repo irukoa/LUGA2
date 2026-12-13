@@ -662,9 +662,11 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  *     true on success; false if the computation could not be performed.
  *
  * @note
- * Dijkstra's algorithm assumes that all edge weights are finite and
- * non-negative. A negative finite weight is normalized to its absolute
- * value.
+ * Dijkstra's algorithm requires every edge weight to be finite and
+ * non-negative. A weight is read only when the search expands the vertex it
+ * leaves: a negative one stops the search there, the function returns false,
+ * and the workspace is left partially computed though it remains reusable.
+ * GraphBellmanFord() accepts signed weights.
  *
  * Workspace must hold at least as many vertices as Support; a larger
  * workspace is accepted, and the entries at or beyond the vertex count of
@@ -745,9 +747,11 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *     true on success; false if the computation could not be performed.
  *
  * @note
- * - Dijkstra's algorithm assumes that all edge weights are finite and
- *   non-negative. A negative finite weight is normalized to its absolute
- *   value.
+ * - Dijkstra's algorithm requires every edge weight to be finite and
+ *   non-negative. A weight is read only when a search expands the vertex it
+ *   leaves: a negative one stops the run, the function returns false, and both
+ *   workspaces are left partially computed though they remain reusable.
+ * - GraphBellmanFord() accepts signed weights.
  * - BackwardSupport must describe the transpose of ForwardSupport, because
  *   the backward frontier expands the edges as stored.
  * - Each workspace must hold at least as many vertices as its support; a

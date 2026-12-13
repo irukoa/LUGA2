@@ -84,13 +84,21 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace) {
   return (const size_t *)Workspace->Parent;
 }
 
-static bool DijkstraExpandFrontier(const GraphSupport   *Support,
-                                   GraphWeightFunction   WeightFunction,
-                                   void                 *UserContext,
-                                   IndexedMinBinaryHeap *Heap,
-                                   double               *Distance,
-                                   size_t               *Parent,
-                                   size_t               *ExpandedVertex) {
+// The outcome of a frontier expansion: reject is a failure, exhausted is not.
+typedef enum {
+  FrontierExpanded,
+  FrontierExhausted,
+  FrontierRejected
+} FrontierOutcome;
+
+static FrontierOutcome
+DijkstraExpandFrontier(const GraphSupport   *Support,
+                       GraphWeightFunction   WeightFunction,
+                       void                 *UserContext,
+                       IndexedMinBinaryHeap *Heap,
+                       double               *Distance,
+                       size_t               *Parent,
+                       size_t               *ExpandedVertex) {
   size_t        Vertex, NeighborCount, Neighbor, i;
   double        Priority, Weight, CandidateDistance;
   const size_t *NeighborIndices = NULL;
@@ -98,16 +106,19 @@ static bool DijkstraExpandFrontier(const GraphSupport   *Support,
   Priority = UnreachableDistance;
   IndexedMinBinaryHeapExtractMinimum(Heap, &Vertex, &Priority);
   if (isinf(Priority)) {
-    return true;
+    return FrontierExhausted;
   }
   NeighborCount   = GraphSupportGetNeighborCount(Support, Vertex);
   NeighborIndices = (const size_t *)GraphSupportGetNeighbors(Support, Vertex);
   for (i = 0; i < NeighborCount; i++) {
     Neighbor = NeighborIndices[i];
     if (WeightFunction) {
-      Weight = fabs(WeightFunction(Support, Vertex, Neighbor, UserContext));
+      Weight = WeightFunction(Support, Vertex, Neighbor, UserContext);
     } else {
       Weight = (double)1.0;
+    }
+    if (Weight < (double)0.0) {
+      return FrontierRejected;
     }
     CandidateDistance = Weight + Priority;
     if (CandidateDistance < Distance[Neighbor]) {
@@ -119,7 +130,7 @@ static bool DijkstraExpandFrontier(const GraphSupport   *Support,
   if (ExpandedVertex) {
     *ExpandedVertex = Vertex;
   }
-  return false;
+  return FrontierExpanded;
 }
 
 static bool GraphDijkstra_Impl(const GraphSupport   *Support,
@@ -130,7 +141,8 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
                                IndexedMinBinaryHeap *Heap,
                                double               *Distance,
                                size_t               *Parent) {
-  size_t VertexCount, i;
+  size_t          VertexCount, i;
+  FrontierOutcome Outcome = FrontierExpanded;
 
   VertexCount = GraphSupportGetVertexCount(Support);
   IndexedMinBinaryHeapInitialize(Heap);
@@ -145,13 +157,12 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
     Distance[Source[i]] = (double)0.0;
     IndexedMinBinaryHeapDecreaseKey(Heap, Source[i], (double)0.0);
   }
-  while (!IndexedMinBinaryHeapIsEmpty(Heap)) {
-    if (DijkstraExpandFrontier(Support, WeightFunction, UserContext, Heap,
-                               Distance, Parent, NULL)) {
-      break;
-    }
+  while ((!IndexedMinBinaryHeapIsEmpty(Heap)) &&
+         (Outcome == FrontierExpanded)) {
+    Outcome = DijkstraExpandFrontier(Support, WeightFunction, UserContext, Heap,
+                                     Distance, Parent, NULL);
   }
-  return true;
+  return (Outcome != FrontierRejected);
 }
 
 static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
@@ -170,6 +181,7 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
                                             size_t *Meeting) {
   size_t VertexCount, ExpandedVertex, BestMeeting, i;
   double ForwardPriority, BackwardPriority, TotalDistance, BestDistance;
+  FrontierOutcome Outcome = FrontierExpanded;
 
   VertexCount = GraphSupportGetVertexCount(ForwardSupport);
   if ((Source >= VertexCount) || (Target >= VertexCount)) {
@@ -201,13 +213,16 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
       break;
     }
     if (ForwardPriority <= BackwardPriority) {
-      DijkstraExpandFrontier(ForwardSupport, WeightFunction, UserContext,
-                             ForwardHeap, ForwardDistance, ForwardParent,
-                             &ExpandedVertex);
+      Outcome = DijkstraExpandFrontier(
+          ForwardSupport, WeightFunction, UserContext, ForwardHeap,
+          ForwardDistance, ForwardParent, &ExpandedVertex);
     } else {
-      DijkstraExpandFrontier(BackwardSupport, WeightFunction, UserContext,
-                             BackwardHeap, BackwardDistance, BackwardParent,
-                             &ExpandedVertex);
+      Outcome = DijkstraExpandFrontier(
+          BackwardSupport, WeightFunction, UserContext, BackwardHeap,
+          BackwardDistance, BackwardParent, &ExpandedVertex);
+    }
+    if (Outcome != FrontierExpanded) {
+      break;
     }
     if ((!isinf(ForwardDistance[ExpandedVertex])) &&
         (!isinf(BackwardDistance[ExpandedVertex]))) {
@@ -218,6 +233,9 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
         BestMeeting  = ExpandedVertex;
       }
     }
+  }
+  if (Outcome == FrontierRejected) {
+    return false;
   }
   *Distance = BestDistance;
   *Meeting  = BestMeeting;

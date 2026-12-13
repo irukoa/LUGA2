@@ -397,9 +397,16 @@ module GraphUtilities
     !      before selecting on it, since it is absent when no context is supplied.
     !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
     !      so a weight function may start another run (nested or from a thread).
+    !Note: A weight is read only when the search expands the vertex it leaves.
+    !      A negative weight stops the search there and the function returns
+    !      .FALSE., leaving the workspace partially computed though still
+    !      reusable; a NaN or positive infinite weight leaves its edge unrelaxed
+    !      instead, so that edge prices no path. GraphBellmanFord accepts signed
+    !      weights.
     !Note: The function returns .FALSE. when Workspace or Support is not
     !      initialized, when Workspace holds fewer vertices than Support, when
-    !      size(Source) is zero, or when a source is not a vertex of the support.
+    !      size(Source) is zero, when a source is not a vertex of the support,
+    !      or when the search reads a negative weight.
     recursive module function GraphDijkstra(Workspace, &
                                             Support, &
                                             Source, &
@@ -443,12 +450,18 @@ module GraphUtilities
     !      untouched. An unreachable target is a success reporting a zero vertex
     !      count and an infinite distance, and writes no vertex at all, so only
     !      the entries [1, ShortestPathVertexCount] of ShortestPath are modified.
+    !Note: A weight is read only when a search expands the vertex it leaves. A
+    !      negative weight stops the run and the function returns .FALSE.,
+    !      leaving both workspaces partially computed though still reusable; a
+    !      NaN or positive infinite weight leaves its edge unrelaxed instead, so
+    !      that edge prices no path. GraphBellmanFord accepts signed weights.
     !Note: The function returns .FALSE., writing no output, when either
     !      workspace or either support is not initialized, when the two
     !      workspaces are the same object, when a workspace holds fewer vertices
     !      than its support, when the two supports have different vertex or edge
-    !      counts, when Source or Target is not a vertex of the support, or when
-    !      the scratch buffer cannot be sized or allocated.
+    !      counts, when Source or Target is not a vertex of the support, when a
+    !      search reads a negative weight, or when the scratch buffer cannot be
+    !      sized or allocated.
     recursive module function GraphBidirectionalDijkstra(ForwardWorkspace, &
                                                          ForwardSupport, &
                                                          BackwardWorkspace, &

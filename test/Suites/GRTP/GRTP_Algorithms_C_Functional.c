@@ -137,7 +137,7 @@ TEST(GRTPDijkstraWeightedCycle) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
@@ -224,7 +224,7 @@ TEST(GRTPDijkstraWeightedSingleSource) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
@@ -342,7 +342,7 @@ TEST(GRTPDijkstraWeightedMultiSource) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
@@ -456,17 +456,21 @@ TEST(GRTPDijkstraWeightedMultiSource) {
   ASSERT_X(!Support);
 }
 
-TEST(GRTPDijkstraNegativeWeightAbsoluteValue) {
+TEST(GRTPDijkstraRejectsNegativeWeight) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
 
   /*
       A ---(-3)---> B
+
+      The sign is not folded away: Dijkstra reads the weight while relaxing
+      the source and rejects the run. The same edge with a positive weight
+      then runs, because a rejected search leaves the workspace reusable.
   */
 
   Builder = NewGraphSupportBuilder(2);
@@ -486,8 +490,12 @@ TEST(GRTPDijkstraNegativeWeightAbsoluteValue) {
   Workspace = NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
+  ASSERT(!GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                        WeightFunction, (void *)&Context));
+
+  Context.Weights[EdgeIndex] = (double)3.0;
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -502,17 +510,21 @@ TEST(GRTPDijkstraNegativeWeightAbsoluteValue) {
   ASSERT_X(!Support);
 }
 
-TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
+TEST(GRTPDijkstraNonFiniteWeights) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
 
   /*
       A ---(?)---> B
+
+      A NaN or positive infinite weight prices no path, because no candidate
+      distance compares below the current one. Minus infinity is a negative
+      weight, and a negative weight rejects the run.
   */
 
   Builder = NewGraphSupportBuilder(2);
@@ -532,8 +544,8 @@ TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
   ASSERT_X(Workspace);
 
   Context.Weights[EdgeIndex] = (double)NAN;
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
@@ -541,16 +553,20 @@ TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
   ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)INFINITY;
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
   ASSERT(isinf(Distance[1]));
   ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)-INFINITY;
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
-  ASSERT(isinf(Distance[1]));
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(!GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                        WeightFunction, (void *)&Context));
+
+  Context.Weights[EdgeIndex] = (double)2.0;
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
+  ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
+  ASSERT(Parent[1] == 0);
 
   FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
@@ -558,12 +574,12 @@ TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
   ASSERT_X(!Support);
 }
 
-TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
+TEST(GRTPDijkstraAndBellmanFordOnNegativeWeight) {
   GraphWorkspace      *DijkstraWorkspace = NULL;
   GraphWorkspace      *BellmanWorkspace  = NULL;
   GraphSupport        *Support           = NULL;
   GraphSupportBuilder *Builder           = NULL;
-  CustomContext        Context;
+  CustomContext        Context           = {0};
   size_t               EdgeIndex;
   bool                 NegativeCycles;
   const double        *Distance = NULL;
@@ -572,6 +588,9 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
   /*
       A --(-1)--> B --1--> C
       A -------5----------> C
+
+      The signed edge has no place in Dijkstra, which rejects the run, while
+      Bellman-Ford prices it: one context, two answers.
   */
 
   Builder = NewGraphSupportBuilder(3);
@@ -596,16 +615,8 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
 
   DijkstraWorkspace = NewGraphWorkspace(3);
   ASSERT_X(DijkstraWorkspace);
-  ASSERT(GraphDijkstra(DijkstraWorkspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
-  ASSERT(Distance =
-             (const double *)GraphWorkspaceGetDistance(DijkstraWorkspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(DijkstraWorkspace));
-  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
-  ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
-  ASSERT(fabs(Distance[2] - (double)2.0) < 10 * DBL_EPSILON);
-  ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == 1);
+  ASSERT(!GraphDijkstra(DijkstraWorkspace, Support, 1, (const size_t[]){0},
+                        WeightFunction, (void *)&Context));
 
   BellmanWorkspace = NewGraphWorkspace(3);
   ASSERT_X(BellmanWorkspace);
@@ -625,6 +636,61 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
   ASSERT_X(!DijkstraWorkspace);
   FreeGraphWorkspace(&BellmanWorkspace);
   ASSERT_X(!BellmanWorkspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST(GRTPDijkstraIgnoresUnreadNegativeWeight) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  CustomContext        Context   = {0};
+  size_t               EdgeIndex;
+  const double        *Distance = NULL;
+  const size_t        *Parent   = NULL;
+
+  /*
+      A ---3---> B <---(-3)--- C
+
+      A weight is read only when the search expands the vertex it leaves, and
+      nothing reaches C from A: the signed edge is never read, so the run
+      succeeds and that edge prices no path.
+  */
+
+  Builder = NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)3.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)-3.0;
+
+  Workspace = NewGraphWorkspace(3);
+  ASSERT_X(Workspace);
+
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
+  ASSERT(isinf(Distance[2]));
+  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[1] == 0);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
   FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
@@ -698,9 +764,10 @@ TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraWeightedCycle,
            GRTPDijkstraWeightedSingleSource,
            GRTPDijkstraWeightedMultiSource,
-           GRTPDijkstraNegativeWeightAbsoluteValue,
-           GRTPDijkstraNonFiniteWeightsIgnored,
-           GRTPDijkstraSignedVersusAbsoluteValue,
+           GRTPDijkstraRejectsNegativeWeight,
+           GRTPDijkstraIgnoresUnreadNegativeWeight,
+           GRTPDijkstraNonFiniteWeights,
+           GRTPDijkstraAndBellmanFordOnNegativeWeight,
            GRTPDijkstraReusesLargerWorkspace);
 
 TEST(GRTPBidirectionalIsolatedVertices) {
@@ -925,7 +992,7 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
   GraphWorkspace      *Backward = NULL;
   GraphSupport        *Support  = NULL;
   GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context;
+  CustomContext        Context  = {0};
   size_t               EdgeIndex;
   size_t               ShortestPath[4];
   size_t               ShortestPathVertexCount = 0;
@@ -1047,7 +1114,7 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
   GraphWorkspace      *Backward = NULL;
   GraphSupport        *Support  = NULL;
   GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context;
+  CustomContext        Context  = {0};
   size_t               EdgeIndex;
   size_t               ShortestPath[4];
   size_t               ShortestPathVertexCount = 0;
@@ -1161,19 +1228,23 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
   ASSERT_X(!Support);
 }
 
-TEST(GRTPBidirectionalNegativeWeightAbsoluteValue) {
+TEST(GRTPBidirectionalRejectsNegativeWeight) {
   GraphWorkspace      *Forward  = NULL;
   GraphWorkspace      *Backward = NULL;
   GraphSupport        *Support  = NULL;
   GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context;
+  CustomContext        Context  = {0};
   size_t               EdgeIndex;
-  size_t               ShortestPath[2];
-  size_t               ShortestPathVertexCount;
-  double               ShortestDistance;
+  size_t               ShortestPath[2]         = {7, 7};
+  size_t               ShortestPathVertexCount = 42;
+  double               ShortestDistance        = -1.0;
 
   /*
       A <---(-3)---> B
+
+      Either search reads a negative weight, and the run is rejected without
+      writing a single output. With positive weights the same two workspaces
+      answer, because a rejected search leaves them reusable.
   */
 
   Builder = NewGraphSupportBuilder(2);
@@ -1198,10 +1269,24 @@ TEST(GRTPBidirectionalNegativeWeightAbsoluteValue) {
   Backward = NewGraphWorkspace(2);
   ASSERT_X(Backward);
 
-  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
-                                    WeightFunction, (void *)&Context,
-                                    ShortestPath, &ShortestPathVertexCount,
-                                    &ShortestDistance));
+  ASSERT(!GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
+                                     WeightFunction, (void *)&Context,
+                                     ShortestPath, &ShortestPathVertexCount,
+                                     &ShortestDistance));
+  ASSERT(ShortestPathVertexCount == 42);
+  ASSERT(ShortestPath[0] == 7);
+  ASSERT(ShortestPath[1] == 7);
+  ASSERT(ShortestDistance == -1.0);
+
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)3.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)3.0;
+
+  ASSERT_X(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
+                                      WeightFunction, (void *)&Context,
+                                      ShortestPath, &ShortestPathVertexCount,
+                                      &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 0);
@@ -1222,7 +1307,7 @@ TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalDisjointComponents,
            GRTPBidirectionalRejectsLongerMeeting,
            GRTPBidirectionalKeepsFirstMeetingOnTie,
-           GRTPBidirectionalNegativeWeightAbsoluteValue);
+           GRTPBidirectionalRejectsNegativeWeight);
 
 TEST(GRTPBellmanFordIsolatedVertices) {
   GraphWorkspace      *Workspace = NULL;
@@ -1345,7 +1430,7 @@ TEST(GRTPBellmanFordDirectedDisjointComponents) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   const double        *Distance = NULL;
   const size_t        *Parent   = NULL;
@@ -1407,7 +1492,7 @@ TEST(GRTPBellmanFordNegativeCycle) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
   GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context;
+  CustomContext        Context   = {0};
   size_t               EdgeIndex;
   bool                 NegativeCycles;
   const double        *Distance = NULL;
