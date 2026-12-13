@@ -57,7 +57,7 @@ module ExtrapolationIntegration
   !<
   !< If the function f is sufficiently smooth, the expected error scales as:
   !<
-  !<     O(h^(2 * n_p)),
+  !<     O(h^(2 * (n_p + 1))),
   !<
   !< where n_p is the highest exponent of Base dividing (N - 1).
   !<
