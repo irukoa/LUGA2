@@ -2316,13 +2316,94 @@ TEST_E(GRTPFortranBellmanFordNegativeCycle)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranBidirectionalUnequalWorkspaces)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBidirectionalDijkstra, C_SIZE_T, C_DOUBLE, &
+                            UnreachableVertex
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Forward, Backward
+  integer(C_SIZE_T)         :: Path(4), Count
+  integer(C_SIZE_T)         :: ForwardParent(6), BackwardParent(4)
+  real(C_DOUBLE)            :: ForwardDistance(6), BackwardDistance(4)
+  real(C_DOUBLE)            :: ShortestDistance
+  logical                   :: Success
+
+  !The undirected chain 0 - 1 - 2 - 3, so that a single support serves both
+  !searches, with the forward workspace wider than the graph and the backward
+  !one exactly as wide.
+  call Builder%New(4_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 3_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(3_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  call Forward%New(6_C_SIZE_T)
+  ASSERT_X(Forward%Initialized())
+  call Backward%New(4_C_SIZE_T)
+  ASSERT_X(Backward%Initialized())
+
+  Path             = 42_C_SIZE_T
+  Count            = 99_C_SIZE_T
+  ShortestDistance = -1.0_C_DOUBLE
+  Success          = GraphBidirectionalDijkstra(Forward, Support, &
+                                                Backward, Support, &
+                                                0_C_SIZE_T, 3_C_SIZE_T, &
+                                                ShortestPath = Path, &
+                                                ShortestPathVertexCount = Count, &
+                                                ShortestDistance = ShortestDistance)
+  ASSERT_X(Success)
+
+  ASSERT(Count == 4_C_SIZE_T)
+  ASSERT(Path(1) == 0_C_SIZE_T)
+  ASSERT(Path(2) == 1_C_SIZE_T)
+  ASSERT(Path(3) == 2_C_SIZE_T)
+  ASSERT(Path(4) == 3_C_SIZE_T)
+  ASSERT(abs(ShortestDistance - 3.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  !Each search reports its tree over the graph it walked.
+  call Forward%Distance(ForwardDistance)
+  call Forward%Parent(ForwardParent)
+  ASSERT(abs(ForwardDistance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(ForwardParent(1) == UnreachableVertex)
+  ASSERT(ForwardParent(2) == 0_C_SIZE_T)
+
+  call Backward%Distance(BackwardDistance)
+  call Backward%Parent(BackwardParent)
+  ASSERT(abs(BackwardDistance(4)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(BackwardParent(3) == 3_C_SIZE_T)
+  ASSERT(BackwardParent(4) == UnreachableVertex)
+
+  call Backward%Free()
+  ASSERT(.not.Backward%Initialized())
+  call Forward%Free()
+  ASSERT(.not.Forward%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranBidirectionalInterfaceSuite,
            GRTPFortranBidirectionalNominal,
            GRTPFortranBidirectionalUnreachable,
            GRTPFortranBidirectionalRejected,
            GRTPFortranBidirectionalWeighted,
-           GRTPFortranBidirectionalAsymmetricWeights);
+           GRTPFortranBidirectionalAsymmetricWeights,
+           GRTPFortranBidirectionalUnequalWorkspaces);
 #endif
 
 #ifdef TSD_KERNEL

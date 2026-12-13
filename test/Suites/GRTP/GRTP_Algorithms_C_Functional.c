@@ -1303,7 +1303,7 @@ TEST(GRTPBidirectionalRejectsNegativeWeight) {
 
 typedef struct {
   const GraphSupport *Support;
-  double              Weights[2];
+  double              Weights[4];
   size_t              Calls;
   size_t              ForeignSupportCalls;
   size_t              MissingEdgeCalls;
@@ -1430,6 +1430,189 @@ TEST(GRTPBidirectionalAsymmetricWeights) {
   ASSERT_X(!Support);
 }
 
+TEST(GRTPBidirectionalTransposedSupport) {
+  GraphWorkspace      *Forward   = NULL;
+  GraphWorkspace      *Backward  = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  AsymmetricContext    Context   = {0};
+  size_t               EdgeIndex;
+  size_t               ShortestPath[4]         = {7, 7, 7, 7};
+  size_t               ShortestPathVertexCount = 42;
+  double               ShortestDistance        = -1.0;
+  const double        *Distance                = NULL;
+  const size_t        *Parent                  = NULL;
+
+  /*
+
+      0 --100--> 1 --1--> 3
+      |                   ^
+      1                   1
+      v                   |
+      2 <-----------------+
+
+      The graph is directed and its weights are asymmetric, so the backward
+      half has to walk the transpose the utility builds. Handing it the
+      forward support as its own transpose is the mistake the pair check
+      cannot see: the backward half would expand 3's forward row, price the
+      3 -> 2 edge at 1 and report 2, the 0 -> 2 edge plus the 3 -> 2 edge
+      read backwards. The transpose prices 3 -> 1 as the mirrored 1 -> 3 and
+      2 -> 0 as the mirrored 0 -> 2, so the answer is 0 -> 1 -> 3 at 101.
+  */
+
+  Builder = NewGraphSupportBuilder(4);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+  ASSERT(GraphSupportGetVertexCount(Transpose) == 4);
+  ASSERT(GraphSupportGetEdgeCount(Transpose) == 4);
+  ASSERT_X(GraphSupportGetEdgeIndex(Transpose, 1, 0, &EdgeIndex));
+  ASSERT_X(GraphSupportGetEdgeIndex(Transpose, 2, 3, &EdgeIndex));
+  ASSERT(!GraphSupportGetEdgeIndex(Transpose, 0, 1, &EdgeIndex));
+
+  Context.Support = Support;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)100.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)1.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)1.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)1.0;
+
+  Forward = NewGraphWorkspace(4);
+  ASSERT_X(Forward);
+  Backward = NewGraphWorkspace(4);
+  ASSERT_X(Backward);
+
+  ASSERT_X(GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Transpose, 0, 3, AsymmetricWeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
+
+  ASSERT(ShortestPathVertexCount == 3);
+  ASSERT(ShortestPath[0] == 0);
+  ASSERT(ShortestPath[1] == 1);
+  ASSERT(ShortestPath[2] == 3);
+  ASSERT(ShortestPath[3] == 7);
+  ASSERT(fabs(ShortestDistance - (double)101.0) < 10 * DBL_EPSILON);
+
+  /*
+      The backward tree belongs to the transpose: 3 is its root, 1 sits 1 away
+      through the mirrored 1 -> 3, 0 sits 101 away through the mirrored
+      0 -> 1, and 2 is unreachable because nothing leaves it towards the
+      target.
+  */
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[0] - (double)101.0) < 10 * DBL_EPSILON);
+  ASSERT(isinf(Distance[2]));
+  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[1] == 3);
+  ASSERT(Parent[0] == 1);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  /*
+
+      Every invocation saw the forward support and one of its edges in its
+      stored orientation, both searches included: a backward half that read the
+      transpose's row as if it were the forward one would have asked for 2 -> 3
+      and counted a missing edge.
+  */
+  ASSERT(Context.Calls > 0);
+  ASSERT(Context.ForeignSupportCalls == 0);
+  ASSERT(Context.MissingEdgeCalls == 0);
+
+  FreeGraphWorkspace(&Forward);
+  ASSERT_X(!Forward);
+  FreeGraphWorkspace(&Backward);
+  ASSERT_X(!Backward);
+  FreeGraphSupport(&Transpose);
+  ASSERT_X(!Transpose);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST(GRTPBidirectionalUnequalWorkspaces) {
+  GraphWorkspace      *Forward  = NULL;
+  GraphWorkspace      *Backward = NULL;
+  GraphSupport        *Support  = NULL;
+  GraphSupportBuilder *Builder  = NULL;
+  const double        *Distance = NULL;
+  size_t               Path[4];
+  size_t               VerticesInPath;
+  double               ShortestDistance;
+
+  /*
+
+      The undirected chain 0 - 1 - 2 - 3, so that a single support serves both
+      searches, with the forward workspace wider than the graph and the
+      backward one exactly as wide.
+
+      0 - 1 - 2 - 3
+
+  */
+
+  Builder = NewGraphSupportBuilder(4);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Forward = NewGraphWorkspace(6);
+  ASSERT_X(Forward);
+  Backward = NewGraphWorkspace(4);
+  ASSERT_X(Backward);
+
+  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 3,
+                                    NULL, NULL, Path, &VerticesInPath,
+                                    &ShortestDistance));
+
+  ASSERT(VerticesInPath == 4);
+  ASSERT(Path[0] == 0);
+  ASSERT(Path[1] == 1);
+  ASSERT(Path[2] == 2);
+  ASSERT(Path[3] == 3);
+  ASSERT(fabs(ShortestDistance - (double)3.0) < 10 * DBL_EPSILON);
+
+  // Each search reports its tree over the graph it walked.
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Forward));
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
+
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
+  ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
+
+  FreeGraphWorkspace(&Backward);
+  ASSERT_X(!Backward);
+  FreeGraphWorkspace(&Forward);
+  ASSERT_X(!Forward);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalIsolatedVertices,
            GRTPBidirectionalUnitWeightsCycle,
@@ -1437,7 +1620,9 @@ TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalRejectsLongerMeeting,
            GRTPBidirectionalKeepsFirstMeetingOnTie,
            GRTPBidirectionalRejectsNegativeWeight,
-           GRTPBidirectionalAsymmetricWeights);
+           GRTPBidirectionalAsymmetricWeights,
+           GRTPBidirectionalTransposedSupport,
+           GRTPBidirectionalUnequalWorkspaces);
 
 TEST(GRTPBellmanFordIsolatedVertices) {
   GraphWorkspace      *Workspace = NULL;

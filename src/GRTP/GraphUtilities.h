@@ -741,6 +741,10 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * final pass over the edge list performs the verification: a relaxation that
  * still succeeds proves such a cycle.
  *
+ * An edge is a flat index, so a round resolves the endpoints of every entry by
+ * binary search in the vertex offsets: a round costs EdgeCount * log
+ * VertexCount, and a run VertexCount * EdgeCount * log VertexCount.
+ *
  * -------------------------------------------------------------------------
  * ACCURACY
  * -------------------------------------------------------------------------

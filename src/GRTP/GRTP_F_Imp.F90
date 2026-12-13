@@ -370,6 +370,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
 
     ShortestPathHandle = C_NULL_PTR
     if (present(ShortestPath)) then
+      if (size(ShortestPath, KIND = C_SIZE_T) < Support%VertexCount()) return
       if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1_C_SIZE_T), C_SIZE_T), &
                                      B   = max(1_C_SIZE_T, ForwardWorkspace%VertexCount), &
                                      Res = BufferSize))) return

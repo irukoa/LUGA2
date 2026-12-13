@@ -635,9 +635,10 @@ module GraphUtilities
     !Note: Several shortest paths may be optimal, and a tie between two
     !      meetings of equal length keeps the one the searches reached first.
     !Note: The outputs are assigned only when the function returns .TRUE., and
-    !      ShortestPath must hold one entry per vertex of the graph; an
-    !      unreachable Target is a success reporting a zero vertex count and
-    !      UnreachableDistance, and then no entry of the path is written.
+    !      ShortestPath must hold one entry per vertex of the graph: a shorter
+    !      buffer is a rejection that writes nothing; an unreachable Target is a
+    !      success reporting a zero vertex count and UnreachableDistance, and
+    !      then no entry of the path is written.
     !Note: The module keeps no global state: concurrent calls are safe provided
     !      the weight function is thread-safe, and each call owns both
     !      workspaces.
@@ -645,8 +646,8 @@ module GraphUtilities
     !      is not initialized, when the two workspaces are the same object, when
     !      a workspace holds fewer vertices than its support, when the two
     !      supports have different vertex or edge counts, when Source or Target
-    !      is not a vertex of its graph, or when a search reads a negative
-    !      weight.
+    !      is not a vertex of its graph, when ShortestPath is shorter than the
+    !      vertex count of the graph, or when a search reads a negative weight.
     recursive module function GraphBidirectionalDijkstra(ForwardWorkspace, &
                                                          Support, &
                                                          BackwardWorkspace, &
@@ -699,6 +700,10 @@ module GraphUtilities
   !< run; after them every distance is optimal unless a reachable negative
   !< cycle exists. A final pass over the edge list performs the verification:
   !< a relaxation which still succeeds proves such a cycle.
+  !<
+  !< An edge is a flat index, so a round resolves the endpoints of every entry
+  !< by binary search in the vertex offsets: a round costs EdgeCount * log
+  !< VertexCount, and a run VertexCount * EdgeCount * log VertexCount.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
