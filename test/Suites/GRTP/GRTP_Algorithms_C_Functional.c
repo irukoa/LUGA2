@@ -1301,13 +1301,143 @@ TEST(GRTPBidirectionalRejectsNegativeWeight) {
   ASSERT_X(!Support);
 }
 
+typedef struct {
+  const GraphSupport *Support;
+  double              Weights[2];
+  size_t              Calls;
+  size_t              ForeignSupportCalls;
+  size_t              MissingEdgeCalls;
+} AsymmetricContext;
+
+static double AsymmetricWeightFunction(const GraphSupport *Support,
+                                       const size_t        Origin,
+                                       const size_t        Destination,
+                                       void               *UserContext) {
+  AsymmetricContext *Context = (AsymmetricContext *)UserContext;
+  size_t             EdgeIndex;
+
+  Context->Calls++;
+  if (Support != Context->Support) {
+    Context->ForeignSupportCalls++;
+    return (double)0.0;
+  }
+  if (!GraphSupportGetEdgeIndex(Support, Origin, Destination, &EdgeIndex)) {
+    Context->MissingEdgeCalls++;
+    return (double)0.0;
+  }
+  return Context->Weights[EdgeIndex];
+}
+
+TEST(GRTPBidirectionalAsymmetricWeights) {
+  GraphWorkspace      *Forward          = NULL;
+  GraphWorkspace      *Backward         = NULL;
+  GraphSupport        *Support          = NULL;
+  GraphSupport        *Transpose        = NULL;
+  GraphSupportBuilder *Builder          = NULL;
+  GraphSupportBuilder *TransposeBuilder = NULL;
+  AsymmetricContext    Context          = {0};
+  size_t               EdgeIndex;
+  size_t               ShortestPath[3]         = {7, 7, 7};
+  size_t               ShortestPathVertexCount = 42;
+  double               ShortestDistance        = -1.0;
+  const double        *Distance                = NULL;
+  const size_t        *Parent                  = NULL;
+
+  /*
+
+      A --1--> B --3--> C
+
+      The graph is directed and its weights are asymmetric: B -> A is not an
+      edge at all, so the transpose has to be built by hand. The backward half
+      therefore walks the transpose and prices every reverse edge as the
+      forward edge it mirrors: C -> B costs 3 and B -> A costs 1, so the answer
+      is 4. A backward half that read the transpose directly would find no
+      C -> B edge in the forward table.
+  */
+
+  Builder = NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  // B -> A and C -> B.
+  TransposeBuilder = NewGraphSupportBuilder(3);
+  ASSERT_X(TransposeBuilder);
+  ASSERT_X(GraphSupportBuilderAddEdge(TransposeBuilder, 1, 0));
+  ASSERT_X(GraphSupportBuilderAddEdge(TransposeBuilder, 2, 1));
+
+  Transpose = NewGraphSupport(TransposeBuilder);
+  ASSERT_X(Transpose);
+  FreeGraphSupportBuilder(&TransposeBuilder);
+  ASSERT_X(!TransposeBuilder);
+
+  Context.Support = Support;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)1.0;
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)3.0;
+
+  Forward = NewGraphWorkspace(3);
+  ASSERT_X(Forward);
+  Backward = NewGraphWorkspace(3);
+  ASSERT_X(Backward);
+
+  ASSERT_X(GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Transpose, 0, 2, AsymmetricWeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
+
+  ASSERT(ShortestPathVertexCount == 3);
+  ASSERT(ShortestPath[0] == 0);
+  ASSERT(ShortestPath[1] == 1);
+  ASSERT(ShortestPath[2] == 2);
+  ASSERT(fabs(ShortestDistance - (double)4.0) < 10 * DBL_EPSILON);
+
+  /*
+      The backward tree is the one of the transpose, priced forward: C is its
+      root, B sits 3 away through the mirrored B -> C, and A is unreachable
+      because nothing leaves B once C is settled.
+  */
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(fabs(Distance[2]) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
+  ASSERT(isinf(Distance[0]));
+  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[1] == 2);
+  ASSERT(Parent[0] == UnreachableVertex);
+
+  /*
+      Every invocation saw the forward support and one of its edges in its
+      stored orientation, both searches included.
+  */
+  ASSERT(Context.Calls > 0);
+  ASSERT(Context.ForeignSupportCalls == 0);
+  ASSERT(Context.MissingEdgeCalls == 0);
+
+  FreeGraphWorkspace(&Forward);
+  ASSERT_X(!Forward);
+  FreeGraphWorkspace(&Backward);
+  ASSERT_X(!Backward);
+  FreeGraphSupport(&Transpose);
+  ASSERT_X(!Transpose);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalIsolatedVertices,
            GRTPBidirectionalUnitWeightsCycle,
            GRTPBidirectionalDisjointComponents,
            GRTPBidirectionalRejectsLongerMeeting,
            GRTPBidirectionalKeepsFirstMeetingOnTie,
-           GRTPBidirectionalRejectsNegativeWeight);
+           GRTPBidirectionalRejectsNegativeWeight,
+           GRTPBidirectionalAsymmetricWeights);
 
 TEST(GRTPBellmanFordIsolatedVertices) {
   GraphWorkspace      *Workspace = NULL;

@@ -385,9 +385,9 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBidirectionalDijkstra_C(ForwardHandle = ForwardWorkspace%OpaqueHandle, &
-                                           ForwardSupportHandle = ForwardSupport%OpaqueHandle, &
+                                           SupportHandle = Support%OpaqueHandle, &
                                            BackwardHandle = BackwardWorkspace%OpaqueHandle, &
-                                           BackwardSupportHandle = BackwardSupport%OpaqueHandle, &
+                                           TransposeSupportHandle = TransposeSupport%OpaqueHandle, &
                                            Source = Source, &
                                            Target = Target, &
                                            WeightFunction = WeightFunctionPtr, &

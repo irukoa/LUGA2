@@ -507,6 +507,10 @@ bool GraphSupportHasEdge(const GraphSupport *Support,
  * @note
  * - Passing NULL as the weighting function causes graph algorithms to
  *   assume unit edge weights.
+ * - Support is the graph the algorithm was given, and (Origin, Destination)
+ *   is one of its edges as stored: the backward half of
+ *   GraphBidirectionalDijkstra() swaps the endpoints before calling, so the
+ *   callback always prices a forward edge and never sees the transpose.
  * - Dijkstra's algorithm requires every returned weight to be finite and
  *   non-negative.
  * - UserContext is forwarded as a mutable `void *`: the callback may modify
@@ -639,6 +643,39 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  *
  * If WeightFunction is NULL, every edge is assumed to have unit weight.
  *
+ * -------------------------------------------------------------------------
+ * MATHEMATICAL PROBLEM
+ * -------------------------------------------------------------------------
+ *
+ * Compute, for every vertex v, the length delta(s, v) of a shortest path from
+ * a source s to v, where the length of a path is the sum of the weights of the
+ * edges it traverses and every weight is non-negative. The answer is the
+ * shortest-path tree: the predecessor array points from every reachable vertex
+ * one edge back along a path of length delta(s, v), and a vertex that no source
+ * reaches holds UnreachableDistance.
+ *
+ * -------------------------------------------------------------------------
+ * NUMERICAL METHOD
+ * -------------------------------------------------------------------------
+ *
+ * Label setting with a binary heap. A vertex is extracted at its final
+ * distance, every edge leaving it is relaxed once, and a successful relaxation
+ * lowers the neighbour's key in place. Sources start at zero and every other
+ * vertex at UnreachableDistance; the search ends when the heap empties. Ties
+ * between equal keys are broken by the heap, so several shortest-path trees
+ * may exist and the one reported is the one the relaxations built.
+ *
+ * -------------------------------------------------------------------------
+ * ACCURACY
+ * -------------------------------------------------------------------------
+ *
+ * Exact in exact arithmetic: a settled distance is the smallest of the path
+ * lengths the relaxations formed, and the settling order makes it the smallest
+ * over all paths. There is no tolerance and no iteration count; the only error
+ * is the rounding of the sums, which accumulates over at most VertexCount - 1
+ * additions. A NaN or positive infinite weight leaves its edge unrelaxed, so
+ * that edge prices no path, and a negative weight is rejected.
+ *
  * @param[in,out] Workspace
  *     Graph workspace.
  *
@@ -706,18 +743,56 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *
  * If WeightFunction is NULL, every edge is assumed to have unit weight.
  *
+ * -------------------------------------------------------------------------
+ * MATHEMATICAL PROBLEM
+ * -------------------------------------------------------------------------
+ *
+ * Compute the length delta(Source, Target) of a shortest path from Source to
+ * Target in a directed graph whose weights are non-negative, and one such
+ * path. The topology arrives twice: Support as stored, and TransposeSupport
+ * holding the same edges reversed, which is what the backward search walks.
+ *
+ * -------------------------------------------------------------------------
+ * NUMERICAL METHOD
+ * -------------------------------------------------------------------------
+ *
+ * Two label-setting searches. The forward frontier grows from Source along
+ * Support and records delta(Source, v); the backward frontier grows from
+ * Target along TransposeSupport and records delta(v, Target), because an edge
+ * v -> u of the transpose is the edge u -> v of the graph. Every reverse edge
+ * is priced with its forward orientation, so an asymmetric weighting is read
+ * in its true direction. The searches alternate on the smaller frontier key,
+ * and a vertex both trees have settled is a meeting whose two distances add
+ * up to the length of a real Source -> Target path. The run stops when the two
+ * smallest frontier keys already add up to the best meeting, which proves that
+ * no shorter path exists, or when either frontier empties, which means Target
+ * is unreachable. The path is rebuilt from the two parent arrays through the
+ * best meeting.
+ *
+ * -------------------------------------------------------------------------
+ * ACCURACY
+ * -------------------------------------------------------------------------
+ *
+ * Exact in exact arithmetic and, unlike an iterative method, free of any
+ * tolerance: the stopping rule is a proof of optimality for non-negative
+ * weights, and the reported distance is a sum of at most VertexCount - 1 edge
+ * weights, so the only error is the rounding of the additions. A tie between
+ * two meetings of equal length keeps the one settled first. A NaN or positive
+ * infinite weight leaves its edge unrelaxed; a negative weight is rejected.
+ *
  * @param[in,out] ForwardWorkspace
  *     Forward search workspace.
  *
- * @param[in] ForwardSupport
+ * @param[in] Support
  *     Graph topology the forward search expands.
  *
  * @param[in,out] BackwardWorkspace
  *     Backward search workspace.
  *
- * @param[in] BackwardSupport
- *     Graph topology the backward search expands; the transpose of
- *     ForwardSupport.
+ * @param[in] TransposeSupport
+ *     Graph topology the backward search expands; the transpose of Support.
+ *     Its edges are the reverse of Support's, and each is priced as the
+ *     forward edge it mirrors.
  *
  * @param[in] Source
  *     Source vertex.
@@ -748,12 +823,19 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *
  * @note
  * - Dijkstra's algorithm requires every edge weight to be finite and
- *   non-negative. A weight is read only when a search expands the vertex it
- *   leaves: a negative one stops the run, the function returns false, and both
- *   workspaces are left partially computed though they remain reusable.
+ *   non-negative. A weight is read only when a search expands the vertex the
+ *   forward edge leaves, so the forward half reads the edges leaving a settled
+ *   vertex and the backward half those entering it: a negative one stops the
+ *   run, the function returns false, and both workspaces are left partially
+ *   computed though they remain reusable.
  * - GraphBellmanFord() accepts signed weights.
- * - BackwardSupport must describe the transpose of ForwardSupport, because
- *   the backward frontier expands the edges as stored.
+ * - Support and TransposeSupport must be a transpose pair, because the
+ *   backward frontier walks TransposeSupport as stored. Only their vertex and
+ *   edge counts are checked, so any other pair of supports of the same shape
+ *   is accepted and the results are then undefined.
+ * - WeightFunction is always called with Support and with the endpoints of a
+ *   forward edge, never with TransposeSupport, so a callback may price an edge
+ *   by querying the graph it was written for.
  * - Each workspace must hold at least as many vertices as its support; a
  *   larger one is accepted, and the entries at or beyond the vertex count of
  *   the support are neither read nor written.
@@ -762,9 +844,9 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * @see GraphWorkspaceGetParent
  */
 bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
-                                const GraphSupport *ForwardSupport,
+                                const GraphSupport *Support,
                                 GraphWorkspace     *BackwardWorkspace,
-                                const GraphSupport *BackwardSupport,
+                                const GraphSupport *TransposeSupport,
                                 const size_t        Source,
                                 const size_t        Target,
                                 GraphWeightFunction WeightFunction,
@@ -791,6 +873,37 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * verification pass after computing the shortest paths to determine whether
  * any reachable negative-weight cycle exists. The result is written to the
  * location pointed to by NegativeCycles.
+ *
+ * -------------------------------------------------------------------------
+ * MATHEMATICAL PROBLEM
+ * -------------------------------------------------------------------------
+ *
+ * Compute, for every vertex v, the length delta(s, v) of a shortest path from
+ * a source s to v, where the weights may be negative, and decide whether a
+ * negative-weight cycle is reachable from a source. When one is, no finite
+ * shortest path exists from that source and the distances are not an answer.
+ *
+ * -------------------------------------------------------------------------
+ * NUMERICAL METHOD
+ * -------------------------------------------------------------------------
+ *
+ * Edge-list relaxation. Every edge is relaxed once per round and a round that
+ * changes nothing ends the loop, so at most VertexCount - 1 rounds run; after
+ * them every distance is optimal unless a reachable negative cycle exists. A
+ * final pass over the edge list performs the verification: a relaxation that
+ * still succeeds proves such a cycle, and the cycle itself is not recovered.
+ *
+ * -------------------------------------------------------------------------
+ * ACCURACY
+ * -------------------------------------------------------------------------
+ *
+ * Exact in exact arithmetic, with no tolerance and no iteration count beyond
+ * the bound above. The only error is the rounding of the sums along a path,
+ * which accumulates over at most VertexCount - 1 additions. A NaN or positive
+ * infinite weight leaves its edge unrelaxed, so that edge prices no path, and
+ * a negative weight is accepted. The detection is a single extra pass over the
+ * edges, so it reports whether a reachable negative cycle exists, not which
+ * cycle it is.
  *
  * @param[in,out] Workspace
  *     Graph workspace.

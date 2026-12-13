@@ -287,9 +287,9 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function GraphBidirectionalDijkstra_C(ForwardHandle, &
-                                          ForwardSupportHandle, &
+                                          SupportHandle, &
                                           BackwardHandle, &
-                                          BackwardSupportHandle, &
+                                          TransposeSupportHandle, &
                                           Source, Target, WeightFunction, &
                                           UserContext, ShortestPath, &
                                           ShortestPathVertexCount, &
@@ -298,9 +298,9 @@ submodule (GraphUtilities) GRTP_C_Interfaces
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL, C_DOUBLE
       type(C_PTR),       intent(in), value :: ForwardHandle
-      type(C_PTR),       intent(in), value :: ForwardSupportHandle
+      type(C_PTR),       intent(in), value :: SupportHandle
       type(C_PTR),       intent(in), value :: BackwardHandle
-      type(C_PTR),       intent(in), value :: BackwardSupportHandle
+      type(C_PTR),       intent(in), value :: TransposeSupportHandle
       integer(C_SIZE_T), intent(in), value :: Source
       integer(C_SIZE_T), intent(in), value :: Target
       type(C_FUNPTR),    intent(in), value :: WeightFunction

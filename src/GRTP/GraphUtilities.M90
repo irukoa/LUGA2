@@ -299,6 +299,10 @@ module GraphUtilities
   !Note: Declare weight functions as module or external procedures;
   !      an internal procedure gets a stack trampoline,
   !      and makes the executable require an executable stack.
+  !Note: Support is the graph the algorithm was given and (Origin, Destination)
+  !      is one of its edges as stored: GraphBidirectionalDijkstra passes
+  !      Support to both halves and reverses the endpoints for the backward
+  !      one, so a callback always prices a forward edge.
   abstract interface
     function GraphWeightFunction(Support, Origin, Destination, UserContext) &
       result(Weight)
@@ -436,13 +440,15 @@ module GraphUtilities
     !      before selecting on it, since it is absent when no context is supplied.
     !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
     !      so a weight function may start another run (nested or from a thread).
-    !Note: The two workspaces must be distinct, and BackwardSupport must
-    !      describe the transpose of ForwardSupport, because the backward
-    !      frontier expands the edges as stored.
-    !Note: Both searches share one weight function and see the edges in the
-    !      orientation of the workspace they are given, so asymmetric weights are
-    !      read mirrored and do not yield the true shortest path: keep the
-    !      weighting symmetric (unit weights are symmetric by construction).
+    !Note: The two workspaces must be distinct, and TransposeSupport must
+    !      describe the transpose of Support, because the backward frontier
+    !      expands the edges as stored. Only the vertex and edge counts are
+    !      checked, so any other pair of supports of the same shape is accepted
+    !      and the results are then undefined.
+    !Note: Both searches share one weight function, which is always called with
+    !      Support and with the endpoints of a forward edge: the backward half
+    !      swaps the endpoints it relaxes, so an asymmetric weighting is read in
+    !      its true direction and the path reported is a real one.
     !Note: ShortestPath must hold one entry per vertex of the graph: the path
     !      never exceeds that length, whatever the capacity of the workspace.
     !Note: ShortestPath, ShortestPathVertexCount and ShortestDistance are only
@@ -450,11 +456,13 @@ module GraphUtilities
     !      untouched. An unreachable target is a success reporting a zero vertex
     !      count and an infinite distance, and writes no vertex at all, so only
     !      the entries [1, ShortestPathVertexCount] of ShortestPath are modified.
-    !Note: A weight is read only when a search expands the vertex it leaves. A
-    !      negative weight stops the run and the function returns .FALSE.,
-    !      leaving both workspaces partially computed though still reusable; a
-    !      NaN or positive infinite weight leaves its edge unrelaxed instead, so
-    !      that edge prices no path. GraphBellmanFord accepts signed weights.
+    !Note: A weight is read only when a search expands the vertex the forward
+    !      edge leaves, so the forward half reads the edges leaving a settled
+    !      vertex and the backward half those entering it. A negative weight
+    !      stops the run and the function returns .FALSE., leaving both
+    !      workspaces partially computed though still reusable; a NaN or
+    !      positive infinite weight leaves its edge unrelaxed instead, so that
+    !      edge prices no path. GraphBellmanFord accepts signed weights.
     !Note: The function returns .FALSE., writing no output, when either
     !      workspace or either support is not initialized, when the two
     !      workspaces are the same object, when a workspace holds fewer vertices
@@ -463,9 +471,9 @@ module GraphUtilities
     !      search reads a negative weight, or when the scratch buffer cannot be
     !      sized or allocated.
     recursive module function GraphBidirectionalDijkstra(ForwardWorkspace, &
-                                                         ForwardSupport, &
+                                                         Support, &
                                                          BackwardWorkspace, &
-                                                         BackwardSupport, &
+                                                         TransposeSupport, &
                                                          Source, &
                                                          Target, &
                                                          WeightFunction, &
@@ -475,9 +483,9 @@ module GraphUtilities
                                                          ShortestDistance) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: ForwardWorkspace
-      class(GraphSupport),   intent(in)    :: ForwardSupport
+      class(GraphSupport),   intent(in)    :: Support
       class(GraphWorkspace), intent(inout) :: BackwardWorkspace
-      class(GraphSupport),   intent(in)    :: BackwardSupport
+      class(GraphSupport),   intent(in)    :: TransposeSupport
       integer(C_SIZE_T),     intent(in)    :: Source
       integer(C_SIZE_T),     intent(in)    :: Target
 

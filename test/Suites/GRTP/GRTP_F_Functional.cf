@@ -1383,9 +1383,9 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
-  !The weight function sees the edges of whichever workspace is expanded, so the
-  !table maps both orientations of every edge to the same forward weight.
-  Weight  => MirroredTollWeight
+  !The weight function is always called with the forward support and with the
+  !endpoints of a forward edge, whichever search reads the edge.
+  Weight  => TollWeight
   Path    = 42_C_SIZE_T
   Count   = 99_C_SIZE_T
   Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
@@ -1480,7 +1480,7 @@ TEST_E(GRTPFortranBidirectionalWeighted)
 
   contains
 
-    function MirroredTollWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+    function TollWeight(Support, Origin, Destination, UserContext) result(WeightValue)
       type(GraphSupport), intent(in) :: Support
       integer(C_SIZE_T),  intent(in) :: Origin
       integer(C_SIZE_T),  intent(in) :: Destination
@@ -1489,17 +1489,14 @@ TEST_E(GRTPFortranBidirectionalWeighted)
 
       real(C_DOUBLE) :: WeightValue
 
-      !One table for both orientations: an edge u -> v and its transposed twin
-      !v -> u both report the weight of the forward edge u -> v.
+      !One table, keyed by the forward edge.
       WeightValue = 0.0_C_DOUBLE
       if (Support%HasEdge(Origin, Destination)) then
         WeightValue = 1.0_C_DOUBLE
-        if (((Origin == 0_C_SIZE_T) .and. (Destination == 1_C_SIZE_T)) .or. &
-            ((Origin == 1_C_SIZE_T) .and. (Destination == 0_C_SIZE_T))) then
+        if ((Origin == 0_C_SIZE_T) .and. (Destination == 1_C_SIZE_T)) then
           WeightValue = 2.0_C_DOUBLE
         endif
-        if (((Origin == 1_C_SIZE_T) .and. (Destination == 3_C_SIZE_T)) .or. &
-            ((Origin == 3_C_SIZE_T) .and. (Destination == 1_C_SIZE_T))) then
+        if ((Origin == 1_C_SIZE_T) .and. (Destination == 3_C_SIZE_T)) then
           WeightValue = 3.0_C_DOUBLE
         endif
         if (present(UserContext)) then
@@ -1511,7 +1508,7 @@ TEST_E(GRTPFortranBidirectionalWeighted)
           endif
         endif
       endif
-    end function MirroredTollWeight
+    end function TollWeight
 #endif
 END_TEST_E
 
@@ -1549,9 +1546,9 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
   call Backward%New(3_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
-  !Caveat, pinned down: a single weight function serves both searches and sees
-  !the edges of the workspace it is called with, so the backward half prices
-  !1 -> 2 as 2 -> 1. The reported distance is the mirrored one (2, not 4).
+  !One weight function serves both searches and is always called with the
+  !forward support and the endpoints of a forward edge, so the asymmetric table
+  !is read in its true direction: 0 -> 2 costs 1 + 3 = 4, not the mirrored 2.
   Weight  => AsymmetricWeight
   Path    = 42_C_SIZE_T
   Count   = 99_C_SIZE_T
@@ -1566,11 +1563,30 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
   ASSERT(Path(1) == 0_C_SIZE_T)
   ASSERT(Path(2) == 1_C_SIZE_T)
   ASSERT(Path(3) == 2_C_SIZE_T)
-  ASSERT(abs(ShortestDistance - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(ShortestDistance - 4.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
   !A symmetric weighting is consistent with the transpose and reports the true
   !cost of the path.
   Weight  => SymmetricWeight
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 2_C_SIZE_T, &
+                                       WeightFunction = Weight, &
+                                       ShortestPath = Path, &
+                                       ShortestPathVertexCount = Count, &
+                                       ShortestDistance = ShortestDistance)
+  ASSERT_X(Success)
+  ASSERT(Count == 3_C_SIZE_T)
+  ASSERT(Path(1) == 0_C_SIZE_T)
+  ASSERT(Path(2) == 1_C_SIZE_T)
+  ASSERT(Path(3) == 2_C_SIZE_T)
+  ASSERT(abs(ShortestDistance - 4.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  !The reverse edge is negative and neither search ever reads it: the forward
+  !half reads the edges leaving a settled vertex and the backward half prices
+  !the edges entering one. A run that priced 2 -> 1 would be rejected.
+  Weight  => ReverseNegativeWeight
+  Path    = 42_C_SIZE_T
+  Count   = 99_C_SIZE_T
   Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
                                        0_C_SIZE_T, 2_C_SIZE_T, &
                                        WeightFunction = Weight, &
@@ -1633,6 +1649,27 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
         endif
       endif
     end function SymmetricWeight
+
+    function ReverseNegativeWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      WeightValue = 0.0_C_DOUBLE
+      if (Support%HasEdge(Origin, Destination)) then
+        WeightValue = 1.0_C_DOUBLE
+        if ((Origin == 1_C_SIZE_T) .and. (Destination == 2_C_SIZE_T)) then
+          WeightValue = 3.0_C_DOUBLE
+        endif
+        if ((Origin == 2_C_SIZE_T) .and. (Destination == 1_C_SIZE_T)) then
+          WeightValue = -1.0_C_DOUBLE
+        endif
+      endif
+    end function ReverseNegativeWeight
 #endif
 END_TEST_E
 
