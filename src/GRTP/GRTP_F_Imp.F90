@@ -22,10 +22,12 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
   contains
 
   !< Weighting callback exposed to C.
+  !<
   !< Declared in the ancestor module with the BIND attribute and implemented
   !< here as a separate module procedure, thus reachable through a plain code
   !< address. All the call state travels through the opaque user context
   !< pointer. Shared by every graph algorithm.
+  !<
   !< RECURSIVE so that each invocation owns its locals even when a weight
   !< function starts a nested algorithm run.
   module procedure FortranWeightCallback

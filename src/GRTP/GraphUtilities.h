@@ -4,20 +4,12 @@
 /**
  * @file GraphUtilities.h
  *
- * @brief Graph topology representation and shortest-path algorithms.
+ * @brief Directed graph topologies and shortest-path algorithms on them.
  *
  * @details
- * This module provides:
- *
- * - construction of directed graph topologies,
- * - immutable optimized graph representations,
- * - shortest-path algorithms operating on immutable graphs, and
- * - reusable algorithm workspaces to avoid repeated memory allocations.
- *
- * Graphs are constructed through GraphSupportBuilder and finalized into
- * immutable GraphSupport objects. Once constructed, GraphSupport instances
- * provide efficient access to graph connectivity and are intended for use
- * by graph algorithms such as Dijkstra's algorithm.
+ * A GraphSupportBuilder collects the edges of a graph, a GraphSupport freezes
+ * them into the immutable form the algorithms walk, and a GraphWorkspace holds
+ * the distances and predecessors of one computation, sized once and reused.
  */
 
 #include <math.h>
@@ -26,123 +18,71 @@
 #include <stdint.h>
 
 /**
- * @brief Sentinel value representing the absence of a predecessor.
- *
- * @details
- * Used by shortest-path algorithms to indicate that no parent vertex
- * exists for a particular vertex.
+ * @brief Absence of a predecessor, in the parent array of a workspace.
  */
 #define UnreachableVertex SIZE_MAX
 
 /**
- * @brief Sentinel value representing the distance to an unreachable vertex.
- *
- * @details
- * Used by shortest-path algorithms to indicate that no path from the source
- * vertex exists.
- *
- * @note
- * The value can be passed to `isinf`.
+ * @brief Distance to a vertex no source reaches, infinite and testable with
+ * `isinf`.
  */
 #define UnreachableDistance INFINITY
 
 /* GRAPH TOPOLOGY */
 
 /**
- * @brief Opaque graph topology builder.
+ * @brief Opaque builder of a directed graph, taken an edge at a time.
  *
  * @details
- * Represents a mutable graph construction object used to incrementally
- * define the topology of a directed graph.
- *
- * A GraphSupportBuilder stores the connectivity information required to
- * construct an immutable GraphSupport instance. Edges may be freely added
- * and removed until the desired topology is obtained.
+ * Edges are added and removed until the wanted topology is there, and the
+ * builder is then frozen into a GraphSupport, which leaves it as it was.
  *
  * @note
- * - The internal structure definition is intentionally hidden from users.
- * - Instances are managed exclusively through the public API.
- * - The object owns all internally allocated graph construction data.
+ * The layout is hidden and the object owns its memory; the API below is the
+ * only way to it.
  *
- * @see GraphSupport
+ * @see NewGraphSupportBuilder
  */
 typedef struct GraphSupportBuilder GraphSupportBuilder;
 
 /**
- * @brief Frees a graph topology builder.
- *
- * @details
- * Releases all memory owned by the specified GraphSupportBuilder instance.
- * After the call, the containing pointer is set to NULL.
+ * @brief Frees a graph topology builder and sets the pointer to NULL.
  *
  * @param[in,out] BuilderReference
- *     Reference to the GraphSupportBuilder pointer to be freed.
- *
- * @note
- * - Safe to call with NULL.
- * - Safe to call with a pointer containing NULL.
- * - After successful destruction, the pointed object becomes invalid.
- * - The caller must not access the object after this call.
+ *     Reference to the builder to free; a NULL reference or a NULL builder is
+ *     not an error.
  */
 void FreeGraphSupportBuilder(GraphSupportBuilder **BuilderReference);
 
 /**
- * @brief Allocates and initializes a graph topology builder.
- *
- * @details
- * Creates a new GraphSupportBuilder capable of representing a directed
- * graph containing the specified number of vertices.
- *
- * Initially, the graph contains no edges. Connectivity may subsequently be
- * modified using GraphSupportBuilderAddEdge() and
- * GraphSupportBuilderRemoveEdge().
+ * @brief Allocates a builder for a graph on VertexCount vertices and no edges.
  *
  * @param[in] VertexCount
- *     Number of vertices in the graph.
+ *     Number of vertices, so that identifiers run from 0 to VertexCount - 1.
+ *     0 is a rejection.
  *
  * @return
- *     Pointer to a newly allocated GraphSupportBuilder on success, or NULL on
- *     failure.
- *
- * @note
- * - The returned object is owned by the caller.
- * - Vertex identifiers range from 0 to VertexCount - 1.
- * - VertexCount should be greater than zero.
- *
- * @see GraphSupportBuilderAddEdge
- * @see GraphSupportBuilderRemoveEdge
- * @see NewGraphSupport
+ *     The builder, which the caller owns, or NULL when VertexCount is 0 or the
+ *     allocation failed.
  */
 GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount);
 
 /**
- * @brief Adds a directed edge to a graph topology builder.
- *
- * @details
- * Inserts the directed edge Origin -> Destination into the graph under
- * construction.
- *
- * The operation fails if either vertex identifier is invalid or if the
- * specified edge already exists.
+ * @brief Adds the directed edge Origin -> Destination to a builder.
  *
  * @param[in,out] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder under construction; must not be NULL.
  *
  * @param[in] Origin
- *     Origin vertex of the directed edge.
+ *     Origin vertex, an identifier in [0, VertexCount).
  *
  * @param[in] Destination
- *     Destination vertex of the directed edge.
+ *     Destination vertex, an identifier in [0, VertexCount).
  *
- * @retval true
- *     The edge was successfully added.
- *
- * @retval false
- *     The edge could not be added.
- *
- * @note
- * - Parallel edges are not permitted.
- * - Self-loops are permitted.
+ * @return
+ *     true when the edge was added, and false when it was refused: a NULL
+ *     Builder, a vertex outside the graph, or an edge which already exists. A
+ *     self-loop is not refused, and parallel edges are not representable.
  *
  * @see GraphSupportBuilderRemoveEdge
  */
@@ -151,29 +91,21 @@ bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
                                 const size_t         Destination);
 
 /**
- * @brief Removes a directed edge from a graph topology builder.
- *
- * @details
- * Removes the directed edge Origin -> Destination from the graph under
- * construction.
- *
- * The operation fails if either vertex identifier is invalid or if the
- * specified edge does not exist.
+ * @brief Removes the directed edge Origin -> Destination from a builder.
  *
  * @param[in,out] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder under construction; must not be NULL.
  *
  * @param[in] Origin
- *     Origin vertex of the directed edge.
+ *     Origin vertex, an identifier in [0, VertexCount).
  *
  * @param[in] Destination
- *     Destination vertex of the directed edge.
+ *     Destination vertex, an identifier in [0, VertexCount).
  *
- * @retval true
- *     The edge was successfully removed.
- *
- * @retval false
- *     The edge could not be removed.
+ * @return
+ *     true when the edge was removed, and false when there was none to remove:
+ *     a NULL Builder, a vertex outside the graph, or an edge the builder does
+ *     not hold.
  *
  * @see GraphSupportBuilderAddEdge
  */
@@ -182,62 +114,60 @@ bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
                                    const size_t         Destination);
 
 /**
- * @brief Returns the number of vertices in a graph topology builder.
+ * @brief Returns the number of vertices of a builder.
  *
  * @param[in] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder to query.
  *
  * @return
- *     Number of vertices contained in the builder.
+ *     Number of vertices, or 0 when Builder is NULL.
  */
 size_t GraphSupportBuilderGetVertexCount(const GraphSupportBuilder *Builder);
 
 /**
- * @brief Returns the total number of directed edges in a graph topology
- * builder.
+ * @brief Returns the number of directed edges a builder holds.
  *
  * @param[in] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder to query.
  *
  * @return
- *     Total number of directed edges.
+ *     Number of edges, summed over the vertices, or 0 when Builder is NULL or
+ *     the sum overflows.
  */
 size_t GraphSupportBuilderGetEdgeCount(const GraphSupportBuilder *Builder);
 
 /**
- * @brief Returns the number of outgoing neighbors of a vertex in a graph
- * topology builder.
+ * @brief Returns the number of outgoing neighbors of a vertex in a builder.
  *
  * @param[in] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder to query.
  *
  * @param[in] Vertex
- *     Vertex whose neighborhood is queried.
+ *     Vertex whose outgoing neighbors are counted.
  *
  * @return
- *     Number of outgoing neighbors of Vertex.
+ *     Number of edges leaving Vertex, or 0 when Builder is NULL or Vertex is
+ *     outside the graph.
  */
 size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
                                            const size_t               Vertex);
 
 /**
- * @brief Returns the outgoing neighbors of a vertex in a graph topology
- * builder.
+ * @brief Returns the outgoing neighbors of a vertex in a builder.
  *
  * @param[in] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder to query.
  *
  * @param[in] Vertex
- *     Vertex whose neighborhood is queried.
+ *     Vertex whose outgoing neighbors are wanted.
  *
  * @return
- *     Pointer to an internal array containing the outgoing neighbors of Vertex.
+ *     Pointer to the neighbor identifiers of Vertex, owned by Builder, or NULL
+ *     when Builder is NULL or Vertex is outside the graph.
  *
  * @note
- * - The returned pointer is owned by GraphSupportBuilder.
- * - The caller must not modify or free the returned array.
- * - The array contains exactly
- *   GraphSupportBuilderGetNeighborCount(Builder, Vertex) elements.
+ * The array is lent: the caller must not modify or free it, it is not sorted,
+ * and it does not survive the next change to the builder.
  *
  * @see GraphSupportBuilderGetNeighborCount
  */
@@ -246,108 +176,89 @@ GraphSupportBuilderGetNeighbors(const GraphSupportBuilder *Builder,
                                 const size_t               Vertex);
 
 /**
- * @brief Determines whether a directed edge exists in a graph topology
- * builder.
+ * @brief Determines whether a builder holds a directed edge.
  *
  * @param[in] Builder
- *     Pointer to the GraphSupportBuilder instance.
+ *     Builder to query.
  *
  * @param[in] Origin
- *     Origin vertex of the directed edge.
+ *     Origin vertex.
  *
  * @param[in] Destination
- *     Destination vertex of the directed edge.
+ *     Destination vertex.
  *
  * @return
- *     true if the edge exists; false otherwise.
+ *     true when Origin -> Destination is an edge of Builder, and false
+ *     otherwise, a NULL Builder and a vertex outside the graph included.
  */
 bool GraphSupportBuilderHasEdge(const GraphSupportBuilder *Builder,
                                 const size_t               Origin,
                                 const size_t               Destination);
 
 /**
- * @brief Opaque immutable graph topology representation.
+ * @brief Opaque immutable graph topology.
  *
  * @details
- * Stores the connectivity of a directed graph in an internal compact
- * representation optimized for graph algorithm execution.
- *
- * A GraphSupport instance is constructed from a GraphSupportBuilder and
- * provides efficient read-only access to:
- * - the graph topology,
- * - the outgoing neighbors of each vertex,
- * - edge identifiers, and
- * - edge endpoint queries.
- *
- * Once created, the graph topology cannot be modified.
+ * Holds the connectivity of a directed graph in the form the algorithms walk:
+ * the outgoing neighbors of every vertex, sorted ascending, and one identifier
+ * per edge which the queries below resolve in both directions.
  *
  * @note
- * - The internal representation is intentionally hidden.
- * - Instances are managed exclusively through the public API.
- * - The object owns all internally allocated memory.
+ * The layout is hidden and the object owns its memory; the API below is the
+ * only way to it.
+ *
+ * @see NewGraphSupport
  */
 typedef struct GraphSupport GraphSupport;
 
 /**
- * @brief Frees an immutable graph topology.
- *
- * @details
- * Releases all memory owned by the specified GraphSupport instance.
- * After the call, the containing pointer is set to NULL.
+ * @brief Frees a graph topology and sets the pointer to NULL.
  *
  * @param[in,out] SupportReference
- *     Reference to the GraphSupport pointer to be freed.
- *
- * @note
- * - Safe to call with NULL.
- * - Safe to call with a pointer containing NULL.
- * - The caller must not access the object after destruction.
+ *     Reference to the support to free; a NULL reference or a NULL support is
+ *     not an error.
  */
 void FreeGraphSupport(GraphSupport **SupportReference);
 
 /**
- * @brief Builds an immutable graph topology from a graph builder.
+ * @brief Builds the immutable graph which a builder describes.
  *
  * @details
- * Finalizes the graph stored in Builder into an immutable representation
- * optimized for graph traversal and shortest-path algorithms.
- *
- * Neighbor lists are internally sorted in ascending vertex order to enable
- * efficient edge lookup.
+ * The neighbor lists of the builder are copied and sorted ascending, which is
+ * what makes the edge lookup of GraphSupportGetEdgeIndex() possible.
  *
  * @param[in] Builder
- *     Graph topology builder.
+ *     Builder to freeze; must not be NULL.
  *
  * @return
- *     Pointer to a newly allocated GraphSupport instance on success,
- *     or NULL on failure.
+ *     The new support, which the caller owns, or NULL when Builder is NULL or
+ *     the allocation failed.
  *
  * @note
- * - The returned object is owned by the caller.
- * - Builder remains valid after this call.
- * - The graph topology stored in the returned object cannot be modified.
+ * Builder is left as it was, and the support shares nothing with it: the two
+ * may be changed and freed in either order.
  */
 GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder);
 
 /**
- * @brief Returns the number of vertices in a graph.
+ * @brief Returns the number of vertices of a graph.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @return
- *     Number of vertices contained in the graph.
+ *     Number of vertices, or 0 when Support is NULL.
  */
 size_t GraphSupportGetVertexCount(const GraphSupport *Support);
 
 /**
- * @brief Returns the number of directed edges in a graph.
+ * @brief Returns the number of directed edges of a graph.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @return
- *     Total number of directed edges.
+ *     Number of edges, or 0 when Support is NULL.
  */
 size_t GraphSupportGetEdgeCount(const GraphSupport *Support);
 
@@ -355,35 +266,34 @@ size_t GraphSupportGetEdgeCount(const GraphSupport *Support);
  * @brief Returns the number of outgoing neighbors of a vertex.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @param[in] Vertex
- *     Vertex whose neighborhood is queried.
+ *     Vertex whose outgoing neighbors are counted.
  *
  * @return
- *     Number of outgoing neighbors of Vertex.
+ *     Number of edges leaving Vertex, or 0 when Support is NULL or Vertex is
+ *     outside the graph.
  */
 size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
                                     const size_t        Vertex);
 
 /**
- * @brief Returns the outgoing neighbors of a vertex.
+ * @brief Returns the outgoing neighbors of a vertex, sorted ascending.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @param[in] Vertex
- *     Vertex whose neighborhood is queried.
+ *     Vertex whose outgoing neighbors are wanted.
  *
  * @return
- *     Pointer to an internal read-only array containing the outgoing
- *     neighbors of Vertex.
+ *     Pointer to the neighbor identifiers of Vertex, owned by Support, or NULL
+ *     when Support is NULL or Vertex is outside the graph.
  *
  * @note
- * - The returned pointer is owned by GraphSupport.
- * - The caller must not modify or free the returned array.
- * - The array contains exactly
- *   GraphSupportGetNeighborCount(Support, Vertex) elements.
+ * The array is lent and read-only: the caller must not modify or free it, and
+ * it stays valid for as long as Support does.
  *
  * @see GraphSupportGetNeighborCount
  */
@@ -391,18 +301,15 @@ const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
                                        const size_t        Vertex);
 
 /**
- * @brief Returns the internal identifier of a directed edge.
+ * @brief Returns the identifier of a directed edge.
  *
  * @details
- * Each directed edge stored in GraphSupport is assigned a unique internal
- * identifier in the range [0, GraphSupportGetEdgeCount(Support) - 1].
- *
- * This identifier remains stable for the lifetime of the GraphSupport
- * instance and can be used by algorithms that associate information with
- * individual edges.
+ * An edge holds an identifier in [0, EdgeCount) which indexes the flattened
+ * neighbor lists: it may be used to associate information with the edge, and
+ * GraphSupportGetEdgeVertices() resolves it back.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @param[in] Origin
  *     Origin vertex.
@@ -411,10 +318,12 @@ const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
  *     Destination vertex.
  *
  * @param[out] EdgeIndex
- *     Receives the internal edge identifier.
+ *     Receives the identifier of the edge; must not be NULL.
  *
  * @return
- *     true if the edge exists; false otherwise.
+ *     true when the edge exists, and false when it does not: a NULL Support or
+ *     EdgeIndex, or a vertex outside the graph, is a refusal as well, and
+ *     leaves EdgeIndex untouched.
  *
  * @see GraphSupportGetEdgeVertices
  */
@@ -424,26 +333,26 @@ bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
                               size_t             *EdgeIndex);
 
 /**
- * @brief Returns the endpoints of an edge.
+ * @brief Returns the endpoints of an edge, from its identifier.
  *
  * @details
- * This function is the inverse operation of
- * GraphSupportGetEdgeIndex().
+ * The inverse of GraphSupportGetEdgeIndex().
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @param[in] EdgeIndex
- *     Internal edge identifier.
+ *     Identifier of the edge, in [0, EdgeCount).
  *
  * @param[out] Origin
- *     Receives the origin vertex.
+ *     Receives the origin vertex; must not be NULL.
  *
  * @param[out] Destination
- *     Receives the destination vertex.
+ *     Receives the destination vertex; must not be NULL.
  *
  * @return
- *     true on success; false if EdgeIndex is invalid.
+ *     true when EdgeIndex is an identifier of Support, and false when it is
+ *     not, or when Support or one of the outputs is NULL.
  *
  * @see GraphSupportGetEdgeIndex
  */
@@ -453,10 +362,10 @@ bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
                                  size_t             *Destination);
 
 /**
- * @brief Determines whether a directed edge exists.
+ * @brief Determines whether a graph holds a directed edge.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph to query.
  *
  * @param[in] Origin
  *     Origin vertex.
@@ -465,11 +374,8 @@ bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
  *     Destination vertex.
  *
  * @return
- *     true if the edge exists; false otherwise.
- *
- * @note
- * This function is equivalent to querying GraphSupportGetEdgeIndex()
- * while ignoring the returned edge identifier.
+ *     true when Origin -> Destination is an edge of Support, and false
+ *     otherwise, a NULL Support and a vertex outside the graph included.
  *
  * @see GraphSupportGetEdgeIndex
  */
@@ -480,42 +386,32 @@ bool GraphSupportHasEdge(const GraphSupport *Support,
 /* GRAPH ALGORITHMS */
 
 /**
- * @brief Edge weighting callback used by graph algorithms.
+ * @brief Edge weighting callback used by the graph algorithms.
  *
  * @details
- * Computes the weight associated with the directed edge
- * (Origin, Destination).
- *
- * The callback is invoked by graph algorithms whenever the cost of
- * traversing an edge is required.
+ * Returns the weight of the directed edge (Origin, Destination). The callback
+ * only ever prices an edge of Support in its forward orientation.
  *
  * @param[in] Support
- *     Graph topology.
+ *     Graph the algorithm expands.
  *
  * @param[in] Origin
- *     Origin vertex.
+ *     Origin vertex of the edge, as stored.
  *
  * @param[in] Destination
- *     Destination vertex.
+ *     Destination vertex of the edge, as stored.
  *
  * @param[in] UserContext
- *     Optional caller-defined context forwarded to every callback invocation.
+ *     Caller-defined context, forwarded verbatim from the algorithm which
+ *     invokes the callback. May be NULL.
  *
  * @return
- *     Weight associated with the specified directed edge.
+ *     Weight of the edge.
  *
  * @note
- * - Passing NULL as the weighting function causes graph algorithms to
- *   assume unit edge weights.
- * - Support is the graph the algorithm was given, and (Origin, Destination)
- *   is one of its edges as stored: the backward half of
- *   GraphBidirectionalDijkstra() swaps the endpoints before calling, so the
- *   callback always prices a forward edge and never sees the transpose.
- * - Dijkstra's algorithm requires every returned weight to be finite and
- *   non-negative.
- * - UserContext is forwarded as a mutable `void *`: the callback may modify
- *   the object it points to, and the algorithm only stores and forwards the
- *   pointer.
+ * - A NULL callback is unit weighting, not an error: every edge weighs 1.
+ * - UserContext arrives as a mutable `void *`, so the callback may modify the
+ *   object it points to.
  */
 typedef double GraphWeightFunction(const GraphSupport *Support,
                                    const size_t        Origin,
@@ -523,110 +419,81 @@ typedef double GraphWeightFunction(const GraphSupport *Support,
                                    void               *UserContext);
 
 /**
- * @brief Opaque workspace for shortest-path algorithms.
+ * @brief Opaque workspace for the shortest-path algorithms.
  *
  * @details
- * Stores all temporary and output data required by shortest-path algorithms.
- *
- * A workspace holds storage for a fixed number of vertices and may be reused
- * across graphs of at most that many vertices and across multiple
- * shortest-path computations, avoiding repeated memory allocations.
- *
- * The workspace internally owns all memory required by the algorithm,
- * including distance and predecessor information.
+ * A workspace is sized once, for a graph of at most VertexCount vertices, and
+ * reused: it holds the heap, the distance array and the predecessor array of
+ * one computation, which the next computation on it overwrites.
  *
  * @note
- * - The internal representation is intentionally hidden.
- * - Instances are managed exclusively through the public API.
+ * The layout is hidden and the object owns its memory; the arrays it reports
+ * are lent to the caller, not given.
  */
 typedef struct GraphWorkspace GraphWorkspace;
 
 /**
- * @brief Frees a graph workspace.
- *
- * @details
- * Releases all memory owned by the specified workspace.
- * After the call, the containing pointer is set to NULL.
+ * @brief Frees a graph workspace and sets the pointer to NULL.
  *
  * @param[in,out] WorkspaceReference
- *     Reference to the workspace pointer to be freed.
- *
- * @note
- * - Safe to call with NULL.
- * - Safe to call with a pointer containing NULL.
+ *     Reference to the workspace to free; a NULL reference or a NULL workspace
+ *     is not an error.
  */
 void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference);
 
 /**
- * @brief Allocates a graph workspace for shortest-path algorithms.
- *
- * @details
- * Allocates all internal memory required to execute shortest-path algorithms
- * on a graph of at most VertexCount vertices.
- *
- * The returned workspace may be reused for multiple shortest-path
- * computations, and for any graph whose support holds at most VertexCount
- * vertices.
+ * @brief Allocates a workspace for graphs of at most VertexCount vertices.
  *
  * @param[in] VertexCount
- *     Number of vertices the workspace must be able to hold.
+ *     Number of vertices the workspace must hold. 0 is a rejection.
  *
  * @return
- *     Pointer to a newly allocated workspace on success, or NULL on failure.
+ *     The workspace, which the caller owns, or NULL when VertexCount is 0 or
+ *     the allocation failed.
  *
  * @note
- * - The returned object is owned by the caller.
- * - A zero VertexCount is rejected and returns NULL.
+ * A workspace wider than the graph it is paired with is accepted, and the
+ * entries at or beyond that graph's vertex count are neither read nor written.
+ *
+ * @see GraphWorkspace
  */
 GraphWorkspace *NewGraphWorkspace(const size_t VertexCount);
 
 /**
- * @brief Returns the distance array computed by the most recent execution of
- * shortest path algorithms which take a GraphWorkspace instance as an
- * input.
- *
- * @details
- * The returned array contains one entry per vertex the workspace can hold.
- *
- * Vertices that are unreachable from the selected source have distance
- * UnreachableDistance.
- *
- * Entries at or beyond the vertex count of the graph that produced the
- * distances are left untouched by the algorithm.
+ * @brief Returns the distance array of the most recent computation.
  *
  * @param[in] Workspace
- *     Graph workspace.
+ *     Workspace to read; it must have been the target of an algorithm of the
+ *     module.
  *
  * @return
- *     Pointer to the internal distance array.
+ *     Pointer to the distance array of the workspace, one entry per vertex it
+ *     holds, or NULL when Workspace is NULL.
  *
  * @note
- * - The returned pointer is owned by the workspace.
- * - The caller must not modify or free the returned array.
+ * The array of a fresh workspace is uninitialized, and a vertex the search did
+ * not reach holds UnreachableDistance.
+ *
+ * @see GraphWorkspaceGetParent
  */
 const double *GraphWorkspaceGetDistance(const GraphWorkspace *Workspace);
 
 /**
- * @brief Returns the predecessor array computed by the most recent execution of
- * shortest path algorithms which take a GraphWorkspace instance as an
- * input.
- *
- * @details
- * For every reachable vertex, the predecessor array stores the previous
- * vertex along one shortest path from the selected source.
- *
- * The source vertex and unreachable vertices contain
- * UnreachableVertex.
+ * @brief Returns the predecessor array of the most recent computation.
  *
  * @param[in] Workspace
- *     Graph workspace.
+ *     Workspace to read; it must have been the target of an algorithm of the
+ *     module.
  *
  * @return
- *     Pointer to the internal predecessor array.
+ *     Pointer to the predecessor array of the workspace, one entry per vertex
+ *     it holds, or NULL when Workspace is NULL.
  *
  * @note
- * - The returned pointer is owned by the workspace.
- * - The caller must not modify or free the returned array.
+ * The array of a fresh workspace is uninitialized, a vertex the search did not
+ * reach holds UnreachableVertex, and so does every source.
+ *
+ * @see GraphWorkspaceGetDistance
  */
 const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
 
@@ -634,36 +501,24 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * @brief Computes multiple-source shortest paths using Dijkstra's algorithm.
  *
  * @details
- * Computes the shortest-path tree rooted at the vertices specified in the
- * Source array.
- *
- * Upon successful completion, the workspace contains the shortest-path
- * distance and predecessor arrays, which remain valid until the next
- * execution of the algorithm using the same workspace.
- *
- * If WeightFunction is NULL, every edge is assumed to have unit weight.
- *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
  *
- * Compute, for every vertex v, the length delta(s, v) of a shortest path from
- * a source s to v, where the length of a path is the sum of the weights of the
- * edges it traverses and every weight is non-negative. The answer is the
- * shortest-path tree: the predecessor array points from every reachable vertex
- * one edge back along a path of length delta(s, v), and a vertex that no source
- * reaches holds UnreachableDistance.
+ * The length of a shortest path from a source to every vertex, where the
+ * length of a path is the sum of the weights of its edges and every weight is
+ * non-negative, together with the tree those paths form: each reachable vertex
+ * points one edge back along a path of that length.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
  * -------------------------------------------------------------------------
  *
- * Label setting with a binary heap. A vertex is extracted at its final
- * distance, every edge leaving it is relaxed once, and a successful relaxation
- * lowers the neighbour's key in place. Sources start at zero and every other
- * vertex at UnreachableDistance; the search ends when the heap empties. Ties
- * between equal keys are broken by the heap, so several shortest-path trees
- * may exist and the one reported is the one the relaxations built.
+ * Label setting. The vertex of smallest tentative distance leaves a binary
+ * heap at its final distance, the edges leaving it are relaxed once, and a
+ * successful relaxation lowers the neighbour's key in place. Sources start at
+ * zero and every other vertex at UnreachableDistance, and the search ends when
+ * the heap empties.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -671,46 +526,47 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  *
  * Exact in exact arithmetic: a settled distance is the smallest of the path
  * lengths the relaxations formed, and the settling order makes it the smallest
- * over all paths. There is no tolerance and no iteration count; the only error
- * is the rounding of the sums, which accumulates over at most VertexCount - 1
- * additions. A NaN or positive infinite weight leaves its edge unrelaxed, so
- * that edge prices no path, and a negative weight is rejected.
+ * over all paths. There is no tolerance, and the only error is the rounding of
+ * at most VertexCount - 1 additions accumulated along a path. A NaN or
+ * infinite weight leaves its edge unrelaxed, so that edge prices no path, and
+ * a negative weight is rejected.
  *
  * @param[in,out] Workspace
- *     Graph workspace.
+ *     Workspace holding the distance and predecessor arrays; it must hold at
+ *     least as many vertices as Support, and a wider one is accepted, its
+ *     surplus entries neither read nor written.
  *
  * @param[in] Support
- *     Graph topology the workspace must cover.
+ *     Graph to search.
  *
  * @param[in] SourceCount
- *     Number of vertices in the Source array.
+ *     Number of vertices in Source. 0 is a rejection.
  *
  * @param[in] Source
- *     Array containing source vertices.
+ *     Sources of the search, an array of SourceCount identifiers. It must not
+ *     be NULL, and a source outside the graph is a rejection.
  *
  * @param[in] WeightFunction
- *     Edge weighting callback.
+ *     Edge weighting callback. NULL weighs every edge 1.
  *
  * @param[in] UserContext
- *     Optional caller-defined context forwarded to WeightFunction. The
- *     callback receives it as a mutable `void *`; see GraphWeightFunction().
+ *     Caller-defined context, forwarded verbatim to WeightFunction.
  *
  * @return
- *     true on success; false if the computation could not be performed.
+ *     true when the tree was computed, and false when the call was rejected: a
+ *     NULL Workspace, Support or Source, a zero SourceCount, a source outside
+ *     the graph, a workspace narrower than the graph, or a negative weight.
  *
  * @note
- * Dijkstra's algorithm requires every edge weight to be finite and
- * non-negative. A weight is read only when the search expands the vertex it
- * leaves: a negative one stops the search there, the function returns false,
- * and the workspace is left partially computed though it remains reusable.
- * GraphBellmanFord() accepts signed weights.
+ * - A weight is read when the search expands the vertex it leaves, so a
+ *   negative one stops the run there: the call returns false, and the
+ *   workspace keeps a partial tree which the next computation overwrites.
+ * - Several shortest-path trees may be optimal, and the one reported is the one
+ *   the relaxations built.
+ * - The module keeps no global state. Concurrent calls are safe provided
+ *   WeightFunction is thread-safe, and each call owns its workspace.
  *
- * Workspace must hold at least as many vertices as Support; a larger
- * workspace is accepted, and the entries at or beyond the vertex count of
- * Support are neither read nor written.
- *
- * @see GraphWorkspaceGetDistance
- * @see GraphWorkspaceGetParent
+ * @see GraphBellmanFord
  */
 bool GraphDijkstra(GraphWorkspace     *Workspace,
                    const GraphSupport *Support,
@@ -724,50 +580,31 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * bidirectional Dijkstra's algorithm.
  *
  * @details
- * Computes the shortest path between Source and Target by simultaneously
- * expanding shortest-path frontiers from both vertices until the optimal
- * meeting point is identified.
- *
- * Upon successful completion, both workspaces contain the corresponding
- * forward and backward shortest-path trees produced during the search.
- *
- * If ShortestPath is not NULL and a path exists, the shortest path is
- * reconstructed and written to the caller-provided array. The array must
- * be large enough to store the complete path. A capacity equal to the
- * number of vertices in the graph is always sufficient.
- *
- * If no path exists between Source and Target:
- * - ShortestDistance, if provided, receives UnreachableDistance.
- * - ShortestPathVertexCount, if provided, receives zero.
- * - No vertices are written to ShortestPath.
- *
- * If WeightFunction is NULL, every edge is assumed to have unit weight.
- *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
  *
- * Compute the length delta(Source, Target) of a shortest path from Source to
- * Target in a directed graph whose weights are non-negative, and one such
- * path. The topology arrives twice: Support as stored, and TransposeSupport
- * holding the same edges reversed, which is what the backward search walks.
+ * The length of a shortest path from Source to Target in a directed graph
+ * whose weights are non-negative, and one such path. The topology arrives
+ * twice: Support as stored, and TransposeSupport holding the same edges
+ * reversed, which is what the backward search walks.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
  * -------------------------------------------------------------------------
  *
  * Two label-setting searches. The forward frontier grows from Source along
- * Support and records delta(Source, v); the backward frontier grows from
- * Target along TransposeSupport and records delta(v, Target), because an edge
- * v -> u of the transpose is the edge u -> v of the graph. Every reverse edge
- * is priced with its forward orientation, so an asymmetric weighting is read
- * in its true direction. The searches alternate on the smaller frontier key,
- * and a vertex both trees have settled is a meeting whose two distances add
- * up to the length of a real Source -> Target path. The run stops when the two
- * smallest frontier keys already add up to the best meeting, which proves that
- * no shorter path exists, or when either frontier empties, which means Target
- * is unreachable. The path is rebuilt from the two parent arrays through the
- * best meeting.
+ * Support and records the distance from Source; the backward frontier grows
+ * from Target along TransposeSupport and records the distance to Target,
+ * because an edge v -> u of the transpose is the edge u -> v of the graph. A
+ * reverse edge is priced with its forward orientation, so an asymmetric
+ * weighting is read in its true direction. The searches alternate on the
+ * smaller frontier key, and a vertex settled by the forward search and reached
+ * by the backward one joins two real paths into a Source -> Target path. The
+ * run stops when the two smallest frontier keys already add up to the best
+ * such meeting, which proves that no shorter path exists, or when either
+ * frontier empties, which leaves Target unreachable. The path is rebuilt from
+ * the two parent arrays through the best meeting.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -776,59 +613,56 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * Exact in exact arithmetic and, unlike an iterative method, free of any
  * tolerance: the stopping rule is a proof of optimality for non-negative
  * weights, and the reported distance is a sum of at most VertexCount - 1 edge
- * weights, so the only error is the rounding of the additions. A tie between
- * two meetings of equal length keeps the one settled first. A NaN or positive
+ * weights, so the only error is the rounding of the additions. A NaN or
  * infinite weight leaves its edge unrelaxed; a negative weight is rejected.
  *
  * @param[in,out] ForwardWorkspace
- *     Forward search workspace.
+ *     Workspace of the forward search; it must hold at least as many vertices
+ *     as Support.
  *
  * @param[in] Support
- *     Graph topology the forward search expands.
+ *     Graph to search, which the forward frontier expands.
  *
  * @param[in,out] BackwardWorkspace
- *     Backward search workspace.
+ *     Workspace of the backward search; it must hold at least as many vertices
+ *     as TransposeSupport, and it must not be ForwardWorkspace.
  *
  * @param[in] TransposeSupport
- *     Graph topology the backward search expands; the transpose of Support.
- *     Its edges are the reverse of Support's, and each is priced as the
- *     forward edge it mirrors.
+ *     Transpose of Support, which the backward frontier expands: the same edges
+ *     reversed.
  *
  * @param[in] Source
- *     Source vertex.
+ *     Source vertex, an identifier in [0, VertexCount).
  *
  * @param[in] Target
- *     Target vertex.
+ *     Target vertex, an identifier in [0, VertexCount).
  *
  * @param[in] WeightFunction
- *     Edge weighting callback.
+ *     Edge weighting callback. NULL weighs every edge 1.
  *
  * @param[in] UserContext
- *     Optional caller-defined context forwarded to WeightFunction. The
- *     callback receives it as a mutable `void *`; see GraphWeightFunction().
+ *     Caller-defined context, forwarded verbatim to WeightFunction.
  *
  * @param[out] ShortestPath
- *     Optional array receiving the sequence of vertices defining the
- *     shortest path from Source to Target.
+ *     Array receiving the vertices of the path, from Source to Target; may be
+ *     NULL. A capacity of VertexCount is always enough, and nothing is written
+ *     when no path exists.
  *
  * @param[out] ShortestPathVertexCount
- *     Optional reference receiving the number of vertices written to
- *     ShortestPath.
+ *     Receives the number of vertices written to ShortestPath, or 0 when no
+ *     path exists; may be NULL.
  *
  * @param[out] ShortestDistance
- *     Optional reference receiving the shortest-path distance.
+ *     Receives the length of the path, or UnreachableDistance when none
+ *     exists; may be NULL.
  *
  * @return
- *     true on success; false if the computation could not be performed.
+ *     true when the search ran, and false when the call was rejected: a NULL
+ *     workspace or support, one workspace passed twice, a workspace narrower
+ *     than its support, a vertex outside its graph, a transposed pair of the
+ *     wrong shape, or a negative weight.
  *
  * @note
- * - Dijkstra's algorithm requires every edge weight to be finite and
- *   non-negative. A weight is read only when a search expands the vertex the
- *   forward edge leaves, so the forward half reads the edges leaving a settled
- *   vertex and the backward half those entering it: a negative one stops the
- *   run, the function returns false, and both workspaces are left partially
- *   computed though they remain reusable.
- * - GraphBellmanFord() accepts signed weights.
  * - Support and TransposeSupport must be a transpose pair, because the
  *   backward frontier walks TransposeSupport as stored. Only their vertex and
  *   edge counts are checked, so any other pair of supports of the same shape
@@ -836,12 +670,15 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * - WeightFunction is always called with Support and with the endpoints of a
  *   forward edge, never with TransposeSupport, so a callback may price an edge
  *   by querying the graph it was written for.
- * - Each workspace must hold at least as many vertices as its support; a
- *   larger one is accepted, and the entries at or beyond the vertex count of
- *   the support are neither read nor written.
+ * - A weight is read when a search expands the vertex the forward edge leaves,
+ *   so a negative one stops the run: the call returns false, and both
+ *   workspaces keep a partial tree which the next computation overwrites.
+ * - Several shortest paths may be optimal, and a tie between two meetings of
+ *   equal length keeps the one the searches reached first.
+ * - The module keeps no global state. Concurrent calls are safe provided
+ *   WeightFunction is thread-safe, and each call owns its workspaces.
  *
- * @see GraphWorkspaceGetDistance
- * @see GraphWorkspaceGetParent
+ * @see GraphDijkstra
  */
 bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
                                 const GraphSupport *Support,
@@ -860,28 +697,14 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * algorithm.
  *
  * @details
- * Computes the shortest-path tree rooted at the vertices specified in the
- * Source array.
- *
- * Upon successful completion, the workspace contains the shortest-path
- * distance and predecessor arrays, which remain valid until the next
- * execution of the algorithm using the same workspace.
- *
- * If WeightFunction is NULL, every edge is assumed to have unit weight.
- *
- * If NegativeCycles is not NULL, the function performs an additional
- * verification pass after computing the shortest paths to determine whether
- * any reachable negative-weight cycle exists. The result is written to the
- * location pointed to by NegativeCycles.
- *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
  *
- * Compute, for every vertex v, the length delta(s, v) of a shortest path from
- * a source s to v, where the weights may be negative, and decide whether a
- * negative-weight cycle is reachable from a source. When one is, no finite
- * shortest path exists from that source and the distances are not an answer.
+ * The length of a shortest path from a source to every vertex, where the
+ * weights may be negative, and the answer to whether a negative-weight cycle is
+ * reachable from a source. When one is, no finite shortest path exists from
+ * that source and the reported distances are not lengths.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
@@ -891,7 +714,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * changes nothing ends the loop, so at most VertexCount - 1 rounds run; after
  * them every distance is optimal unless a reachable negative cycle exists. A
  * final pass over the edge list performs the verification: a relaxation that
- * still succeeds proves such a cycle, and the cycle itself is not recovered.
+ * still succeeds proves such a cycle.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -899,52 +722,51 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  *
  * Exact in exact arithmetic, with no tolerance and no iteration count beyond
  * the bound above. The only error is the rounding of the sums along a path,
- * which accumulates over at most VertexCount - 1 additions. A NaN or positive
- * infinite weight leaves its edge unrelaxed, so that edge prices no path, and
- * a negative weight is accepted. The detection is a single extra pass over the
- * edges, so it reports whether a reachable negative cycle exists, not which
- * cycle it is.
+ * which accumulates over at most VertexCount - 1 additions. A NaN or infinite
+ * weight leaves its edge unrelaxed, so that edge prices no path, and a
+ * negative weight is accepted.
  *
  * @param[in,out] Workspace
- *     Graph workspace.
+ *     Workspace holding the distance and predecessor arrays; it must hold at
+ *     least as many vertices as Support, and a wider one is accepted, its
+ *     surplus entries neither read nor written.
  *
  * @param[in] Support
- *     Graph topology the workspace must cover.
+ *     Graph to search.
  *
  * @param[in] SourceCount
- *     Number of vertices in the Source array.
+ *     Number of vertices in Source. 0 is a rejection.
  *
  * @param[in] Source
- *     Array containing source vertices.
+ *     Sources of the search, an array of SourceCount identifiers. It must not
+ *     be NULL, and a source outside the graph is a rejection.
  *
  * @param[in] WeightFunction
- *     Edge weighting callback.
+ *     Edge weighting callback. NULL weighs every edge 1.
  *
  * @param[in] UserContext
- *     Optional caller-defined context forwarded to WeightFunction. The
- *     callback receives it as a mutable `void *`; see GraphWeightFunction().
+ *     Caller-defined context, forwarded verbatim to WeightFunction.
  *
  * @param[out] NegativeCycles
- *     Optional pointer receiving whether a reachable negative-weight cycle
- *     exists.
+ *     Receives whether a negative-weight cycle is reachable from a source; may
+ *     be NULL, and then no detection runs.
  *
  * @return
- *     true on success; false if the computation could not be performed.
+ *     true when the tree was computed, and false when the call was rejected: a
+ *     NULL Workspace, Support or Source, a zero SourceCount, a source outside
+ *     the graph, or a workspace narrower than the graph.
  *
  * @note
- * Bellman-Ford supports graphs containing negative-weight edges.
+ * - A reachable negative-weight cycle is an answer, not a failure: the call
+ *   returns true with NegativeCycles set, and the distances it reported are
+ *   then not shortest-path lengths.
+ * - The detection costs one more traversal of the edge list, it runs only when
+ *   NegativeCycles is not NULL, and it reports that a cycle exists rather than
+ *   which cycle it is.
+ * - The module keeps no global state. Concurrent calls are safe provided
+ *   WeightFunction is thread-safe, and each call owns its workspace.
  *
- * If a reachable negative-weight cycle exists, shortest paths are not
- * mathematically well-defined. In this case, NegativeCycles is set to true
- * (when requested), while the function itself still returns true to indicate
- * successful execution.
- *
- * Workspace must hold at least as many vertices as Support; a larger
- * workspace is accepted, and the entries at or beyond the vertex count of
- * Support are neither read nor written.
- *
- * @see GraphWorkspaceGetDistance
- * @see GraphWorkspaceGetParent
+ * @see GraphDijkstra
  */
 bool GraphBellmanFord(GraphWorkspace     *Workspace,
                       const GraphSupport *Support,
