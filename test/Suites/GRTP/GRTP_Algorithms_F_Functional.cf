@@ -27,11 +27,11 @@ TEST_E(GRTPFortranDijkstraIsolatedVertices)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT(.not.GraphDijkstra(Workspace, [8_C_SIZE_T]))
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(Workspace, Support, [8_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -94,11 +94,11 @@ TEST_E(GRTPFortranDijkstraUnitWeightsCycle)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   !No weight function: unit weights.
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -186,11 +186,11 @@ TEST_E(GRTPFortranDijkstraWeightedCycle)
   ASSERT_X(Support%EdgeIndex(3_C_SIZE_T, 2_C_SIZE_T, EdgeIndex))
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 1.0_C_DOUBLE
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -326,11 +326,11 @@ TEST_E(GRTPFortranDijkstraWeightedSingleSource)
   ASSERT_X(Support%EdgeIndex(5_C_SIZE_T, 3_C_SIZE_T, EdgeIndex))
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 3.0_C_DOUBLE
 
-  call Workspace%New(Support)
+  call Workspace%New(6_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -471,11 +471,11 @@ TEST_E(GRTPFortranDijkstraWeightedMultiSource)
   ASSERT_X(Support%EdgeIndex(5_C_SIZE_T, 3_C_SIZE_T, EdgeIndex))
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 3.0_C_DOUBLE
 
-  call Workspace%New(Support)
+  call Workspace%New(6_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight => EdgeTableWeight
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T, 3_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T, 3_C_SIZE_T], Weight))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -548,17 +548,21 @@ TEST_E(GRTPFortranBidirectionalIsolatedVertices)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !Both endpoints are validated.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 5_C_SIZE_T, 0_C_SIZE_T)
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       5_C_SIZE_T, 0_C_SIZE_T)
   ASSERT(.not.Success)
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 5_C_SIZE_T)
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 5_C_SIZE_T)
   ASSERT(.not.Success)
-  ASSERT_X(GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 1_C_SIZE_T))
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T)
+  ASSERT_X(Success)
 
   !The forward tree is rooted at the source...
   call Forward%Distance(ForwardDistance)
@@ -585,7 +589,8 @@ TEST_E(GRTPFortranBidirectionalIsolatedVertices)
   ASSERT(BackwardParent(4) == UnreachableVertex)
 
   !The pair is disconnected: no path and an infinite distance.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT_X(Success)
@@ -645,12 +650,13 @@ TEST_E(GRTPFortranBidirectionalUnitWeightsCycle)
   ASSERT(.not.Builder%Initialized())
 
   !An undirected graph is its own transpose: one support feeds both searches.
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count)
   ASSERT_X(Success)
@@ -712,12 +718,13 @@ TEST_E(GRTPFortranBidirectionalDisjointComponents)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPathVertexCount = Count)
   ASSERT_X(Success)
 
@@ -821,9 +828,9 @@ TEST_E(GRTPFortranBidirectionalRejectsLongerMeeting)
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 1.0_C_DOUBLE
 
   !An undirected graph is its own transpose: one support feeds both searches.
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !The searches first meet at A, after 3 units, and then at C, after
@@ -833,7 +840,8 @@ TEST_E(GRTPFortranBidirectionalRejectsLongerMeeting)
   !smallest priorities already add up to the best distance. D is therefore
   !never reached by the forward search.
   Weight  => EdgeTableWeight
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 1_C_SIZE_T, 0_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       1_C_SIZE_T, 0_C_SIZE_T, &
                                        Weight, ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -968,9 +976,9 @@ TEST_E(GRTPFortranBidirectionalKeepsFirstMeetingOnTie)
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 1.0_C_DOUBLE
 
   !An undirected graph is its own transpose: one support feeds both searches.
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !The first rendezvous is A, at 3 units, and the second one is C, at
@@ -978,7 +986,8 @@ TEST_E(GRTPFortranBidirectionalKeepsFirstMeetingOnTie)
   !shorter rendezvous may replace the recorded one, so the answer keeps the
   !direct edge instead of switching to the equal-length detour.
   Weight  => EdgeTableWeight
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 1_C_SIZE_T, 0_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       1_C_SIZE_T, 0_C_SIZE_T, &
                                        Weight, ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -1064,11 +1073,11 @@ TEST_E(GRTPFortranBellmanFordIsolatedVertices)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT(.not.GraphBellmanFord(Workspace, [8_C_SIZE_T]))
-  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T]))
+  ASSERT(.not.GraphBellmanFord(Workspace, Support, [8_C_SIZE_T]))
+  ASSERT_X(GraphBellmanFord(Workspace, Support, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -1132,10 +1141,10 @@ TEST_E(GRTPFortranBellmanFordUnitWeightsCycle)
   call Builder%Free()
   ASSERT(.not.Builder%Initialized())
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T]))
+  ASSERT_X(GraphBellmanFord(Workspace, Support, [0_C_SIZE_T]))
 
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
@@ -1151,7 +1160,7 @@ TEST_E(GRTPFortranBellmanFordUnitWeightsCycle)
   ASSERT((Parent(4) == 1_C_SIZE_T) .or. (Parent(4) == 2_C_SIZE_T))
 
   !The detection pass reports the absence of negative cycles.
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1201,11 +1210,11 @@ TEST_E(GRTPFortranBellmanFordDirectedDisjointComponents)
   ASSERT_X(Support%EdgeIndex(2_C_SIZE_T, 3_C_SIZE_T, EdgeIndex))
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 2.0_C_DOUBLE
 
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight  => EdgeTableWeight
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1292,11 +1301,11 @@ TEST_E(GRTPFortranBellmanFordNegativeCycleDetected)
   ASSERT_X(Support%EdgeIndex(2_C_SIZE_T, 1_C_SIZE_T, EdgeIndex))
   EdgeWeights(EdgeIndex + 1_C_SIZE_T) = -2.0_C_DOUBLE
 
-  call Workspace%New(Support)
+  call Workspace%New(3_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight  => EdgeTableWeight
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(HasNegativeCycles)

@@ -405,11 +405,11 @@ TEST_E(GRTPFortranWorkspaceNominal)
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
 
-  call Workspace%New(Support)
+  call Workspace%New(5_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
-  !The workspace sizes its buffers after the support topology: the getters fill
-  !exactly VertexCount = 5 entries and leave the guard slot untouched.
+  !The workspace was sized for five vertices: the getters fill exactly five
+  !entries and leave the guard slot untouched.
   Distance(6) = -1.0_C_DOUBLE
   Parent(6)   = 42_C_SIZE_T
   call Workspace%Distance(Distance)
@@ -418,7 +418,7 @@ TEST_E(GRTPFortranWorkspaceNominal)
   ASSERT(Parent(6) == 42_C_SIZE_T)
 
   !Reallocating over a live workspace releases the previous handle.
-  call Workspace%New(Support)
+  call Workspace%New(5_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
   Distance(6) = -1.0_C_DOUBLE
   call Workspace%Distance(Distance)
@@ -427,7 +427,7 @@ TEST_E(GRTPFortranWorkspaceNominal)
   Source = [0_C_SIZE_T]
 
   !Without a weight function every edge costs one unit.
-  ASSERT_X(GraphDijkstra(Workspace, Source))
+  ASSERT_X(GraphDijkstra(Workspace, Support, Source))
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
 
@@ -444,12 +444,12 @@ TEST_E(GRTPFortranWorkspaceNominal)
   ASSERT(Parent(5) == UnreachableVertex)
 
   !Degenerate invocations are rejected without corrupting the workspace.
-  ASSERT(.not.GraphDijkstra(Workspace, Source(:0)))
-  ASSERT(.not.GraphDijkstra(Workspace, [5_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(Workspace, Support, Source(:0)))
+  ASSERT(.not.GraphDijkstra(Workspace, Support, [5_C_SIZE_T]))
 
   !A disassociated weight function falls back to the unit weights.
   Weight => null()
-  ASSERT_X(GraphDijkstra(Workspace, Source, WeightFunction = Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Support, Source, WeightFunction = Weight))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -495,7 +495,9 @@ TEST_E(GRTPFortranWorkspaceCopy)
   call EmptyCopy%Parent(Parent)
   ASSERT(all(abs(Distance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE)))
   ASSERT(all(Parent == 42_C_SIZE_T))
-  ASSERT(.not.GraphDijkstra(EmptyCopy, [0_C_SIZE_T]))
+  !The empty workspace is rejected before the still uninitialized support is
+  !read, so the assertion needs no graph at all.
+  ASSERT(.not.GraphDijkstra(EmptyCopy, Support, [0_C_SIZE_T]))
 
   call EmptyCopy%Free()
   ASSERT(.not.EmptyCopy%Initialized())
@@ -511,17 +513,17 @@ TEST_E(GRTPFortranWorkspaceCopy)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(5_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   !Self-assignment must preserve the owned workspace.
   Workspace = Workspace
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
 
-  !The alias inherits the cached topology size and shares the result buffers.
+  !The alias inherits the cached capacity and shares the result buffers.
   Copy = Workspace
   ASSERT_X(Copy%Initialized())
   Copy = Copy
@@ -538,7 +540,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   ASSERT(Parent(5) == UnreachableVertex)
 
   !A run through the alias is visible through the original.
-  ASSERT_X(GraphDijkstra(Copy, [2_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Copy, Support, [2_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(3) - 0.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
   ASSERT(abs(Distance(4) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -549,7 +551,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   ASSERT(.not.Copy%Initialized())
 
   !Rebinding an owning copy releases its previous workspace first.
-  call Copy%New(Support)
+  call Copy%New(5_C_SIZE_T)
   ASSERT_X(Copy%Initialized())
   Copy = Workspace
   ASSERT_X(Copy%Initialized())
@@ -565,7 +567,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
 
   ASSERT_X(Workspace%Initialized())
 
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -581,7 +583,7 @@ TEST_E(GRTPFortranWorkspaceCopy)
   call EmptyCopy%Parent(Parent)
   ASSERT(all(abs(Distance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE)))
   ASSERT(all(Parent == 42_C_SIZE_T))
-  ASSERT(.not.GraphDijkstra(EmptyCopy, [0_C_SIZE_T]))
+  ASSERT(.not.GraphDijkstra(EmptyCopy, Support, [0_C_SIZE_T]))
 
   call EmptyCopy%Free()
   ASSERT(.not.EmptyCopy%Initialized())
@@ -620,11 +622,11 @@ TEST_E(GRTPFortranWorkspaceWeighted)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(5_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight => PenalizedWeight
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight))
   call Workspace%Distance(Distance)
   call Workspace%Parent(Parent)
 
@@ -639,7 +641,7 @@ TEST_E(GRTPFortranWorkspaceWeighted)
   !The user context reaches the Fortran weight function unchanged.
   Penalty    = 0.5_C_DOUBLE
   ContextPtr => Penalty
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight, ContextPtr))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight, ContextPtr))
   call Workspace%Distance(Distance)
 
   ASSERT(abs(Distance(2) - 2.5_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -648,7 +650,7 @@ TEST_E(GRTPFortranWorkspaceWeighted)
 
   nullify(ContextPtr)
   !A present but disassociated context is ignored by the bridge.
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T], Weight, ContextPtr))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T], Weight, ContextPtr))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(2) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -710,7 +712,7 @@ TEST_E(GRTPFortranAliasFinalization)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(3_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   !Aliases dropped without Free are finalized as non owners, so the graphs they
@@ -730,7 +732,7 @@ TEST_E(GRTPFortranAliasFinalization)
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(4) - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE))
 
-  ASSERT_X(GraphDijkstra(Workspace, [0_C_SIZE_T]))
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(3) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
@@ -785,7 +787,7 @@ TEST_E(GRTPFortranAliasFinalization)
       call LocalSupport%New(LocalBuilder)
       ASSERT_X(LocalSupport%Initialized())
 
-      call LocalWorkspace%New(LocalSupport)
+      call LocalWorkspace%New(2_C_SIZE_T)
       ASSERT_X(LocalWorkspace%Initialized())
       LocalParent(3) = 42_C_SIZE_T
       call LocalWorkspace%Parent(LocalParent)
@@ -794,11 +796,265 @@ TEST_E(GRTPFortranAliasFinalization)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranNewGraphWorkspaceZeroCapacity)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphWorkspace, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphWorkspace) :: Workspace
+
+  !A workspace that can hold no vertex is refused: the object stays empty.
+  call Workspace%New(0_C_SIZE_T)
+  ASSERT(.not.Workspace%Initialized())
+
+  !The refusal leaves the object free to be sized afterwards.
+  call Workspace%New(3_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+#endif
+END_TEST_E
+
+
+TEST_E(GRTPFortranDijkstraWorkspaceTooSmall)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphDijkstra, C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  real(C_DOUBLE)            :: Distance(2)
+
+  !0 -> 1 over two vertices; the first workspace holds a single vertex.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call Workspace%New(1_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+  ASSERT(.not.GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
+
+  !The refusal depends on the capacity alone: a wider workspace takes the call.
+  call Workspace%New(2_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
+  call Workspace%Distance(Distance)
+  ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranBellmanFordWorkspaceTooSmall)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBellmanFord, C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  real(C_DOUBLE)            :: Distance(2)
+  logical                   :: HasNegativeCycles, Success
+
+  !0 -> 1 over two vertices; the first workspace holds a single vertex.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call Workspace%New(1_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT(.not.Success)
+
+  !The refusal depends on the capacity alone: a wider workspace takes the call.
+  call Workspace%New(2_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+
+TEST_E(GRTPFortranBidirectionalWorkspaceTooSmall)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBidirectionalDijkstra, C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Forward, Backward, Small
+  real(C_DOUBLE)            :: ShortestDistance
+  logical                   :: Success
+
+  !0 -> 1 over two vertices; Small holds a single vertex.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call Forward%New(2_C_SIZE_T)
+  ASSERT_X(Forward%Initialized())
+  call Backward%New(2_C_SIZE_T)
+  ASSERT_X(Backward%Initialized())
+  call Small%New(1_C_SIZE_T)
+  ASSERT_X(Small%Initialized())
+
+  !Each side is checked against the support it is handed.
+  Success = GraphBidirectionalDijkstra(Small, Support, Backward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T)
+  ASSERT(.not.Success)
+  Success = GraphBidirectionalDijkstra(Forward, Support, Small, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T)
+  ASSERT(.not.Success)
+
+  !Two workspaces that cover the support agree on the answer.
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
+                                       ShortestDistance = ShortestDistance)
+  ASSERT_X(Success)
+  ASSERT(abs(ShortestDistance - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  call Small%Free()
+  ASSERT(.not.Small%Initialized())
+  call Backward%Free()
+  ASSERT(.not.Backward%Initialized())
+  call Forward%Free()
+  ASSERT(.not.Forward%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranWorkspaceReuseAcrossGraphs)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphDijkstra, GraphBidirectionalDijkstra, &
+                            C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Chain, Subgraph
+  type(GraphWorkspace)      :: Workspace, Mirror
+  real(C_DOUBLE)            :: Distance(6)
+  integer(C_SIZE_T)         :: Path(4), Count
+  logical                   :: Success
+
+  !The workspace is created from a vertex count alone, before any graph.
+  call Workspace%New(6_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  !0 -> 1 -> 2 -> 3 -> 4 -> 5.
+  call Builder%New(6_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 3_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(3_C_SIZE_T, 4_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(4_C_SIZE_T, 5_C_SIZE_T))
+  call Chain%New(Builder)
+  ASSERT_X(Chain%Initialized())
+
+  ASSERT_X(GraphDijkstra(Workspace, Chain, [0_C_SIZE_T]))
+  call Workspace%Distance(Distance)
+  ASSERT(abs(Distance(5) - 4.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(6) - 5.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  !A smaller graph leaves the entries beyond its vertex count untouched.
+  call Builder%New(4_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 2_C_SIZE_T))
+  call Subgraph%New(Builder)
+  ASSERT_X(Subgraph%Initialized())
+
+  ASSERT_X(GraphDijkstra(Workspace, Subgraph, [0_C_SIZE_T]))
+  call Workspace%Distance(Distance)
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(2)))
+  ASSERT(abs(Distance(3) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(4)))
+  ASSERT(abs(Distance(5) - 4.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(6) - 5.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  !A path buffer sized by the graph, not by the workspace capacity, is enough:
+  !the reconstruction never sees the surplus entries of a wider workspace.
+  call Mirror%New(6_C_SIZE_T)
+  ASSERT_X(Mirror%Initialized())
+  Path    = 42_C_SIZE_T
+  Count   = 99_C_SIZE_T
+  Success = GraphBidirectionalDijkstra(Workspace, Subgraph, Mirror, Subgraph, &
+                                       0_C_SIZE_T, 2_C_SIZE_T, &
+                                       ShortestPath = Path, &
+                                       ShortestPathVertexCount = Count)
+  ASSERT_X(Success)
+  ASSERT(Count == 2_C_SIZE_T)
+  ASSERT(Path(1) == 0_C_SIZE_T)
+  ASSERT(Path(2) == 2_C_SIZE_T)
+  ASSERT(all(Path(3:4) == 42_C_SIZE_T))
+
+  call Mirror%Free()
+  ASSERT(.not.Mirror%Initialized())
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Subgraph%Free()
+  ASSERT(.not.Subgraph%Initialized())
+  call Chain%Free()
+  ASSERT(.not.Chain%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranWorkspaceSuite,
            GRTPFortranWorkspaceNominal,
            GRTPFortranWorkspaceCopy,
-           GRTPFortranWorkspaceWeighted);
+           GRTPFortranWorkspaceWeighted,
+           GRTPFortranNewGraphWorkspaceZeroCapacity,
+           GRTPFortranDijkstraWorkspaceTooSmall,
+           GRTPFortranBellmanFordWorkspaceTooSmall,
+           GRTPFortranBidirectionalWorkspaceTooSmall,
+           GRTPFortranWorkspaceReuseAcrossGraphs);
 #endif
 
 #ifdef TSD_KERNEL
@@ -838,16 +1094,18 @@ TEST_E(GRTPFortranBidirectionalNominal)
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
 
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !No weight function: unit weights, and every output is requested.
   Path             = 42_C_SIZE_T
   Count            = 99_C_SIZE_T
   ShortestDistance = -1.0_C_DOUBLE
-  Success          = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success          = GraphBidirectionalDijkstra(Forward, Support, &
+                                                Backward, Support, &
+                                                0_C_SIZE_T, 3_C_SIZE_T, &
                                                 ShortestPath = Path, &
                                                 ShortestPathVertexCount = Count, &
                                                 ShortestDistance = ShortestDistance)
@@ -916,16 +1174,18 @@ TEST_E(GRTPFortranBidirectionalUnreachable)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !An unreachable target is still a success: empty path and infinite distance.
   Path             = 42_C_SIZE_T
   Count            = 99_C_SIZE_T
   ShortestDistance = -1.0_C_DOUBLE
-  Success          = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success          = GraphBidirectionalDijkstra(Forward, Support, &
+                                                Backward, Support, &
+                                                0_C_SIZE_T, 3_C_SIZE_T, &
                                                 ShortestPath = Path, &
                                                 ShortestPathVertexCount = Count, &
                                                 ShortestDistance = ShortestDistance)
@@ -937,24 +1197,30 @@ TEST_E(GRTPFortranBidirectionalUnreachable)
 
   !Every output is optional on its own. The calls without a path exercise the
   !null pointer marshalling, which skips the reconstruction buffer entirely.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPathVertexCount = Count)
   ASSERT_X(Success)
   ASSERT(Count == 0_C_SIZE_T)
 
   ShortestDistance = -1.0_C_DOUBLE
-  Success          = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success          = GraphBidirectionalDijkstra(Forward, Support, &
+                                                Backward, Support, &
+                                                0_C_SIZE_T, 3_C_SIZE_T, &
                                                 ShortestDistance = ShortestDistance)
   ASSERT_X(Success)
   ASSERT(.not.IEEE_IS_FINITE(ShortestDistance))
 
   Path    = 42_C_SIZE_T
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path)
   ASSERT_X(Success)
   ASSERT(all(Path == 42_C_SIZE_T))
 
-  ASSERT_X(GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T))
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T)
+  ASSERT_X(Success)
 
   call Forward%Free()
   ASSERT(.not.Forward%Initialized())
@@ -989,16 +1255,16 @@ TEST_E(GRTPFortranBidirectionalRejected)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   call BigBuilder%New(5_C_SIZE_T)
   ASSERT_X(BigBuilder%Initialized())
   call BigSupport%New(BigBuilder)
   ASSERT_X(BigSupport%Initialized())
-  call BigWorkspace%New(BigSupport)
+  call BigWorkspace%New(5_C_SIZE_T)
   ASSERT_X(BigWorkspace%Initialized())
 
   !A rejected run reports the failure and leaves every output untouched.
@@ -1007,37 +1273,44 @@ TEST_E(GRTPFortranBidirectionalRejected)
   ShortestDistance = -1.0_C_DOUBLE
 
   !An uninitialized workspace cannot take part in a run, on either side.
-  Success = GraphBidirectionalDijkstra(Empty, Backward, 0_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Empty, Support, Backward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT(.not.Success)
-  Success = GraphBidirectionalDijkstra(Forward, Empty, 0_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Empty, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT(.not.Success)
 
   !The two workspaces must be distinct...
-  Success = GraphBidirectionalDijkstra(Forward, Forward, 0_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Forward, Support, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT(.not.Success)
   !...and describe graphs with the same number of vertices.
-  Success = GraphBidirectionalDijkstra(Forward, BigWorkspace, 0_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, &
+                                       BigWorkspace, BigSupport, &
+                                       0_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT(.not.Success)
 
   !Out of range endpoints are rejected by the C entry point.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 4_C_SIZE_T, 1_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       4_C_SIZE_T, 1_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
   ASSERT(.not.Success)
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 4_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 4_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -1105,9 +1378,9 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   call Transposed%New(TransposedBuilder)
   ASSERT_X(Transposed%Initialized())
 
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Transposed)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !The weight function sees the edges of whichever workspace is expanded, so the
@@ -1115,7 +1388,8 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   Weight  => MirroredTollWeight
   Path    = 42_C_SIZE_T
   Count   = 99_C_SIZE_T
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
@@ -1132,7 +1406,9 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   !The user context reaches the Fortran weight function unchanged.
   Toll       = 0.5_C_DOUBLE
   ContextPtr => Toll
-  Success    = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success    = GraphBidirectionalDijkstra(Forward, Support, &
+                                          Backward, Transposed, &
+                                          0_C_SIZE_T, 3_C_SIZE_T, &
                                           WeightFunction = Weight, &
                                           UserContext = ContextPtr, &
                                           ShortestPath = Path, &
@@ -1147,7 +1423,8 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   !buffer stays optional: without it the scratch buffer is not even allocated.
   nullify(ContextPtr)
   Count   = 99_C_SIZE_T
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        UserContext = ContextPtr, &
                                        ShortestPathVertexCount = Count)
@@ -1156,7 +1433,8 @@ TEST_E(GRTPFortranBidirectionalWeighted)
 
   !The path alone is enough: the count and the distance are optional too.
   Path    = 42_C_SIZE_T
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        ShortestPath = Path)
   ASSERT_X(Success)
@@ -1166,7 +1444,9 @@ TEST_E(GRTPFortranBidirectionalWeighted)
 
   !A weighted failure publishes nothing either.
   ShortestDistance = -1.0_C_DOUBLE
-  Success          = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 4_C_SIZE_T, &
+  Success          = GraphBidirectionalDijkstra(Forward, Support, &
+                                                Backward, Transposed, &
+                                                0_C_SIZE_T, 4_C_SIZE_T, &
                                                 WeightFunction = Weight, &
                                                 UserContext = ContextPtr, &
                                                 ShortestDistance = ShortestDistance)
@@ -1176,7 +1456,8 @@ TEST_E(GRTPFortranBidirectionalWeighted)
   !A disassociated weight function falls back to the unit weights.
   nullify(ContextPtr)
   Weight  => null()
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transposed, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -1263,9 +1544,9 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(3_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(3_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   !Caveat, pinned down: a single weight function serves both searches and sees
@@ -1274,7 +1555,8 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
   Weight  => AsymmetricWeight
   Path    = 42_C_SIZE_T
   Count   = 99_C_SIZE_T
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 2_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 2_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
@@ -1289,7 +1571,8 @@ TEST_E(GRTPFortranBidirectionalAsymmetricWeights)
   !A symmetric weighting is consistent with the transpose and reports the true
   !cost of the path.
   Weight  => SymmetricWeight
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 2_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 2_C_SIZE_T, &
                                        WeightFunction = Weight, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
@@ -1382,13 +1665,13 @@ TEST_E(GRTPFortranBellmanFordNominal)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   !No weight function: unit weights. The caller sentinel must be overwritten by
   !the detection pass, which reports that there is no negative cycle.
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], &
+  Success           = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1407,7 +1690,7 @@ TEST_E(GRTPFortranBellmanFordNominal)
   ASSERT((Parent(4) == 1_C_SIZE_T) .or. (Parent(4) == 2_C_SIZE_T))
 
   !Two sources: every vertex is then one unit away from its closest source.
-  Success = GraphBellmanFord(Workspace, [1_C_SIZE_T, 3_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, Support, [1_C_SIZE_T, 3_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1447,7 +1730,7 @@ TEST_E(GRTPFortranBellmanFordRejected)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   !The detection report is only assigned on success: every rejected call must
@@ -1455,25 +1738,25 @@ TEST_E(GRTPFortranBellmanFordRejected)
   HasNegativeCycles = .true.
 
   !An uninitialized workspace is rejected before reaching the C side.
-  Success = GraphBellmanFord(Empty, [0_C_SIZE_T], &
+  Success = GraphBellmanFord(Empty, Support, [0_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !An empty source set is rejected as well.
-  Success = GraphBellmanFord(Workspace, NoSource, &
+  Success = GraphBellmanFord(Workspace, Support, NoSource, &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !A source outside the vertex range.
-  Success = GraphBellmanFord(Workspace, [4_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, Support, [4_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !One valid and one invalid source.
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T, 9_C_SIZE_T], &
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T, 9_C_SIZE_T], &
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
@@ -1515,12 +1798,13 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight            => EdgeWeight
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, Support, &
+                                       [0_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(.not.HasNegativeCycles)
@@ -1540,12 +1824,12 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !The report is optional: without it the detection pass is skipped and the run
   !still succeeds.
-  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight))
 
   !The user context reaches the Fortran weight function unchanged.
   Toll       = 1.0_C_DOUBLE
   ContextPtr => Toll
-  Success    = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success    = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
                                 UserContext = ContextPtr)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
@@ -1553,7 +1837,7 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !A present but disassociated context is ignored by the bridge.
   nullify(ContextPtr)
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
                              UserContext = ContextPtr)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
@@ -1561,14 +1845,15 @@ TEST_E(GRTPFortranBellmanFordWeighted)
 
   !A weighted failure publishes nothing, not even the detection report.
   HasNegativeCycles = .true.
-  Success           = GraphBellmanFord(Workspace, [9_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, Support, &
+                                       [9_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
 
   !A disassociated weight function falls back to the unit weights.
   Weight  => null()
-  Success = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight)
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight)
   ASSERT_X(Success)
   call Workspace%Distance(Distance)
   ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
@@ -1635,19 +1920,20 @@ TEST_E(GRTPFortranBellmanFordNegativeCycle)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Workspace%New(Support)
+  call Workspace%New(3_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
 
   Weight            => CycleWeight
   HasNegativeCycles = .false.
-  Success           = GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight, &
+  Success           = GraphBellmanFord(Workspace, Support, &
+                                       [0_C_SIZE_T], Weight, &
                                        NegativeCycles = HasNegativeCycles)
   ASSERT_X(Success)
   ASSERT(HasNegativeCycles)
 
   !Without the optional report the run still succeeds: the detection pass is
   !simply not requested.
-  ASSERT_X(GraphBellmanFord(Workspace, [0_C_SIZE_T], Weight))
+  ASSERT_X(GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight))
 
   Weight => null()
 

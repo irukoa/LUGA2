@@ -65,9 +65,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMulOverflow)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -80,7 +80,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMulOverflow)
   !below report.
   call SetFallibleMulOverflow(1_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -139,9 +140,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -152,7 +153,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
   !the first call reaches it.
   call SetFallibleMalloc(1_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -166,7 +168,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
 
   !The allocator resets itself when it fires, so repeating the call now succeeds
   !and proves that the rejected run left both workspaces in working order.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -225,9 +228,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -239,7 +242,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
   call SetFallibleMulOverflow(2_C_SIZE_T)
   call SetFallibleMalloc(2_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -263,7 +267,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
   Count            = 99_C_SIZE_T
   ShortestDistance = -1.0_C_DOUBLE
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
 

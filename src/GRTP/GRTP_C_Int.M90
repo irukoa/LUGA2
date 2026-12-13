@@ -234,11 +234,11 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    pure function NewGraphWorkspace(SupportHandle) &
+    pure function NewGraphWorkspace(VertexCount) &
       bind(C, name="NewGraphWorkspace") &
       result(OpaqueHandle)
-      import C_PTR
-      type(C_PTR), intent(in), value :: SupportHandle
+      import C_SIZE_T, C_PTR
+      integer(C_SIZE_T), intent(in), value :: VertexCount
 
       type(C_PTR) :: OpaqueHandle
     end function NewGraphWorkspace
@@ -269,12 +269,13 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   !< GRAPH ALGORITHMS - SHORTEST PATHS.
 
   interface
-    function GraphDijkstra_C(WorkspaceHandle, SourceCount, Source, &
-                             WeightFunction, UserContext) &
+    function GraphDijkstra_C(WorkspaceHandle, SupportHandle, SourceCount, &
+                             Source, WeightFunction, UserContext) &
       bind(C, name="GraphDijkstra") &
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL
       type(C_PTR),       intent(in), value :: WorkspaceHandle
+      type(C_PTR),       intent(in), value :: SupportHandle
       integer(C_SIZE_T), intent(in), value :: SourceCount
       integer(C_SIZE_T), intent(in)        :: Source(SourceCount)
       type(C_FUNPTR),    intent(in), value :: WeightFunction
@@ -285,7 +286,10 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    function GraphBidirectionalDijkstra_C(ForwardHandle, BackwardHandle, &
+    function GraphBidirectionalDijkstra_C(ForwardHandle, &
+                                          ForwardSupportHandle, &
+                                          BackwardHandle, &
+                                          BackwardSupportHandle, &
                                           Source, Target, WeightFunction, &
                                           UserContext, ShortestPath, &
                                           ShortestPathVertexCount, &
@@ -294,7 +298,9 @@ submodule (GraphUtilities) GRTP_C_Interfaces
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL, C_DOUBLE
       type(C_PTR),       intent(in), value :: ForwardHandle
+      type(C_PTR),       intent(in), value :: ForwardSupportHandle
       type(C_PTR),       intent(in), value :: BackwardHandle
+      type(C_PTR),       intent(in), value :: BackwardSupportHandle
       integer(C_SIZE_T), intent(in), value :: Source
       integer(C_SIZE_T), intent(in), value :: Target
       type(C_FUNPTR),    intent(in), value :: WeightFunction
@@ -308,12 +314,14 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    function GraphBellmanFord_C(WorkspaceHandle, SourceCount, Source, &
-                                WeightFunction, UserContext, NegativeCycles) &
+    function GraphBellmanFord_C(WorkspaceHandle, SupportHandle, SourceCount, &
+                                Source, WeightFunction, UserContext, &
+                                NegativeCycles) &
       bind(C, name="GraphBellmanFord") &
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL
       type(C_PTR),       intent(in), value :: WorkspaceHandle
+      type(C_PTR),       intent(in), value :: SupportHandle
       integer(C_SIZE_T), intent(in), value :: SourceCount
       integer(C_SIZE_T), intent(in)        :: Source(SourceCount)
       type(C_FUNPTR),    intent(in), value :: WeightFunction

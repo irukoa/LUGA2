@@ -524,9 +524,9 @@ typedef double GraphWeightFunction(const GraphSupport *Support,
  * @details
  * Stores all temporary and output data required by shortest-path algorithms.
  *
- * A workspace is associated with a particular graph topology and may be
- * reused across multiple shortest-path computations, avoiding repeated
- * memory allocations.
+ * A workspace holds storage for a fixed number of vertices and may be reused
+ * across graphs of at most that many vertices and across multiple
+ * shortest-path computations, avoiding repeated memory allocations.
  *
  * The workspace internally owns all memory required by the algorithm,
  * including distance and predecessor information.
@@ -558,22 +558,23 @@ void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference);
  *
  * @details
  * Allocates all internal memory required to execute shortest-path algorithms
- * on the specified graph.
+ * on a graph of at most VertexCount vertices.
  *
  * The returned workspace may be reused for multiple shortest-path
- * computations on the same graph.
+ * computations, and for any graph whose support holds at most VertexCount
+ * vertices.
  *
- * @param[in] Support
- *     Graph topology on which the workspace will operate.
+ * @param[in] VertexCount
+ *     Number of vertices the workspace must be able to hold.
  *
  * @return
  *     Pointer to a newly allocated workspace on success, or NULL on failure.
  *
  * @note
  * - The returned object is owned by the caller.
- * - A workspace is associated with the specified GraphSupport instance.
+ * - A zero VertexCount is rejected and returns NULL.
  */
-GraphWorkspace *NewGraphWorkspace(const GraphSupport *Support);
+GraphWorkspace *NewGraphWorkspace(const size_t VertexCount);
 
 /**
  * @brief Returns the distance array computed by the most recent execution of
@@ -581,10 +582,13 @@ GraphWorkspace *NewGraphWorkspace(const GraphSupport *Support);
  * input.
  *
  * @details
- * The returned array contains one entry per graph vertex.
+ * The returned array contains one entry per vertex the workspace can hold.
  *
  * Vertices that are unreachable from the selected source have distance
  * UnreachableDistance.
+ *
+ * Entries at or beyond the vertex count of the graph that produced the
+ * distances are left untouched by the algorithm.
  *
  * @param[in] Workspace
  *     Graph workspace.
@@ -638,6 +642,9 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * @param[in,out] Workspace
  *     Graph workspace.
  *
+ * @param[in] Support
+ *     Graph topology the workspace must cover.
+ *
  * @param[in] SourceCount
  *     Number of vertices in the Source array.
  *
@@ -659,10 +666,15 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * non-negative. A negative finite weight is normalized to its absolute
  * value.
  *
+ * Workspace must hold at least as many vertices as Support; a larger
+ * workspace is accepted, and the entries at or beyond the vertex count of
+ * Support are neither read nor written.
+ *
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
 bool GraphDijkstra(GraphWorkspace     *Workspace,
+                   const GraphSupport *Support,
                    const size_t        SourceCount,
                    const size_t        Source[SourceCount],
                    GraphWeightFunction WeightFunction,
@@ -693,10 +705,17 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * If WeightFunction is NULL, every edge is assumed to have unit weight.
  *
  * @param[in,out] ForwardWorkspace
- *     Graph workspace associated with a given graph.
+ *     Forward search workspace.
+ *
+ * @param[in] ForwardSupport
+ *     Graph topology the forward search expands.
  *
  * @param[in,out] BackwardWorkspace
- *     Graph workspace associated with the transpose graph.
+ *     Backward search workspace.
+ *
+ * @param[in] BackwardSupport
+ *     Graph topology the backward search expands; the transpose of
+ *     ForwardSupport.
  *
  * @param[in] Source
  *     Source vertex.
@@ -729,14 +748,19 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * - Dijkstra's algorithm assumes that all edge weights are finite and
  *   non-negative. A negative finite weight is normalized to its absolute
  *   value.
- * - BackwardWorkspace must be associated with the transpose of the graph
- *   associated with ForwardWorkspace.
+ * - BackwardSupport must describe the transpose of ForwardSupport, because
+ *   the backward frontier expands the edges as stored.
+ * - Each workspace must hold at least as many vertices as its support; a
+ *   larger one is accepted, and the entries at or beyond the vertex count of
+ *   the support are neither read nor written.
  *
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
 bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
+                                const GraphSupport *ForwardSupport,
                                 GraphWorkspace     *BackwardWorkspace,
+                                const GraphSupport *BackwardSupport,
                                 const size_t        Source,
                                 const size_t        Target,
                                 GraphWeightFunction WeightFunction,
@@ -767,6 +791,9 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * @param[in,out] Workspace
  *     Graph workspace.
  *
+ * @param[in] Support
+ *     Graph topology the workspace must cover.
+ *
  * @param[in] SourceCount
  *     Number of vertices in the Source array.
  *
@@ -795,10 +822,15 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * (when requested), while the function itself still returns true to indicate
  * successful execution.
  *
+ * Workspace must hold at least as many vertices as Support; a larger
+ * workspace is accepted, and the entries at or beyond the vertex count of
+ * Support are neither read nor written.
+ *
  * @see GraphWorkspaceGetDistance
  * @see GraphWorkspaceGetParent
  */
 bool GraphBellmanFord(GraphWorkspace     *Workspace,
+                      const GraphSupport *Support,
                       const size_t        SourceCount,
                       const size_t        Source[SourceCount],
                       GraphWeightFunction WeightFunction,

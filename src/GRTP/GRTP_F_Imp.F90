@@ -266,11 +266,11 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
   module procedure FortranNewGraphWorkspace
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) call FortranFreeGraphWorkspace(Workspace)
 
-    Workspace%OpaqueHandle = NewGraphWorkspace(SupportHandle = Support%OpaqueHandle)
+    Workspace%OpaqueHandle = NewGraphWorkspace(VertexCount = VertexCount)
 
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%Init        = .true.
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%Owner       = .true.
-    if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%VertexCount = Support%VertexCount()
+    if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%VertexCount = VertexCount
   end procedure FortranNewGraphWorkspace
 
   module procedure FortranGraphWorkspaceInitialized
@@ -334,6 +334,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphDijkstra_C(WorkspaceHandle = Workspace%OpaqueHandle, &
+                              SupportHandle = Support%OpaqueHandle, &
                               SourceCount = size(Source, KIND = C_SIZE_T), &
                               Source = Source, &
                               WeightFunction = WeightFunctionPtr, &
@@ -354,9 +355,6 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
 
     if (.not.ForwardWorkspace%Initialized()) return
     if (.not.BackwardWorkspace%Initialized()) return
-
-    if (ForwardWorkspace%VertexCount /= &
-        BackwardWorkspace%VertexCount) return
 
     ShortestPathHandle = C_NULL_PTR
     if (present(ShortestPath)) then
@@ -387,7 +385,9 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBidirectionalDijkstra_C(ForwardHandle = ForwardWorkspace%OpaqueHandle, &
+                                           ForwardSupportHandle = ForwardSupport%OpaqueHandle, &
                                            BackwardHandle = BackwardWorkspace%OpaqueHandle, &
+                                           BackwardSupportHandle = BackwardSupport%OpaqueHandle, &
                                            Source = Source, &
                                            Target = Target, &
                                            WeightFunction = WeightFunctionPtr, &
@@ -438,6 +438,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBellmanFord_C(WorkspaceHandle = Workspace%OpaqueHandle, &
+                                 SupportHandle = Support%OpaqueHandle, &
                                  SourceCount = size(Source, KIND = C_SIZE_T), &
                                  Source = Source, &
                                  WeightFunction = WeightFunctionPtr, &

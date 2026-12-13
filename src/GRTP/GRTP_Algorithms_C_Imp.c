@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 struct GraphWorkspace {
-  const GraphSupport   *Support;
+  size_t                VertexCount;
   IndexedMinBinaryHeap *Heap;
   double               *Distance;
   size_t               *Parent;
@@ -23,24 +23,23 @@ void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference) {
   }
 }
 
-GraphWorkspace *NewGraphWorkspace(const GraphSupport *Support) {
+GraphWorkspace *NewGraphWorkspace(const size_t VertexCount) {
   GraphWorkspace *Workspace = NULL;
-  size_t          VertexCount, Size;
+  size_t          Size;
   bool            AllocatedWorkspace = false;
   bool            AllocatedHeap      = false;
   bool            AllocatedDistance  = false;
 
-  if (!Support) {
+  if (VertexCount == 0) {
     return NULL;
   }
-  VertexCount = GraphSupportGetVertexCount(Support);
-  Workspace   = (GraphWorkspace *)Core_Malloc(sizeof(GraphWorkspace));
+  Workspace = (GraphWorkspace *)Core_Malloc(sizeof(GraphWorkspace));
   if (!Workspace) {
     return NULL;
   }
-  AllocatedWorkspace = true;
-  Workspace->Support = Support;
-  Workspace->Heap    = NewIndexedMinBinaryHeap(VertexCount);
+  AllocatedWorkspace     = true;
+  Workspace->VertexCount = VertexCount;
+  Workspace->Heap        = NewIndexedMinBinaryHeap(VertexCount);
   if (!Workspace->Heap) {
     goto cleanup;
   }
@@ -226,11 +225,15 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
 }
 
 bool GraphDijkstra(GraphWorkspace     *Workspace,
+                   const GraphSupport *Support,
                    const size_t        SourceCount,
                    const size_t        Source[SourceCount],
                    GraphWeightFunction WeightFunction,
                    void               *UserContext) {
   if (!Workspace) {
+    return false;
+  }
+  if (!Support) {
     return false;
   }
   if (SourceCount == 0) {
@@ -239,13 +242,18 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
   if (!Source) {
     return false;
   }
-  return GraphDijkstra_Impl(Workspace->Support, WeightFunction, UserContext,
-                            SourceCount, Source, Workspace->Heap,
-                            Workspace->Distance, Workspace->Parent);
+  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+    return false;
+  }
+  return GraphDijkstra_Impl(Support, WeightFunction, UserContext, SourceCount,
+                            Source, Workspace->Heap, Workspace->Distance,
+                            Workspace->Parent);
 }
 
 bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
+                                const GraphSupport *ForwardSupport,
                                 GraphWorkspace     *BackwardWorkspace,
+                                const GraphSupport *BackwardSupport,
                                 const size_t        Source,
                                 const size_t        Target,
                                 GraphWeightFunction WeightFunction,
@@ -260,26 +268,40 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
   if (!ForwardWorkspace) {
     return Status;
   }
+  if (!ForwardSupport) {
+    return Status;
+  }
   if (!BackwardWorkspace) {
+    return Status;
+  }
+  if (!BackwardSupport) {
     return Status;
   }
   if (ForwardWorkspace == BackwardWorkspace) {
     return Status;
   }
-  if (GraphSupportGetVertexCount(ForwardWorkspace->Support) !=
-      GraphSupportGetVertexCount(BackwardWorkspace->Support)) {
+  if (ForwardWorkspace->VertexCount <
+      GraphSupportGetVertexCount(ForwardSupport)) {
     return Status;
   }
-  if (GraphSupportGetEdgeCount(ForwardWorkspace->Support) !=
-      GraphSupportGetEdgeCount(BackwardWorkspace->Support)) {
+  if (BackwardWorkspace->VertexCount <
+      GraphSupportGetVertexCount(BackwardSupport)) {
+    return Status;
+  }
+  if (GraphSupportGetVertexCount(ForwardSupport) !=
+      GraphSupportGetVertexCount(BackwardSupport)) {
+    return Status;
+  }
+  if (GraphSupportGetEdgeCount(ForwardSupport) !=
+      GraphSupportGetEdgeCount(BackwardSupport)) {
     return Status;
   }
   Status = GraphBidirectionalDijkstra_Impl(
-      ForwardWorkspace->Support, BackwardWorkspace->Support, WeightFunction,
-      UserContext, Source, Target, ForwardWorkspace->Heap,
-      ForwardWorkspace->Distance, ForwardWorkspace->Parent,
-      BackwardWorkspace->Heap, BackwardWorkspace->Distance,
-      BackwardWorkspace->Parent, &Distance, &Meeting);
+      ForwardSupport, BackwardSupport, WeightFunction, UserContext, Source,
+      Target, ForwardWorkspace->Heap, ForwardWorkspace->Distance,
+      ForwardWorkspace->Parent, BackwardWorkspace->Heap,
+      BackwardWorkspace->Distance, BackwardWorkspace->Parent, &Distance,
+      &Meeting);
   if (Status) {
     if (Meeting != UnreachableVertex) {
       ForwardSteps = 0;
@@ -393,6 +415,7 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
 }
 
 bool GraphBellmanFord(GraphWorkspace     *Workspace,
+                      const GraphSupport *Support,
                       const size_t        SourceCount,
                       const size_t        Source[SourceCount],
                       GraphWeightFunction WeightFunction,
@@ -401,13 +424,19 @@ bool GraphBellmanFord(GraphWorkspace     *Workspace,
   if (!Workspace) {
     return false;
   }
+  if (!Support) {
+    return false;
+  }
   if (SourceCount == 0) {
     return false;
   }
   if (!Source) {
     return false;
   }
-  return GraphBellmanFord_Impl(Workspace->Support, WeightFunction, UserContext,
+  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+    return false;
+  }
+  return GraphBellmanFord_Impl(Support, WeightFunction, UserContext,
                                SourceCount, Source, Workspace->Distance,
                                Workspace->Parent, NegativeCycles);
 }

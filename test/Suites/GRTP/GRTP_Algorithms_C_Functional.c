@@ -28,11 +28,12 @@ TEST(GRTPDijkstraIsolatedVertices) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(!GraphDijkstra(Workspace, 1, (const size_t[]){8}, NULL, NULL));
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, NULL, NULL));
+  ASSERT(
+      !GraphDijkstra(Workspace, Support, 1, (const size_t[]){8}, NULL, NULL));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL, NULL));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -89,10 +90,10 @@ TEST(GRTPDijkstraUnitWeightsCycle) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, NULL, NULL));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL, NULL));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -195,11 +196,11 @@ TEST(GRTPDijkstraWeightedCycle) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -309,11 +310,11 @@ TEST(GRTPDijkstraWeightedSingleSource) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(6);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -427,11 +428,11 @@ TEST(GRTPDijkstraWeightedMultiSource) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(6);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, 2, (const size_t[]){0, 3}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 2, (const size_t[]){0, 3},
+                       WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -482,11 +483,11 @@ TEST(GRTPDijkstraNegativeWeightAbsoluteValue) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -527,12 +528,12 @@ TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
   Context.Weights[EdgeIndex] = (double)NAN;
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
@@ -540,14 +541,14 @@ TEST(GRTPDijkstraNonFiniteWeightsIgnored) {
   ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)INFINITY;
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(isinf(Distance[1]));
   ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)-INFINITY;
-  ASSERT(GraphDijkstra(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                       (void *)&Context));
+  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                       WeightFunction, (void *)&Context));
   ASSERT(isinf(Distance[1]));
   ASSERT(Parent[1] == UnreachableVertex);
 
@@ -593,9 +594,9 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)5.0;
 
-  DijkstraWorkspace = NewGraphWorkspace(Support);
+  DijkstraWorkspace = NewGraphWorkspace(3);
   ASSERT_X(DijkstraWorkspace);
-  ASSERT(GraphDijkstra(DijkstraWorkspace, 1, (const size_t[]){0},
+  ASSERT(GraphDijkstra(DijkstraWorkspace, Support, 1, (const size_t[]){0},
                        WeightFunction, (void *)&Context));
   ASSERT(Distance =
              (const double *)GraphWorkspaceGetDistance(DijkstraWorkspace));
@@ -606,9 +607,9 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 1);
 
-  BellmanWorkspace = NewGraphWorkspace(Support);
+  BellmanWorkspace = NewGraphWorkspace(3);
   ASSERT_X(BellmanWorkspace);
-  ASSERT(GraphBellmanFord(BellmanWorkspace, 1, (const size_t[]){0},
+  ASSERT(GraphBellmanFord(BellmanWorkspace, Support, 1, (const size_t[]){0},
                           WeightFunction, (void *)&Context, &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(Distance =
@@ -628,6 +629,69 @@ TEST(GRTPDijkstraSignedVersusAbsoluteValue) {
   ASSERT_X(!Support);
 }
 
+TEST(GRTPDijkstraReusesLargerWorkspace) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Chain     = NULL;
+  GraphSupport        *Subgraph  = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  const double        *Distance  = NULL;
+
+  /*
+
+      The workspace is created from a vertex count alone, before any graph
+      exists, and is then reused for a graph that fits in it.
+
+      0 -> 1 -> 2 -> 3 -> 4 -> 5   (six vertices, distances 0 to 5)
+      0 -> 2                       (four vertices)
+
+  */
+
+  Workspace = NewGraphWorkspace(6);
+  ASSERT_X(Workspace);
+
+  Builder = NewGraphSupportBuilder(6);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 4));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 5));
+  Chain = NewGraphSupport(Builder);
+  ASSERT_X(Chain);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  ASSERT(GraphDijkstra(Workspace, Chain, 1, (const size_t[]){0}, NULL, NULL));
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(fabs(Distance[4] - (double)4.0) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[5] - (double)5.0) < 10 * DBL_EPSILON);
+
+  // A smaller graph leaves the surplus entries of the larger run untouched.
+  Builder = NewGraphSupportBuilder(4);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  Subgraph = NewGraphSupport(Builder);
+  ASSERT_X(Subgraph);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  ASSERT(
+      GraphDijkstra(Workspace, Subgraph, 1, (const size_t[]){0}, NULL, NULL));
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(isinf(Distance[1]));
+  ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
+  ASSERT(isinf(Distance[3]));
+  ASSERT(fabs(Distance[4] - (double)4.0) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[5] - (double)5.0) < 10 * DBL_EPSILON);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Subgraph);
+  ASSERT_X(!Subgraph);
+  FreeGraphSupport(&Chain);
+  ASSERT_X(!Chain);
+}
+
 TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraIsolatedVertices,
            GRTPDijkstraUnitWeightsCycle,
@@ -636,7 +700,8 @@ TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraWeightedMultiSource,
            GRTPDijkstraNegativeWeightAbsoluteValue,
            GRTPDijkstraNonFiniteWeightsIgnored,
-           GRTPDijkstraSignedVersusAbsoluteValue);
+           GRTPDijkstraSignedVersusAbsoluteValue,
+           GRTPDijkstraReusesLargerWorkspace);
 
 TEST(GRTPBidirectionalIsolatedVertices) {
   GraphWorkspace      *WorkspaceA = NULL;
@@ -666,17 +731,17 @@ TEST(GRTPBidirectionalIsolatedVertices) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(Support);
+  WorkspaceA = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(Support);
+  WorkspaceB = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 5, 0, NULL, NULL,
-                                     NULL, NULL, NULL));
-  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 0, 5, NULL, NULL,
-                                     NULL, NULL, NULL));
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 0, 1, NULL, NULL,
-                                    NULL, NULL, NULL));
+  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support,
+                                     5, 0, NULL, NULL, NULL, NULL, NULL));
+  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support,
+                                     0, 5, NULL, NULL, NULL, NULL, NULL));
+  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
+                                    1, NULL, NULL, NULL, NULL, NULL));
 
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
@@ -700,8 +765,9 @@ TEST(GRTPBidirectionalIsolatedVertices) {
   ASSERT(Parent[2] == UnreachableVertex);
   ASSERT(Parent[3] == UnreachableVertex);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 0, 1, NULL, NULL,
-                                    NULL, &VerticesInPath, &ShortestDistance));
+  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
+                                    1, NULL, NULL, NULL, &VerticesInPath,
+                                    &ShortestDistance));
   ASSERT(VerticesInPath == 0);
   ASSERT(isinf(ShortestDistance));
 
@@ -755,14 +821,14 @@ TEST(GRTPBidirectionalUnitWeightsCycle) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(Support);
+  WorkspaceA = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(Support);
+  WorkspaceB = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 0, 3, NULL, NULL,
-                                    ShortestPath, &ShortestPathVertexCount,
-                                    NULL));
+  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
+                                    3, NULL, NULL, ShortestPath,
+                                    &ShortestPathVertexCount, NULL));
 
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
@@ -821,13 +887,14 @@ TEST(GRTPBidirectionalDisjointComponents) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(Support);
+  WorkspaceA = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(Support);
+  WorkspaceB = NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, WorkspaceB, 0, 3, NULL, NULL,
-                                    NULL, &ShortestPathVertexCount, NULL));
+  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
+                                    3, NULL, NULL, NULL,
+                                    &ShortestPathVertexCount, NULL));
 
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
@@ -922,9 +989,9 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Forward = NewGraphWorkspace(Support);
+  Forward = NewGraphWorkspace(4);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(Support);
+  Backward = NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
   /*
@@ -935,9 +1002,10 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
       smallest priorities already add up to the best distance. D is therefore
       never reached by the forward search.
   */
-  ASSERT(GraphBidirectionalDijkstra(
-      Forward, Backward, 1, 0, WeightFunction, (void *)&Context, ShortestPath,
-      &ShortestPathVertexCount, &ShortestDistance));
+  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 1, 0,
+                                    WeightFunction, (void *)&Context,
+                                    ShortestPath, &ShortestPathVertexCount,
+                                    &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 1);
@@ -1042,9 +1110,9 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Forward = NewGraphWorkspace(Support);
+  Forward = NewGraphWorkspace(4);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(Support);
+  Backward = NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
   /*
@@ -1053,9 +1121,10 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
       strictly shorter rendezvous may replace the recorded one, so the answer
       keeps the direct edge instead of switching to the equal-length detour.
   */
-  ASSERT(GraphBidirectionalDijkstra(
-      Forward, Backward, 1, 0, WeightFunction, (void *)&Context, ShortestPath,
-      &ShortestPathVertexCount, &ShortestDistance));
+  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 1, 0,
+                                    WeightFunction, (void *)&Context,
+                                    ShortestPath, &ShortestPathVertexCount,
+                                    &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 1);
@@ -1124,14 +1193,15 @@ TEST(GRTPBidirectionalNegativeWeightAbsoluteValue) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
 
-  Forward = NewGraphWorkspace(Support);
+  Forward = NewGraphWorkspace(2);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(Support);
+  Backward = NewGraphWorkspace(2);
   ASSERT_X(Backward);
 
-  ASSERT(GraphBidirectionalDijkstra(
-      Forward, Backward, 0, 1, WeightFunction, (void *)&Context, ShortestPath,
-      &ShortestPathVertexCount, &ShortestDistance));
+  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
+                                    WeightFunction, (void *)&Context,
+                                    ShortestPath, &ShortestPathVertexCount,
+                                    &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 0);
@@ -1179,12 +1249,13 @@ TEST(GRTPBellmanFordIsolatedVertices) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(
-      !GraphBellmanFord(Workspace, 1, (const size_t[]){8}, NULL, NULL, NULL));
-  ASSERT(GraphBellmanFord(Workspace, 1, (const size_t[]){0}, NULL, NULL, NULL));
+  ASSERT(!GraphBellmanFord(Workspace, Support, 1, (const size_t[]){8}, NULL,
+                           NULL, NULL));
+  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
+                          NULL, NULL));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -1242,10 +1313,11 @@ TEST(GRTPBellmanFordUnitWeightsCycle) {
   FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, 1, (const size_t[]){0}, NULL, NULL, NULL));
+  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
+                          NULL, NULL));
   ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
   ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
 
@@ -1259,8 +1331,8 @@ TEST(GRTPBellmanFordUnitWeightsCycle) {
   ASSERT(Parent[2] == 0);
   ASSERT((Parent[3] == 1) || (Parent[3] == 2));
 
-  ASSERT(GraphBellmanFord(Workspace, 1, (const size_t[]){0}, NULL, NULL,
-                          &NegativeCycles));
+  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
+                          NULL, &NegativeCycles));
   ASSERT(!NegativeCycles);
 
   FreeGraphWorkspace(&Workspace);
@@ -1304,11 +1376,11 @@ TEST(GRTPBellmanFordDirectedDisjointComponents) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                          (void *)&Context, &NegativeCycles));
+  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                          WeightFunction, (void *)&Context, &NegativeCycles));
   ASSERT(!NegativeCycles);
   Distance = GraphWorkspaceGetDistance(Workspace);
   Parent   = GraphWorkspaceGetParent(Workspace);
@@ -1370,11 +1442,11 @@ TEST(GRTPBellmanFordNegativeCycle) {
   ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-2.0;
 
-  Workspace = NewGraphWorkspace(Support);
+  Workspace = NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, 1, (const size_t[]){0}, WeightFunction,
-                          (void *)&Context, &NegativeCycles));
+  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                          WeightFunction, (void *)&Context, &NegativeCycles));
   ASSERT(NegativeCycles);
 
   Distance = GraphWorkspaceGetDistance(Workspace);
