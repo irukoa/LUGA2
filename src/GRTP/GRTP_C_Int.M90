@@ -137,6 +137,17 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
+    pure function NewGraphSupportTranspose_C(SupportHandle) &
+      bind(C, name="NewGraphSupportTranspose") &
+      result(OpaqueHandle)
+      import C_PTR
+      type(C_PTR), intent(in), value :: SupportHandle
+
+      type(C_PTR) :: OpaqueHandle
+    end function NewGraphSupportTranspose_C
+  end interface
+
+  interface
     pure function GraphSupportGetVertexCount(OpaqueHandle) &
       bind(C, name="GraphSupportGetVertexCount") &
       result(VertexCount)

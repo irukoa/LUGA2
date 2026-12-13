@@ -371,10 +371,322 @@ TEST_E(GRTPFortranUninitializedObjects)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranTransposeNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+  integer(C_SIZE_T)         :: EdgeIndex, Origin, Destination
+
+  !0 -> 0, 0 -> 1, 1 -> 2, 2 -> 0, 2 -> 1: a self-loop, a row of two and a row
+  !of one, so the counting pass and the scattering pass see every shape.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 3)
+  ASSERT(Transpose%EdgeCount() == 5)
+
+  !Every row holds the origins which point at the vertex, sorted ascending.
+  ASSERT(all(Transpose%Neighbors(0_C_SIZE_T) == [0_C_SIZE_T, 2_C_SIZE_T]))
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T, 2_C_SIZE_T]))
+  ASSERT(all(Transpose%Neighbors(2_C_SIZE_T) == [1_C_SIZE_T]))
+
+  ASSERT(Transpose%HasEdge(0_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT(Transpose%HasEdge(2_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT(.not.Transpose%HasEdge(2_C_SIZE_T, 0_C_SIZE_T))
+
+  !The identifiers of the transpose index its own flat array: the pair (2, 1)
+  !resolves back to itself.
+  ASSERT_X(Transpose%EdgeIndex(2_C_SIZE_T, 1_C_SIZE_T, EdgeIndex))
+  ASSERT_X(Transpose%EdgeVertices(EdgeIndex, Origin, Destination))
+  ASSERT(Origin == 2_C_SIZE_T)
+  ASSERT(Destination == 1_C_SIZE_T)
+
+  !The source is untouched by the call.
+  ASSERT(Support%Initialized())
+  ASSERT(all(Support%Neighbors(0_C_SIZE_T) == [0_C_SIZE_T, 1_C_SIZE_T]))
+  ASSERT(all(Support%Neighbors(2_C_SIZE_T) == [0_C_SIZE_T, 1_C_SIZE_T]))
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(Support%Initialized())
+
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeInvolution)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose, Involution
+
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  call GraphSupportTranspose(Involution, Transpose)
+  ASSERT_X(Involution%Initialized())
+
+  !Transposing twice restores the graph, row for row and edge count for edge
+  !count: the destination of a transpose is reused as the source of the next.
+  ASSERT(Involution%VertexCount() == Support%VertexCount())
+  ASSERT(Involution%EdgeCount() == Support%EdgeCount())
+  ASSERT(all(Involution%Neighbors(0_C_SIZE_T) == Support%Neighbors(0_C_SIZE_T)))
+  ASSERT(all(Involution%Neighbors(1_C_SIZE_T) == Support%Neighbors(1_C_SIZE_T)))
+  ASSERT(all(Involution%Neighbors(2_C_SIZE_T) == Support%Neighbors(2_C_SIZE_T)))
+  ASSERT(Involution%HasEdge(2_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT(.not.Involution%HasEdge(1_C_SIZE_T, 0_C_SIZE_T))
+
+  call Involution%Free()
+  ASSERT(.not.Involution%Initialized())
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(Support%Initialized())
+
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeRebuiltTarget)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  !A destination which already owns a topology releases it before the new one
+  !is built: the second call must neither leak the first nor disturb the
+  !source, which is the same object both times.
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 2)
+  ASSERT(Transpose%EdgeCount() == 1)
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T]))
+  ASSERT(Support%Initialized())
+  ASSERT(all(Support%Neighbors(0_C_SIZE_T) == [1_C_SIZE_T]))
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeEmptyRows)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+
+  !A crowded first row and two empty ones: the transpose opens with a row of
+  !zero length, which a cursor that is not read from the offsets gets wrong.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 3)
+  ASSERT(Transpose%EdgeCount() == 2)
+
+  ASSERT(Transpose%NeighborCount(0_C_SIZE_T) == 0)
+  ASSERT(size(Transpose%Neighbors(0_C_SIZE_T)) == 0)
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T]))
+  ASSERT(all(Transpose%Neighbors(2_C_SIZE_T) == [0_C_SIZE_T]))
+
+  ASSERT(Transpose%HasEdge(1_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT(.not.Transpose%HasEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeNoEdges)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  !No edge means no flat array on either side: the vertex table is all that is
+  !allocated, and its rows are empty rather than absent.
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 3)
+  ASSERT(Transpose%EdgeCount() == 0)
+  ASSERT(Transpose%NeighborCount(0_C_SIZE_T) == 0)
+  ASSERT(Transpose%NeighborCount(1_C_SIZE_T) == 0)
+  ASSERT(Transpose%NeighborCount(2_C_SIZE_T) == 0)
+  ASSERT(size(Transpose%Neighbors(1_C_SIZE_T)) == 0)
+  ASSERT(.not.Transpose%HasEdge(0_C_SIZE_T, 0_C_SIZE_T))
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeUninitializedSource)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupport, GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupport) :: Support, Transpose
+
+  !A source which was never built is rejected in silence: the destination is
+  !left uninitialized and reports the absence of a graph.
+  ASSERT(.not.Support%Initialized())
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 0)
+  ASSERT(Transpose%EdgeCount() == 0)
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(.not.Support%Initialized())
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranTransposeAliasedTarget)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  !Naming the same variable twice cannot transpose it in place: the call is a
+  !no-op, and the graph survives intact instead of being freed into a
+  !half-built transpose.
+  call GraphSupportTranspose(Support, Support)
+  ASSERT_X(Support%Initialized())
+  ASSERT(Support%VertexCount() == 2)
+  ASSERT(Support%EdgeCount() == 1)
+  ASSERT(all(Support%Neighbors(0_C_SIZE_T) == [1_C_SIZE_T]))
+
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+
+  !The same holds when it is the owned transpose that is named twice, which is
+  !the case a missing guard would destroy: the destination must not release
+  !the topology it is about to read.
+  call GraphSupportTranspose(Transpose, Transpose)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 2)
+  ASSERT(Transpose%EdgeCount() == 1)
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T]))
+  ASSERT(all(Support%Neighbors(0_C_SIZE_T) == [1_C_SIZE_T]))
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranSupportSuite,
            GRTPFortranSupportNominal,
            GRTPFortranSupportCopy,
+           GRTPFortranTransposeNominal,
+           GRTPFortranTransposeInvolution,
+           GRTPFortranTransposeRebuiltTarget,
+           GRTPFortranTransposeEmptyRows,
+           GRTPFortranTransposeNoEdges,
+           GRTPFortranTransposeUninitializedSource,
+           GRTPFortranTransposeAliasedTarget,
            GRTPFortranUninitializedObjects);
 #endif
 

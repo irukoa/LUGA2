@@ -241,6 +241,31 @@ void FreeGraphSupport(GraphSupport **SupportReference);
 GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder);
 
 /**
+ * @brief Builds the transpose of a graph: the support which holds every edge
+ * of Support with its endpoints exchanged.
+ *
+ * @details
+ * The result has the same vertices and the same number of edges as Support,
+ * and the edge Origin -> Destination of Support is the edge
+ * Destination -> Origin of the result.
+ *
+ * @param[in] Support
+ *     Graph to transpose; must not be NULL.
+ *
+ * @return
+ *     The new support, which the caller owns, or NULL when Support is NULL or
+ *     the allocation failed.
+ *
+ * @note
+ * - The result shares nothing with Support: the two may be freed in either
+ *   order.
+ * - A self-loop is its own transpose.
+ *
+ * @see NewGraphSupport
+ */
+GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support);
+
+/**
  * @brief Returns the number of vertices of a graph.
  *
  * @param[in] Support

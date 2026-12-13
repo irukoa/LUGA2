@@ -287,9 +287,69 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
 #endif
 END_TEST_EF
 
+TEST_EF(StructuralCtx, GRTPStructuralTransposeMallocFailure)
+#ifdef TSD_FORTRAN_IMPL
+
+  !< A failed allocation must leave the destination uninitialized and the
+  !< source intact, and the next call must succeed on the same objects.
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+  use CoreSupportFortran, only: SetFallibleMalloc
+
+  implicit none
+  TSD_TEST_EF_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+  type(C_PTR)               :: CCtx
+
+  CCtx = ContextData !Unused.
+
+  !0 -> 1 and 2 -> 1: the transpose is a graph whose first and last rows are
+  !empty and whose middle row holds both origins.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  !The transpose allocates the support, its vertex table and its flat array;
+  !the first of the three is the one that is armed.
+  call SetFallibleMalloc(1_C_SIZE_T)
+
+  call GraphSupportTranspose(Transpose, Support)
+
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 0)
+  ASSERT(Transpose%EdgeCount() == 0)
+  ASSERT(Support%Initialized())
+  ASSERT(Support%EdgeCount() == 2)
+
+  !The allocator resets itself when it fires, so the retry proves that the
+  !rejected call left nothing half-built behind it.
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 3)
+  ASSERT(Transpose%EdgeCount() == 2)
+  ASSERT(Transpose%NeighborCount(0_C_SIZE_T) == 0)
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T, 2_C_SIZE_T]))
+  ASSERT(Transpose%NeighborCount(2_C_SIZE_T) == 0)
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_EF
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPStructuralSuite,
            GRTPStructuralBidirectionalMulOverflow,
            GRTPStructuralBidirectionalMallocFailure,
+           GRTPStructuralTransposeMallocFailure,
            GRTPStructuralBidirectionalNominal);
 #endif

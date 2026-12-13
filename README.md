@@ -46,7 +46,7 @@ Provides Hermitian diagonalization (`HermitianEigendecomposition`), Schur decomp
 
 Directed graph topology construction and shortest-path algorithms.
 
-- **Topology** — `GraphSupportBuilder` incrementally builds a directed graph by adding and removing edges (self-loops allowed, parallel edges rejected) and finalizes it into an immutable `GraphSupport` instance with compact, sorted neighbor lists enabling efficient traversal and binary-search edge lookup.
+- **Topology** — `GraphSupportBuilder` incrementally builds a directed graph by adding and removing edges (self-loops allowed, parallel edges rejected) and finalizes it into an immutable `GraphSupport` instance with compact, sorted neighbor lists enabling efficient traversal and binary-search edge lookup. `GraphSupportTranspose` builds the same graph with every edge reversed, as a support of its own which the caller frees.
 - **Algorithms** — Dijkstra (single- and multi-source), bidirectional Dijkstra (with shortest-path reconstruction), and Bellman–Ford (with optional reachable negative-cycle detection). A reusable `GraphWorkspace` holds all temporary and output data to avoid repeated allocations across computations.
 
 ## Tight-Binding Crystal Interpolation (TBCI)

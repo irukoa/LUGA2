@@ -252,6 +252,27 @@ module GraphUtilities
     end subroutine FortranNewGraphSupport
   end interface
 
+  !< Builds the transpose of a graph: the support which holds every edge of
+  !< Support with its endpoints exchanged.
+  !<
+  !< The transpose has the same vertices and the same number of edges as
+  !< Support, and the edge Origin -> Destination of Support is the edge
+  !< Destination -> Origin of the transpose.
+  !<
+  interface
+    !Note: Transpose shares nothing with Support: the two may be freed in
+    !      either order, and a self-loop is its own transpose.
+    !Note: Transpose is left uninitialized when Support is not initialized or
+    !      the allocation fails.
+    !Note: Transpose being the same variable as Support is a no-op.
+    pure module subroutine GraphSupportTranspose(Transpose, Support)
+      class(GraphSupport), intent(inout) :: Transpose
+      class(GraphSupport), intent(in)    :: Support
+    end subroutine GraphSupportTranspose
+  end interface
+
+  public :: GraphSupportTranspose
+
   !< Reports whether the support is initialized and has not been freed since.
   interface
     pure module function FortranGraphSupportInitialized(Support) &

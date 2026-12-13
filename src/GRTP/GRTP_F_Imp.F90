@@ -177,6 +177,16 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     if (C_ASSOCIATED(Support%OpaqueHandle)) Support%Owner = .true.
   end procedure FortranNewGraphSupport
 
+  module procedure GraphSupportTranspose
+    if (C_ASSOCIATED(Transpose%OpaqueHandle, Support%OpaqueHandle)) return
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) call FortranFreeGraphSupport(Transpose)
+
+    Transpose%OpaqueHandle = NewGraphSupportTranspose_C(Support%OpaqueHandle)
+
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) Transpose%Init  = .true.
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) Transpose%Owner = .true.
+  end procedure GraphSupportTranspose
+
   module procedure FortranGraphSupportInitialized
     Initialized = Support%Init
   end procedure FortranGraphSupportInitialized

@@ -536,6 +536,164 @@ TEST(GRTPSupport_NoEdges) {
   ASSERT(!Support);
 }
 
+TEST(GRTPSupport_Transpose) {
+  GraphSupport      *Support   = NULL;
+  GraphSupport      *Transpose = NULL;
+  GraphSupportClone *Clone     = NULL;
+  size_t             EdgeIndex;
+
+  // The example graph: 0 -> 0, 0 -> 1, 1 -> 2, 2 -> 0, 2 -> 1.
+  CreateExampleGraph(&Support);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+  ASSERT(Transpose != Support);
+
+  Clone = (GraphSupportClone *)Transpose;
+  ASSERT(Clone->VertexCount == 3);
+  ASSERT(Clone->EdgeCount == 5);
+  ASSERT(Clone->VertexOffsets[0] == 0);
+  ASSERT(Clone->VertexOffsets[1] == 2);
+  ASSERT(Clone->VertexOffsets[2] == 4);
+  ASSERT(Clone->VertexOffsets[3] == 5);
+  // The transposed rows are 0 <- {0, 2}, 1 <- {0, 2}, 2 <- {1}.
+  ASSERT(Clone->FlatVertexConnectivity[0] == 0);
+  ASSERT(Clone->FlatVertexConnectivity[1] == 2);
+  ASSERT(Clone->FlatVertexConnectivity[2] == 0);
+  ASSERT(Clone->FlatVertexConnectivity[3] == 2);
+  ASSERT(Clone->FlatVertexConnectivity[4] == 1);
+
+  ASSERT(GraphSupportHasEdge(Transpose, 0, 0));
+  ASSERT(GraphSupportHasEdge(Transpose, 1, 0));
+  ASSERT(GraphSupportHasEdge(Transpose, 2, 1));
+  ASSERT(GraphSupportHasEdge(Transpose, 0, 2));
+  ASSERT(GraphSupportHasEdge(Transpose, 1, 2));
+  ASSERT(!GraphSupportHasEdge(Transpose, 0, 1));
+  ASSERT(!GraphSupportHasEdge(Transpose, 2, 0));
+
+  // The identifiers index the transposed layout, not the original one: the edge
+  // 1 -> 0 sits where 0 -> 1 sat before the transpose.
+  ASSERT(GraphSupportGetEdgeIndex(Transpose, 1, 0, &EdgeIndex));
+  ASSERT(EdgeIndex == 2);
+  ASSERT(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT(EdgeIndex == 1);
+
+  // The two supports share nothing: freeing the source leaves the result whole.
+  FreeGraphSupport(&Support);
+  ASSERT(!Support);
+  ASSERT(GraphSupportGetEdgeCount(Transpose) == 5);
+  ASSERT(GraphSupportHasEdge(Transpose, 2, 1));
+
+  FreeGraphSupport(&Transpose);
+  ASSERT(!Transpose);
+}
+
+TEST(GRTPSupport_TransposeInvolution) {
+  GraphSupport      *Support    = NULL;
+  GraphSupport      *Transpose  = NULL;
+  GraphSupport      *Involution = NULL;
+  GraphSupportClone *Original   = NULL;
+  GraphSupportClone *RoundTrip  = NULL;
+  size_t             i;
+
+  CreateExampleGraph(&Support);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+  Involution = NewGraphSupportTranspose(Transpose);
+  ASSERT_X(Involution);
+  ASSERT(Involution != Support);
+  ASSERT(Involution != Transpose);
+
+  // Transposing twice restores the CSR layout of the source exactly: the same
+  // counts, the same offsets and the same ascending rows.
+  Original  = (GraphSupportClone *)Support;
+  RoundTrip = (GraphSupportClone *)Involution;
+  ASSERT(RoundTrip->VertexCount == Original->VertexCount);
+  ASSERT(RoundTrip->EdgeCount == Original->EdgeCount);
+  for (i = 0; i <= Original->VertexCount; i++) {
+    ASSERT(RoundTrip->VertexOffsets[i] == Original->VertexOffsets[i]);
+  }
+  for (i = 0; i < Original->EdgeCount; i++) {
+    ASSERT(RoundTrip->FlatVertexConnectivity[i] ==
+           Original->FlatVertexConnectivity[i]);
+  }
+
+  FreeGraphSupport(&Involution);
+  ASSERT(!Involution);
+  FreeGraphSupport(&Transpose);
+  ASSERT(!Transpose);
+  FreeGraphSupport(&Support);
+  ASSERT(!Support);
+}
+
+TEST(GRTPSupport_TransposeEmptyRows) {
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+  GraphSupportBuilder *Builder   = NewGraphSupportBuilder(3);
+  const size_t        *Neighbors = NULL;
+  ASSERT_X(Builder);
+  // Only vertex 0 receives edges, so the transposed row 0 is the crowded one
+  // while the rows of vertices 1 and 2 are empty.
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+
+  ASSERT(GraphSupportGetVertexCount(Transpose) == 3);
+  ASSERT(GraphSupportGetEdgeCount(Transpose) == 2);
+  ASSERT(GraphSupportGetNeighborCount(Transpose, 0) == 2);
+  ASSERT(GraphSupportGetNeighborCount(Transpose, 1) == 0);
+  ASSERT(GraphSupportGetNeighborCount(Transpose, 2) == 0);
+  Neighbors = GraphSupportGetNeighbors(Transpose, 0);
+  ASSERT(Neighbors);
+  ASSERT(Neighbors[0] == 1);
+  ASSERT(Neighbors[1] == 2);
+  ASSERT(GraphSupportHasEdge(Transpose, 0, 1));
+  ASSERT(GraphSupportHasEdge(Transpose, 0, 2));
+  ASSERT(!GraphSupportHasEdge(Transpose, 1, 0));
+  ASSERT(!GraphSupportHasEdge(Transpose, 2, 0));
+
+  FreeGraphSupport(&Transpose);
+  ASSERT(!Transpose);
+  FreeGraphSupport(&Support);
+  ASSERT(!Support);
+}
+
+TEST(GRTPSupport_TransposeNoEdges) {
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+  GraphSupportBuilder *Builder   = NewGraphSupportBuilder(2);
+  size_t               EdgeIndex, Origin, Destination;
+  ASSERT_X(Builder);
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  // An edgeless graph transposes to an edgeless graph of the same size.
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+  ASSERT(GraphSupportGetVertexCount(Transpose) == 2);
+  ASSERT(GraphSupportGetEdgeCount(Transpose) == 0);
+  ASSERT(GraphSupportGetNeighborCount(Transpose, 0) == 0);
+  ASSERT(GraphSupportGetNeighborCount(Transpose, 1) == 0);
+  ASSERT(!GraphSupportGetNeighbors(Transpose, 0));
+  ASSERT(!GraphSupportGetNeighbors(Transpose, 1));
+  ASSERT(!GraphSupportGetEdgeIndex(Transpose, 0, 0, &EdgeIndex));
+  ASSERT(!GraphSupportGetEdgeVertices(Transpose, 0, &Origin, &Destination));
+  ASSERT(!GraphSupportHasEdge(Transpose, 0, 0));
+
+  FreeGraphSupport(&Transpose);
+  ASSERT(!Transpose);
+  FreeGraphSupport(&Support);
+  ASSERT(!Support);
+}
+
 TEST_SUITE(GRTPSupportSuite,
            GRTPSupport_New,
            GRTPSupport_GetVertexCount,
@@ -547,4 +705,8 @@ TEST_SUITE(GRTPSupportSuite,
            GRTPSupport_HasEdge,
            GRTPSupport_GetEdgeIndex_LargerGraph,
            GRTPSupport_NoEdges,
-           GRTPSupport_NeighborSorting);
+           GRTPSupport_NeighborSorting,
+           GRTPSupport_Transpose,
+           GRTPSupport_TransposeInvolution,
+           GRTPSupport_TransposeEmptyRows,
+           GRTPSupport_TransposeNoEdges);
