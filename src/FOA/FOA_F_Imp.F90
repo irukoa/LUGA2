@@ -682,6 +682,33 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
 
   end subroutine RnLineIntersectionWithRnHyperrectangle
 
+  !The point at parameter Param along the line through Point with direction
+  !Slope, clipped to the box. A coordinate the line does not move along has no
+  !parameter along it, and an infinite one times its zero slope would be a NaN
+  !there, so it keeps Point, which is a point of the box.
+  pure function ClippedPoint(Point, Slope, Param, LowerBounds, UpperBounds) &
+    result(Pivot)
+    real(C_DOUBLE), intent(in) :: Point(:), &
+                                  Slope(:), &
+                                  Param, &
+                                  LowerBounds(:), &
+                                  UpperBounds(:)
+
+    real(C_DOUBLE) :: Pivot(size(Point, KIND = C_SIZE_T))
+
+    integer(C_SIZE_T) :: i
+
+    do i = 1_C_SIZE_T, size(Point, KIND = C_SIZE_T)
+      if (abs(Slope(i)) > 0.0_C_DOUBLE) then
+        Pivot(i) = min(max(Point(i) + Param * Slope(i), LowerBounds(i)), &
+                       UpperBounds(i))
+      else
+        Pivot(i) = Point(i)
+      endif
+    enddo
+
+  end function ClippedPoint
+
   module procedure PowellMinimization
     integer(C_SIZE_T) :: Dimension, i, j, MaxDecreaseIndex
 
@@ -776,8 +803,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                                     MinParam, &
                                                     MaxParam)
 
-        LeftPivot  = min(max(Estimate + MinParam * Directions(:, j), LowerBounds), UpperBounds)
-        RightPivot = min(max(Estimate + MaxParam * Directions(:, j), LowerBounds), UpperBounds)
+        LeftPivot  = ClippedPoint(Estimate, Directions(:, j), MinParam, LowerBounds, UpperBounds)
+        RightPivot = ClippedPoint(Estimate, Directions(:, j), MaxParam, LowerBounds, UpperBounds)
 
         if (present(UserContext)) then
           SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &
@@ -820,9 +847,11 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       enddo
 
       !The displacement of a sweep, normalized, is the candidate conjugate
-      !direction.
-      Displacement     = Estimate - SweepStart
-      DisplacementNorm = norm2(Displacement)
+      !direction. It is formed from halved coordinates, so that a sweep across a
+      !box wider than the range of the type still leaves one, and the norm of
+      !what is stored here is doubled for that reason.
+      Displacement     = 0.5_C_DOUBLE * Estimate - 0.5_C_DOUBLE * SweepStart
+      DisplacementNorm = 2.0_C_DOUBLE * norm2(Displacement)
 
       !A zero norm divides nothing: it is the exact answer when the sweep did
       !not move at all.
@@ -832,14 +861,19 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         return
       endif
 
-      !A unit vector keeps the clipping and the slope test conditioned.
-      ConjugateDirection = Displacement / DisplacementNorm
+      !The largest component divides, not the norm: a displacement whose norm is
+      !beyond the range of the type is still a direction, where the displacement
+      !divided by its own norm would be a vector of zeros. Components of
+      !magnitude at most one keep the clipping and the slope test conditioned.
+      ConjugateDirection = Displacement / maxval(abs(Displacement))
 
       !The extrapolation test of Powell: the candidate direction is accepted
       !only when the extrapolated point improves on the start of the sweep and
       !the decrease it promises is worth replacing the best direction. The
-      !point is clamped, so the objective is never evaluated outside the box.
-      ExtrapolatedPoint = min(max(2.0_C_DOUBLE * Estimate - SweepStart, &
+      !point is the estimate stepped by twice the displacement and clamped, so
+      !the objective is never evaluated outside the box and the estimate itself
+      !is never doubled.
+      ExtrapolatedPoint = min(max(Estimate + 2.0_C_DOUBLE * Displacement, &
                                   LowerBounds), &
                               UpperBounds)
 
@@ -868,8 +902,8 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                                                       MinParam, &
                                                       MaxParam)
 
-          LeftPivot  = min(max(Estimate + MinParam * ConjugateDirection, LowerBounds), UpperBounds)
-          RightPivot = min(max(Estimate + MaxParam * ConjugateDirection, LowerBounds), UpperBounds)
+          LeftPivot  = ClippedPoint(Estimate, ConjugateDirection, MinParam, LowerBounds, UpperBounds)
+          RightPivot = ClippedPoint(Estimate, ConjugateDirection, MaxParam, LowerBounds, UpperBounds)
 
           if (present(UserContext)) then
             SegmentMinimum = LocalMinimizer(LeftPivot = LeftPivot, &

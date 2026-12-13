@@ -343,6 +343,31 @@ static double WatchedBowlObjective(const size_t Dimension,
              (EvaluationPoint[1] - (double)3.0);
 }
 
+// -x0/(1 + |x0|) - 0.5 x1/(1 + |x1|) on the watched box: a ramp which
+// saturates, so its value stays inside the range of the type however wide the
+// box is, and which falls towards the corner of positive coordinates.
+static double WatchedRampObjective(const size_t Dimension,
+                                   const double EvaluationPoint[Dimension],
+                                   void        *UserContext) {
+  double Value;
+  size_t i;
+
+  (void)UserContext;
+
+  for (i = 0; i < Dimension; i++) {
+    if (EvaluationPoint[i] < WatchedLower[i] ||
+        EvaluationPoint[i] > WatchedUpper[i]) {
+      PointsOutsideBox++;
+    }
+  }
+
+  Value = -EvaluationPoint[0] / ((double)1.0 + fabs(EvaluationPoint[0]));
+  Value -= (double)0.5 * EvaluationPoint[1] /
+           ((double)1.0 + fabs(EvaluationPoint[1]));
+
+  return Value;
+}
+
 // 1e6 (x - 0.7)^2: a steep valley, whose value stays large close to the
 // minimum.
 static double SteepObjective(const size_t Dimension,
@@ -2193,6 +2218,41 @@ TEST(FOAPowellCollapsedBoxEdgeCase) {
   ASSERT(Result[1] == (double)3.0);
 }
 
+// The box is wider than the range of the type: the displacement of a sweep
+// across it has an infinite norm, so the direction it divides to is not a
+// vector of zeros, and the extrapolated point a clamped step asks for overflows
+// before it is clamped. The ramp falls towards the corner of positive
+// coordinates, so the sweeps leave the estimate there, and every point the
+// search evaluates lies inside the box.
+TEST(FOAPowellWideBoxEdgeCase) {
+  double       A[2]                   = {(double)-1.3E308, (double)-1.3E308};
+  double       B[2]                   = {(double)1.3E308, (double)1.3E308};
+  double       Result[2]              = {(double)42.0, (double)42.0};
+  const size_t MaxIterations          = 200;
+  const double Tolerance              = (double)1.0E-12;
+  const size_t MinimizerMaxIterations = 200;
+  bool         Converged;
+
+  WatchBox(A, B);
+  feclearexcept(FE_INVALID);
+
+  Converged = PowellMinimization(2, A, B, WatchedRampObjective, MaxIterations,
+                                 Tolerance, GoldenSectionMinimization,
+                                 MinimizerMaxIterations, Result, NULL);
+  ASSERT(Converged);
+
+  ASSERT(PointsOutsideBox == 0);
+  ASSERT(Result[0] > (double)0.0);
+  ASSERT(Result[1] > (double)0.0);
+  ASSERT(Result[0] <= B[0]);
+  ASSERT(Result[1] <= B[1]);
+  ASSERT(WatchedRampObjective(2, Result, NULL) <= (double)-1.4);
+
+  // A coordinate the direction does not move along has no slope to intersect
+  // the box with, and the clipping keeps the estimate in it: no NaN, no flag.
+  ASSERT(fetestexcept(FE_INVALID) == 0);
+}
+
 // The poll size of a box whose corners coincide is zero, which is already not
 // greater than a non-negative tolerance: the midpoint is the answer, and it is
 // the only point evaluated.
@@ -2256,6 +2316,7 @@ TEST_SUITE(FOACFunctionalEdgeCaseSuite,
            FOABrentMinimumNaNObjectiveEdgeCase,
            FOABrentMinimumNaNEncounteredEdgeCase,
            FOAPowellCollapsedBoxEdgeCase,
+           FOAPowellWideBoxEdgeCase,
            FOAMadsCollapsedBoxEdgeCase);
 
 // A result buffer which overlaps a pivot is filled with NaN before the pivots

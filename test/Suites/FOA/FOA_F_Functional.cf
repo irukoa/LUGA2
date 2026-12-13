@@ -79,6 +79,7 @@ module TestObjectives
   public :: CornerNaNObjective
   public :: LineSupportedObjective
   public :: PocketNaNObjective
+  public :: RampObjective
   public :: EndpointMinimizer
   public :: ScriptedMinimizer
   public :: RecordedPoints
@@ -764,6 +765,22 @@ module TestObjectives
 
     Value = sqrt(-(EvaluationPoint(1) - 2.0_C_DOUBLE)**2)
   end function LineSupportedObjective
+
+  !-x1/(1 + |x1|) - 0.5 x2/(1 + |x2|): a ramp which saturates, so that its value
+  !stays inside the range of the type however wide the box is, and which falls
+  !towards the corner of positive coordinates. Its x2 term is half its x1 term,
+  !so that the sweeps of the two axes decrease it by different amounts.
+  function RampObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    Value = -EvaluationPoint(1) / (1.0_C_DOUBLE + abs(EvaluationPoint(1))) - &
+      0.5_C_DOUBLE * EvaluationPoint(2) / &
+      (1.0_C_DOUBLE + abs(EvaluationPoint(2)))
+  end function RampObjective
 
   !A segment minimizer which samples the two ends of its segment and answers
   !with the worse of them, an end without a value counting as the worse: a
@@ -5651,6 +5668,128 @@ TEST_E(FOAFortranPowellCandidateNaNEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranPowellWideBoxEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_GET_FLAG, &
+                                           IEEE_INVALID, &
+                                           IEEE_SET_FLAG
+  use TestObjectives, only: RampObjective
+  use FunctionalOptimizationAlgorithms, only: PowellMinimization, &
+                                              GoldenSectionMinimization, &
+                                              MinimizationProcedureInterface
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  procedure(MinimizationProcedureInterface), pointer :: Minimizer
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  integer(C_SIZE_T) :: MaxIterations, MinimizerMaxIterations
+  logical           :: Converged, Invalid
+
+  Minimizer => GoldenSectionMinimization
+
+  !The box is wider than the range of the type: a sweep across it leaves a
+  !displacement whose norm is infinite, and the direction it divides to is not a
+  !vector of zeros. That norm overflowing is the width of the displacement, not
+  !a wrong answer; the invalid flag of the NaN the direction used to carry is
+  !what a run must not raise.
+  LowerBounds            = [-1.3E308_C_DOUBLE, -1.3E308_C_DOUBLE]
+  UpperBounds            = [1.3E308_C_DOUBLE, 1.3E308_C_DOUBLE]
+  MaxIterations          = 200_C_SIZE_T
+  MinimizerMaxIterations = 200_C_SIZE_T
+  Tolerance              = 1.0E-12_C_DOUBLE
+
+  call IEEE_SET_FLAG(IEEE_INVALID, .false.)
+
+  Minimum = PowellMinimization(LowerBounds            = LowerBounds, &
+                               UpperBounds            = UpperBounds, &
+                               ObjectiveFunction      = RampObjective, &
+                               MaxIterations          = MaxIterations, &
+                               Tolerance              = Tolerance, &
+                               MinimizationProcedure  = Minimizer, &
+                               MinimizerMaxIterations = MinimizerMaxIterations, &
+                               Converged              = Converged)
+
+  call IEEE_GET_FLAG(IEEE_INVALID, Invalid)
+
+  !The ramp falls towards the corner of positive coordinates, so the sweeps of
+  !the axes leave the estimate there: a direction a wide sweep contributes
+  !points the way the estimate moved, and the search ends where it moved to
+  !rather than being thrown back across the box by it.
+  ASSERT(Converged)
+  ASSERT(all(Minimum > 0.0_C_DOUBLE))
+  ASSERT(all(Minimum <= UpperBounds))
+  ASSERT(RampObjective(Minimum) <= -1.4_C_DOUBLE)
+
+  !A coordinate the direction does not move along has no slope to intersect the
+  !box with, and an infinite parameter times that zero slope is a NaN: the
+  !clipping keeps the estimate in the coordinate, which no flag records.
+  ASSERT(.not.Invalid)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranMadsWideBoxEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_GET_FLAG, &
+                                           IEEE_INVALID, &
+                                           IEEE_SET_FLAG
+  use TestObjectives, only: RampObjective
+  use FunctionalOptimizationAlgorithms, only: MadsMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LowerBounds(2), UpperBounds(2), Minimum(2), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Converged, Invalid
+
+  !The box is wider than the range of the type: the square of the poll size is
+  !infinite, so a mesh as coarse as the square would divide the step by an
+  !infinity and snap every trial point onto the estimate itself. The mesh of a
+  !step that wide is the step, and a trial point stepped out of the box is
+  !infinite before it is clipped back into it.
+  !The tolerance is a tenth of the step the polls start with, which four
+  !halvings of a poll no point improves on take below it: the corner the clip
+  !holds is the estimate the run converges on.
+  LowerBounds   = [-1.3E308_C_DOUBLE, -1.3E308_C_DOUBLE]
+  UpperBounds   = [1.3E308_C_DOUBLE, 1.3E308_C_DOUBLE]
+  MaxIterations = 50_C_SIZE_T
+  Tolerance     = 1.0E307_C_DOUBLE
+
+  call IEEE_SET_FLAG(IEEE_INVALID, .false.)
+
+  Minimum = MadsMinimization(LowerBounds       = LowerBounds, &
+                             UpperBounds       = UpperBounds, &
+                             ObjectiveFunction = RampObjective, &
+                             MaxIterations     = MaxIterations, &
+                             Tolerance         = Tolerance, &
+                             Converged         = Converged)
+
+  call IEEE_GET_FLAG(IEEE_INVALID, Invalid)
+
+  !The ramp falls towards the corner of positive coordinates, so the axes of
+  !the box carry the midpoint there in two polls, and the corner is exactly
+  !where the polls which step out of the box are clipped to.
+  ASSERT(Converged)
+  ASSERT(all(abs(Minimum - UpperBounds) <= 0.0_C_DOUBLE))
+  ASSERT(RampObjective(Minimum) <= -1.4_C_DOUBLE)
+
+  !The square of the step and the trial point beyond the range of the type are
+  !the width of the step, not a NaN: no point the run evaluates is undefined,
+  !and the clipping which holds the estimate in the box raises no flag.
+  ASSERT(.not.Invalid)
+
+#endif
+END_TEST_E
+
 TEST_E(FOAFortranMadsSubnormalStepEdgeCase)
 #ifdef TSD_FORTRAN_IMPL
 
@@ -5882,6 +6021,8 @@ TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranMadsTimetableAccuracyEdgeCase,
            FOAFortranPowellConjugateNaNEdgeCase,
            FOAFortranPowellCandidateNaNEdgeCase,
+           FOAFortranPowellWideBoxEdgeCase,
+           FOAFortranMadsWideBoxEdgeCase,
            FOAFortranMadsSubnormalStepEdgeCase,
            FOAFortranMadsImmobilePollEdgeCase,
            FOAFortranMadsLooseToleranceEdgeCase);
