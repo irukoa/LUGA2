@@ -554,7 +554,7 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * over all paths. There is no tolerance, and the only error is the rounding of
  * at most VertexCount - 1 additions accumulated along a path. A NaN or
  * infinite weight leaves its edge unrelaxed, so that edge prices no path, and
- * a negative weight is rejected.
+ * a finite negative weight is rejected.
  *
  * @param[in,out] Workspace
  *     Workspace holding the distance and predecessor arrays; it must hold at
@@ -580,11 +580,12 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * @return
  *     true when the tree was computed, and false when the call was rejected: a
  *     NULL Workspace, Support or Source, a zero SourceCount, a source outside
- *     the graph, a workspace narrower than the graph, or a negative weight.
+ *     the graph, a workspace narrower than the graph, or a finite negative
+ *     weight.
  *
  * @note
  * - A weight is read when the search expands the vertex it leaves, so a
- *   negative one stops the run there: the call returns false, and the
+ *   finite negative one stops the run there: the call returns false, and the
  *   workspace keeps a partial tree which the next computation overwrites.
  * - Several shortest-path trees may be optimal, and the one reported is the one
  *   the relaxations built.
@@ -639,7 +640,8 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * tolerance: the stopping rule is a proof of optimality for non-negative
  * weights, and the reported distance is a sum of at most VertexCount - 1 edge
  * weights, so the only error is the rounding of the additions. A NaN or
- * infinite weight leaves its edge unrelaxed; a negative weight is rejected.
+ * infinite weight leaves its edge unrelaxed; a finite negative weight is
+ * rejected.
  *
  * @param[in,out] ForwardWorkspace
  *     Workspace of the forward search; it must hold at least as many vertices
@@ -685,7 +687,7 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *     true when the search ran, and false when the call was rejected: a NULL
  *     workspace or support, one workspace passed twice, a workspace narrower
  *     than its support, a vertex outside its graph, a transposed pair of the
- *     wrong shape, or a negative weight.
+ *     wrong shape, or a finite negative weight.
  *
  * @note
  * - Support and TransposeSupport must be a transpose pair, because the
@@ -696,8 +698,8 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *   forward edge, never with TransposeSupport, so a callback may price an edge
  *   by querying the graph it was written for.
  * - A weight is read when a search expands the vertex the forward edge leaves,
- *   so a negative one stops the run: the call returns false, and both
- *   workspaces keep a partial tree which the next computation overwrites.
+ *   so a finite negative one stops the run: the call returns false, and
+ *   both workspaces keep a partial tree which the next computation overwrites.
  * - Several shortest paths may be optimal, and a tie between two meetings of
  *   equal length keeps the one the searches reached first.
  * - The module keeps no global state. Concurrent calls are safe provided
@@ -792,6 +794,10 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * - The detection costs one more traversal of the edge list, it runs only when
  *   NegativeCycles is not NULL, and it reports that a cycle exists rather than
  *   which cycle it is.
+ * - A non-finite weight prices no path and leaves its edge unrelaxed, so a
+ *   minus infinity is an infinite weight and not a negative one: it is skipped
+ *   like a NaN, does not become a distance, and does not signal a negative
+ *   cycle.
  * - The module keeps no global state. Concurrent calls are safe provided
  *   WeightFunction is thread-safe, and each call owns its workspace.
  *

@@ -132,6 +132,9 @@ DijkstraExpandFrontier(const GraphSupport   *AdjacencySupport,
     } else {
       Weight = (double)1.0;
     }
+    if (!isfinite(Weight)) {
+      continue;
+    }
     if (Weight < (double)0.0) {
       return FrontierRejected;
     }
@@ -414,6 +417,9 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
       } else {
         Weight = (double)1.0;
       }
+      if (!isfinite(Weight)) {
+        continue;
+      }
       CandidateDistance = Distance[Origin] + Weight;
       if (CandidateDistance < Distance[Destination]) {
         Distance[Destination] = CandidateDistance;
@@ -437,6 +443,9 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
         Weight = WeightFunction(Support, Origin, Destination, UserContext);
       } else {
         Weight = (double)1.0;
+      }
+      if (!isfinite(Weight)) {
+        continue;
       }
       CandidateDistance = Distance[Origin] + Weight;
       if (CandidateDistance < Distance[Destination]) {

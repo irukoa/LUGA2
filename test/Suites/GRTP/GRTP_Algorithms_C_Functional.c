@@ -522,9 +522,9 @@ TEST(GRTPDijkstraNonFiniteWeights) {
   /*
       A ---(?)---> B
 
-      A NaN or positive infinite weight prices no path, because no candidate
-      distance compares below the current one. Minus infinity is a negative
-      weight, and a negative weight rejects the run.
+      A non-finite weight prices no path: NaN, positive infinity and negative
+      infinity all leave the edge unrelaxed, and a finite negative weight
+      rejects the run.
   */
 
   Builder = NewGraphSupportBuilder(2);
@@ -559,8 +559,10 @@ TEST(GRTPDijkstraNonFiniteWeights) {
   ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)-INFINITY;
-  ASSERT(!GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                        WeightFunction, (void *)&Context));
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                         WeightFunction, (void *)&Context));
+  ASSERT(isinf(Distance[1]));
+  ASSERT(Parent[1] == UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)2.0;
   ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
@@ -1860,8 +1862,93 @@ TEST(GRTPBellmanFordNegativeCycle) {
   ASSERT_X(!Support);
 }
 
+TEST(GRTPBellmanFordNonFiniteWeights) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  CustomContext        Context   = {0};
+  size_t               EdgeIndex;
+  size_t               ChainEdgeIndex;
+  bool                 NegativeCycles;
+  const double        *Distance = NULL;
+  const size_t        *Parent   = NULL;
+
+  /*
+      A ---(?)---> B ---1---> C
+
+      A non-finite weight prices no path, and minus infinity is an infinite
+      weight rather than a negative one: it leaves the edge unrelaxed, so B
+      stays unreachable and C cannot be reached through B either. A finite
+      weight then prices the whole chain normally on the same workspace.
+  */
+
+  Builder = NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &ChainEdgeIndex));
+  Context.Weights[ChainEdgeIndex] = (double)1.0;
+
+  Workspace = NewGraphWorkspace(3);
+  ASSERT_X(Workspace);
+
+  Context.Weights[EdgeIndex] = (double)NAN;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(Distance[1] == INFINITY);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  Context.Weights[EdgeIndex] = (double)INFINITY;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(Distance[1] == INFINITY);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  Context.Weights[EdgeIndex] = (double)-INFINITY;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(Distance[1] == INFINITY);
+  ASSERT(Distance[2] == INFINITY);
+  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[2] == UnreachableVertex);
+
+  Context.Weights[EdgeIndex] = (double)2.0;
+  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(!NegativeCycles);
+  ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[2] - (double)3.0) < 10 * DBL_EPSILON);
+  ASSERT(Parent[1] == 0);
+  ASSERT(Parent[2] == 1);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBellmanFordSuite,
            GRTPBellmanFordIsolatedVertices,
            GRTPBellmanFordUnitWeightsCycle,
            GRTPBellmanFordDirectedDisjointComponents,
-           GRTPBellmanFordNegativeCycle);
+           GRTPBellmanFordNegativeCycle,
+           GRTPBellmanFordNonFiniteWeights);

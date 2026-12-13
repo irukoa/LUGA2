@@ -1475,6 +1475,138 @@ TEST_E(GRTPFortranBellmanFordNegativeCycleDetected)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranBellmanFordNonFiniteWeights)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, &
+                                           IEEE_VALUE, &
+                                           IEEE_QUIET_NAN, &
+                                           IEEE_POSITIVE_INF, &
+                                           IEEE_NEGATIVE_INF
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBellmanFord, GraphWeightFunction, &
+                            C_SIZE_T, C_DOUBLE, UnreachableVertex
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  procedure(GraphWeightFunction), pointer :: Weight
+  integer(C_SIZE_T)         :: Parent(3), EdgeIndex
+  real(C_DOUBLE)            :: Distance(3), EdgeWeights(2)
+  logical                   :: HasNegativeCycles, Success
+
+  !A ---(?)---> B ---1---> C. A non-finite weight prices no path, and minus
+  !infinity is an infinite weight rather than a negative one: B stays
+  !unreachable and C cannot be reached through B either.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  EdgeWeights = 1.0_C_DOUBLE
+  ASSERT_X(Support%EdgeIndex(0_C_SIZE_T, 1_C_SIZE_T, EdgeIndex))
+
+  call Workspace%New(3_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  Weight => EdgeTableWeight
+
+  EdgeWeights(EdgeIndex + 1_C_SIZE_T) = &
+    IEEE_VALUE(1.0_C_DOUBLE, IEEE_QUIET_NAN)
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(.not.IEEE_IS_FINITE(Distance(2)))
+  ASSERT(Distance(2) > 0.0_C_DOUBLE)
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == UnreachableVertex)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  EdgeWeights(EdgeIndex + 1_C_SIZE_T) = &
+    IEEE_VALUE(1.0_C_DOUBLE, IEEE_POSITIVE_INF)
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  ASSERT(.not.IEEE_IS_FINITE(Distance(2)))
+  ASSERT(Distance(2) > 0.0_C_DOUBLE)
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == UnreachableVertex)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  EdgeWeights(EdgeIndex + 1_C_SIZE_T) = &
+    IEEE_VALUE(1.0_C_DOUBLE, IEEE_NEGATIVE_INF)
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  ASSERT(.not.IEEE_IS_FINITE(Distance(2)))
+  ASSERT(Distance(2) > 0.0_C_DOUBLE)
+  ASSERT(.not.IEEE_IS_FINITE(Distance(3)))
+  ASSERT(Distance(3) > 0.0_C_DOUBLE)
+  ASSERT(Parent(2) == UnreachableVertex)
+  ASSERT(Parent(3) == UnreachableVertex)
+
+  EdgeWeights(EdgeIndex + 1_C_SIZE_T) = 2.0_C_DOUBLE
+
+  Success = GraphBellmanFord(Workspace, Support, [0_C_SIZE_T], Weight, &
+                             NegativeCycles = HasNegativeCycles)
+  ASSERT_X(Success)
+  ASSERT(.not.HasNegativeCycles)
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(3) - 3.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+  ASSERT(Parent(3) == 1_C_SIZE_T)
+
+  Weight => null()
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+
+  contains
+
+    function EdgeTableWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      integer(C_SIZE_T) :: LocalEdgeIndex
+
+      WeightValue = 1.0_C_DOUBLE
+      if (Support%EdgeIndex(Origin, Destination, LocalEdgeIndex)) then
+        WeightValue = EdgeWeights(LocalEdgeIndex + 1_C_SIZE_T)
+      endif
+    end function EdgeTableWeight
+#endif
+END_TEST_E
+
 TEST_E(GRTPFortranDijkstraRejectsNegativeWeight)
 #ifdef TSD_FORTRAN_IMPL
   use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
@@ -1680,5 +1812,6 @@ TEST_SUITE(GRTPFortranBellmanFordSuite,
            GRTPFortranBellmanFordIsolatedVertices,
            GRTPFortranBellmanFordUnitWeightsCycle,
            GRTPFortranBellmanFordDirectedDisjointComponents,
-           GRTPFortranBellmanFordNegativeCycleDetected);
+           GRTPFortranBellmanFordNegativeCycleDetected,
+           GRTPFortranBellmanFordNonFiniteWeights);
 #endif

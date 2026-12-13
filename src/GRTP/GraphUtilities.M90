@@ -545,13 +545,13 @@ module GraphUtilities
   !< smallest over all paths. There is no tolerance, and the only error is the
   !< rounding of at most VertexCount - 1 additions accumulated along a path. A
   !< NaN or infinite weight leaves its edge unrelaxed, so that edge prices no
-  !< path, and a negative weight is rejected.
+  !< path, and a finite negative weight is rejected.
   !<
   interface
     !Note: A weight is read only when the search expands the vertex it leaves,
-    !      so a negative one stops the search there: the function returns
-    !      .FALSE., and the workspace keeps a partial tree which the next
-    !      computation overwrites.
+    !      so a finite negative one stops the search there: the function
+    !      returns .FALSE., and the workspace keeps a partial tree which the
+    !      next computation overwrites.
     !Note: Several shortest-path trees may be optimal, and the one reported is
     !      the one the relaxations built.
     !Note: The module keeps no global state: concurrent calls are safe provided
@@ -559,7 +559,7 @@ module GraphUtilities
     !Note: The function returns .FALSE. when Workspace or Support is not
     !      initialized, when Workspace holds fewer vertices than Support, when
     !      size(Source) is zero, when a source is not a vertex of the support,
-    !      or when the search reads a negative weight.
+    !      or when the search reads a finite negative weight.
     recursive module function GraphDijkstra(Workspace, &
                                             Support, &
                                             Source, &
@@ -616,7 +616,7 @@ module GraphUtilities
   !< tolerance: the stopping rule is a proof of optimality for non-negative
   !< weights, and the reported distance is a sum of at most VertexCount - 1
   !< edge weights, so the only error is the rounding of the additions. A NaN
-  !< or infinite weight leaves its edge unrelaxed; a negative weight is
+  !< or infinite weight leaves its edge unrelaxed; a finite negative weight is
   !< rejected.
   !<
   interface
@@ -629,9 +629,9 @@ module GraphUtilities
     !      TransposeSupport: a callback may price an edge by querying the graph
     !      it was written for.
     !Note: A weight is read only when a search expands the vertex the forward
-    !      edge leaves, so a negative one stops the run: the function returns
-    !      .FALSE., and both workspaces keep a partial tree which the next
-    !      computation overwrites.
+    !      edge leaves, so a finite negative one stops the run: the function
+    !      returns .FALSE., and both workspaces keep a partial tree which the
+    !      next computation overwrites.
     !Note: Several shortest paths may be optimal, and a tie between two
     !      meetings of equal length keeps the one the searches reached first.
     !Note: The outputs are assigned only when the function returns .TRUE., and
@@ -647,7 +647,8 @@ module GraphUtilities
     !      a workspace holds fewer vertices than its support, when the two
     !      supports have different vertex or edge counts, when Source or Target
     !      is not a vertex of its graph, when ShortestPath is shorter than the
-    !      vertex count of the graph, or when a search reads a negative weight.
+    !      vertex count of the graph, or when a search reads a finite negative
+    !      weight.
     recursive module function GraphBidirectionalDijkstra(ForwardWorkspace, &
                                                          Support, &
                                                          BackwardWorkspace, &
@@ -723,6 +724,10 @@ module GraphUtilities
     !Note: The detection costs one more traversal of the edge list, runs only
     !      when NegativeCycles is present, and reports that a cycle exists
     !      rather than which cycle it is.
+    !Note: A non-finite weight prices no path and leaves its edge unrelaxed, so
+    !      a minus infinity is an infinite weight and not a negative one: it is
+    !      skipped like a NaN, does not become a distance, and does not signal a
+    !      negative cycle.
     !Note: The module keeps no global state: concurrent calls are safe provided
     !      the weight function is thread-safe, and each call owns its workspace.
     !Note: The function returns .FALSE. when Workspace or Support is not
