@@ -46,7 +46,7 @@ Provides Hermitian diagonalization (`HermitianEigendecomposition`), Schur decomp
 
 Directed graph topology construction and shortest-path algorithms.
 
-- **Topology** — `GraphSupportBuilder` incrementally builds a directed graph by adding and removing edges (self-loops allowed, parallel edges rejected) and finalizes it into an immutable `GraphSupport` instance with compact, sorted neighbor lists enabling efficient traversal and binary-search edge lookup.
+- **Topology** — `GraphSupportBuilder` incrementally builds a directed graph by adding and removing edges (self-loops allowed, parallel edges rejected) and finalizes it into an immutable `GraphSupport` instance with compact, sorted neighbor lists enabling efficient traversal and binary-search edge lookup. `GraphSupportTranspose` builds the same graph with every edge reversed, as a support of its own which the caller frees.
 - **Algorithms** — Dijkstra (single- and multi-source), bidirectional Dijkstra (with shortest-path reconstruction), and Bellman–Ford (with optional reachable negative-cycle detection). A reusable `GraphWorkspace` holds all temporary and output data to avoid repeated allocations across computations.
 
 ## Tight-Binding Crystal Interpolation (TBCI)
@@ -117,7 +117,7 @@ Building and installing require:
 - GNU Make.
 - GNU Binutils (`ar`, `nm`, `objcopy`).
 - A GCC-compatible C and Fortran toolchain (e.g. GCC/GFortran); dependency generation invokes `gcc` directly.
-- A POSIX shell and standard utilities (`mkdir`, `cp`, `mv`, `rm`, `printf`, `sed`, `awk`).
+- A POSIX shell and standard utilities (`mkdir`, `cp`, `mv`, `rm`, `printf`, `sed`, `awk`). `Install.sh` additionally uses `nproc` to size the build.
 - A Fortran2023 (ISO/IEC 1539:2023) compliant compiler (GFortran preferred).
 
 ## Installing
@@ -170,7 +170,7 @@ The C headers use `size_t` for counts, sizes, and zero-based identifiers. The Fo
 C callers must therefore keep such arguments within `HUGE(0_C_SIZE_T)`. This applies to the C entry points implemented in Fortran:
 
 - `EINT` and `EINT_P`: `Count`.
-- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`.
+- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`; `PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `MadsMinimization`: `Dimension` and `MaxIterations`.
 - `HermitianEigendecomposition`, `SchurDecomposition`, `SVDecomposition`, and `GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `DegeneracyGrouping`: `Dimension`.
 - `TBCrystalHamiltonian` and `TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
 

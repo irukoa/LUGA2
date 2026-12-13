@@ -377,6 +377,13 @@ TEST(NewGraphSupport_BadInput) {
   ASSERT(!Support);
 }
 
+TEST(NewGraphSupportTranspose_BadInput) {
+  GraphSupport *Transpose = NULL;
+
+  Transpose = NewGraphSupportTranspose(NULL);
+  ASSERT(!Transpose);
+}
+
 TEST_F(StructuralCtx,
        NewGraphSupport_MallocFail1) {
   (void)ContextData;
@@ -538,10 +545,243 @@ TEST_F(StructuralCtx,
   ASSERT_X(!Builder);
 }
 
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MallocFail1) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMalloc(1);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MallocFail2) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMalloc(2);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MallocFail3) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMalloc(3);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MallocFail4) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMalloc(4);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_AddOverflowFail1) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleAddOverflow(1);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_AddOverflowFail2) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleAddOverflow(2);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_AddOverflowFail3) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  // The third addition is the first step of the prefix sum: the count of the
+  // single edge is added to the offset of vertex 0.
+  SetFallibleAddOverflow(3);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MulOverflowFail1) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMulOverflow(1);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MulOverflowFail2) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMulOverflow(2);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST_F(StructuralCtx,
+       NewGraphSupportTranspose_MulOverflowFail3) {
+  (void)ContextData;
+  GraphSupportBuilder *Builder   = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupport        *Transpose = NULL;
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  SetFallibleMulOverflow(3);
+  Transpose = NewGraphSupportTranspose(Support);
+  ASSERT(!Transpose);
+
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GraphSupportContractSuite,
            FreeGraphSupport_BadInput,
            FreeGraphSupport_Nominal,
            NewGraphSupport_BadInput,
+           NewGraphSupportTranspose_BadInput,
            GraphSupportGetVertexCount_BadInput,
            GraphSupportGetEdgeCount_BadInput,
            GraphSupportGetNeighborCount_BadInput,
@@ -557,4 +797,14 @@ TEST_SUITE(GraphSupportAllocationSuite,
            NewGraphSupport_AddOverflowFail1,
            NewGraphSupport_MulOverflowFail1,
            NewGraphSupport_AddOverflowFail2,
-           NewGraphSupport_MulOverflowFail2);
+           NewGraphSupport_MulOverflowFail2,
+           NewGraphSupportTranspose_MallocFail1,
+           NewGraphSupportTranspose_MallocFail2,
+           NewGraphSupportTranspose_MallocFail3,
+           NewGraphSupportTranspose_MallocFail4,
+           NewGraphSupportTranspose_AddOverflowFail1,
+           NewGraphSupportTranspose_AddOverflowFail2,
+           NewGraphSupportTranspose_AddOverflowFail3,
+           NewGraphSupportTranspose_MulOverflowFail1,
+           NewGraphSupportTranspose_MulOverflowFail2,
+           NewGraphSupportTranspose_MulOverflowFail3);

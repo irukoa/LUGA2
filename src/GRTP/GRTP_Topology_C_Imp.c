@@ -318,6 +318,93 @@ cleanup:
   return NULL;
 }
 
+GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
+  GraphSupport *Transpose = NULL;
+  size_t       *Cursor    = NULL;
+  size_t        i, j, Origin, Destination, Count, Offset, Size;
+
+  if (!Support) {
+    return NULL;
+  }
+  Transpose = (GraphSupport *)Core_Malloc(sizeof(GraphSupport));
+  if (!Transpose) {
+    return NULL;
+  }
+  Transpose->VertexCount            = Support->VertexCount;
+  Transpose->EdgeCount              = Support->EdgeCount;
+  Transpose->VertexOffsets          = NULL;
+  Transpose->FlatVertexConnectivity = NULL;
+  if (Core_AddOverflow(Transpose->VertexCount, 1, &Size)) {
+    goto cleanup;
+  }
+  if (Core_MulOverflow(Size, sizeof(size_t), &Size)) {
+    goto cleanup;
+  }
+  Transpose->VertexOffsets = (size_t *)Core_Malloc(Size);
+  if (!Transpose->VertexOffsets) {
+    goto cleanup;
+  }
+  for (i = 0; i <= Transpose->VertexCount; i++) {
+    Transpose->VertexOffsets[i] = 0;
+  }
+  // Pass 1: the in-degree of every vertex, held one slot up so that the prefix
+  // sum below turns the counts into offsets in place.
+  for (i = 0; i < Transpose->EdgeCount; i++) {
+    Destination = Support->FlatVertexConnectivity[i];
+    if (Core_AddOverflow(Transpose->VertexOffsets[Destination + 1], 1,
+                         &Count)) {
+      goto cleanup;
+    }
+    Transpose->VertexOffsets[Destination + 1] = Count;
+  }
+  for (i = 1; i <= Transpose->VertexCount; i++) {
+    if (Core_AddOverflow(Transpose->VertexOffsets[i],
+                         Transpose->VertexOffsets[i - 1], &Count)) {
+      goto cleanup;
+    }
+    Transpose->VertexOffsets[i] = Count;
+  }
+  if (Transpose->EdgeCount > 0) {
+    if (Core_MulOverflow(Transpose->EdgeCount, sizeof(size_t), &Size)) {
+      goto cleanup;
+    }
+    Transpose->FlatVertexConnectivity = (size_t *)Core_Malloc(Size);
+    if (!Transpose->FlatVertexConnectivity) {
+      goto cleanup;
+    }
+  }
+  if (Core_MulOverflow(Transpose->VertexCount, sizeof(size_t), &Size)) {
+    goto cleanup;
+  }
+  Cursor = (size_t *)Core_Malloc(Size);
+  if (!Cursor) {
+    goto cleanup;
+  }
+  for (i = 0; i < Transpose->VertexCount; i++) {
+    Cursor[i] = Transpose->VertexOffsets[i];
+  }
+  // Pass 2: a scatter that writes each edge where its destination row expects
+  // it. The origins ascend and the rows of Support are sorted, so every row of
+  // the result comes out sorted and needs no sort of its own.
+  for (Origin = 0; Origin < Transpose->VertexCount; Origin++) {
+    for (j = Support->VertexOffsets[Origin];
+         j < Support->VertexOffsets[Origin + 1]; j++) {
+      Destination = Support->FlatVertexConnectivity[j];
+      Offset      = Cursor[Destination];
+      Transpose->FlatVertexConnectivity[Offset] = Origin;
+      Cursor[Destination]                       = Offset + 1;
+    }
+  }
+  free(Cursor);
+  return Transpose;
+cleanup:
+  free(Cursor);
+  free(Transpose->VertexOffsets);
+  free(Transpose->FlatVertexConnectivity);
+  free(Transpose);
+  return NULL;
+}
+
 size_t GraphSupportGetVertexCount(const GraphSupport *Support) {
   if (!Support) {
     return 0;

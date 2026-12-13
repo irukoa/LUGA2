@@ -22,10 +22,12 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
   contains
 
   !< Weighting callback exposed to C.
+  !<
   !< Declared in the ancestor module with the BIND attribute and implemented
   !< here as a separate module procedure, thus reachable through a plain code
   !< address. All the call state travels through the opaque user context
   !< pointer. Shared by every graph algorithm.
+  !<
   !< RECURSIVE so that each invocation owns its locals even when a weight
   !< function starts a nested algorithm run.
   module procedure FortranWeightCallback
@@ -175,6 +177,16 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     if (C_ASSOCIATED(Support%OpaqueHandle)) Support%Owner = .true.
   end procedure FortranNewGraphSupport
 
+  module procedure GraphSupportTranspose
+    if (C_ASSOCIATED(Transpose%OpaqueHandle, Support%OpaqueHandle)) return
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) call FortranFreeGraphSupport(Transpose)
+
+    Transpose%OpaqueHandle = NewGraphSupportTranspose_C(Support%OpaqueHandle)
+
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) Transpose%Init  = .true.
+    if (C_ASSOCIATED(Transpose%OpaqueHandle)) Transpose%Owner = .true.
+  end procedure GraphSupportTranspose
+
   module procedure FortranGraphSupportInitialized
     Initialized = Support%Init
   end procedure FortranGraphSupportInitialized
@@ -266,11 +278,11 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
   module procedure FortranNewGraphWorkspace
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) call FortranFreeGraphWorkspace(Workspace)
 
-    Workspace%OpaqueHandle = NewGraphWorkspace(SupportHandle = Support%OpaqueHandle)
+    Workspace%OpaqueHandle = NewGraphWorkspace(VertexCount = VertexCount)
 
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%Init        = .true.
     if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%Owner       = .true.
-    if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%VertexCount = Support%VertexCount()
+    if (C_ASSOCIATED(Workspace%OpaqueHandle)) Workspace%VertexCount = VertexCount
   end procedure FortranNewGraphWorkspace
 
   module procedure FortranGraphWorkspaceInitialized
@@ -334,6 +346,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphDijkstra_C(WorkspaceHandle = Workspace%OpaqueHandle, &
+                              SupportHandle = Support%OpaqueHandle, &
                               SourceCount = size(Source, KIND = C_SIZE_T), &
                               Source = Source, &
                               WeightFunction = WeightFunctionPtr, &
@@ -355,11 +368,9 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     if (.not.ForwardWorkspace%Initialized()) return
     if (.not.BackwardWorkspace%Initialized()) return
 
-    if (ForwardWorkspace%VertexCount /= &
-        BackwardWorkspace%VertexCount) return
-
     ShortestPathHandle = C_NULL_PTR
     if (present(ShortestPath)) then
+      if (size(ShortestPath, KIND = C_SIZE_T) < Support%VertexCount()) return
       if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1_C_SIZE_T), C_SIZE_T), &
                                      B   = max(1_C_SIZE_T, ForwardWorkspace%VertexCount), &
                                      Res = BufferSize))) return
@@ -387,7 +398,9 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBidirectionalDijkstra_C(ForwardHandle = ForwardWorkspace%OpaqueHandle, &
+                                           SupportHandle = Support%OpaqueHandle, &
                                            BackwardHandle = BackwardWorkspace%OpaqueHandle, &
+                                           TransposeSupportHandle = TransposeSupport%OpaqueHandle, &
                                            Source = Source, &
                                            Target = Target, &
                                            WeightFunction = WeightFunctionPtr, &
@@ -438,6 +451,7 @@ submodule (GraphUtilities:GRTP_C_Interfaces) GRTP_F_Implementation
     endif
 
     Success = GraphBellmanFord_C(WorkspaceHandle = Workspace%OpaqueHandle, &
+                                 SupportHandle = Support%OpaqueHandle, &
                                  SourceCount = size(Source, KIND = C_SIZE_T), &
                                  Source = Source, &
                                  WeightFunction = WeightFunctionPtr, &

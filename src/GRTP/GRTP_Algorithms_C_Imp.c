@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 struct GraphWorkspace {
-  const GraphSupport   *Support;
+  size_t                VertexCount;
   IndexedMinBinaryHeap *Heap;
   double               *Distance;
   size_t               *Parent;
@@ -23,24 +23,23 @@ void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference) {
   }
 }
 
-GraphWorkspace *NewGraphWorkspace(const GraphSupport *Support) {
+GraphWorkspace *NewGraphWorkspace(const size_t VertexCount) {
   GraphWorkspace *Workspace = NULL;
-  size_t          VertexCount, Size;
+  size_t          Size;
   bool            AllocatedWorkspace = false;
   bool            AllocatedHeap      = false;
   bool            AllocatedDistance  = false;
 
-  if (!Support) {
+  if (VertexCount == 0) {
     return NULL;
   }
-  VertexCount = GraphSupportGetVertexCount(Support);
-  Workspace   = (GraphWorkspace *)Core_Malloc(sizeof(GraphWorkspace));
+  Workspace = (GraphWorkspace *)Core_Malloc(sizeof(GraphWorkspace));
   if (!Workspace) {
     return NULL;
   }
-  AllocatedWorkspace = true;
-  Workspace->Support = Support;
-  Workspace->Heap    = NewIndexedMinBinaryHeap(VertexCount);
+  AllocatedWorkspace     = true;
+  Workspace->VertexCount = VertexCount;
+  Workspace->Heap        = NewIndexedMinBinaryHeap(VertexCount);
   if (!Workspace->Heap) {
     goto cleanup;
   }
@@ -85,13 +84,29 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace) {
   return (const size_t *)Workspace->Parent;
 }
 
-static bool DijkstraExpandFrontier(const GraphSupport   *Support,
-                                   GraphWeightFunction   WeightFunction,
-                                   void                 *UserContext,
-                                   IndexedMinBinaryHeap *Heap,
-                                   double               *Distance,
-                                   size_t               *Parent,
-                                   size_t               *ExpandedVertex) {
+// The outcome of a frontier expansion: reject is a failure, exhausted is not.
+typedef enum {
+  FrontierExpanded,
+  FrontierExhausted,
+  FrontierRejected
+} FrontierOutcome;
+
+// AdjacencySupport supplies the edges the frontier follows: Support going
+// forward, TransposeSupport going backward. WeightingSupport supplies their
+// costs and is always the forward Support, because a weighting belongs to the
+// graph and not to the direction of the search; ReverseEndpoints swaps the
+// endpoints handed to the callback, so that a reverse edge is priced as the
+// forward edge it mirrors.
+static FrontierOutcome
+DijkstraExpandFrontier(const GraphSupport   *AdjacencySupport,
+                       const GraphSupport   *WeightingSupport,
+                       GraphWeightFunction   WeightFunction,
+                       const bool            ReverseEndpoints,
+                       void                 *UserContext,
+                       IndexedMinBinaryHeap *Heap,
+                       double               *Distance,
+                       size_t               *Parent,
+                       size_t               *ExpandedVertex) {
   size_t        Vertex, NeighborCount, Neighbor, i;
   double        Priority, Weight, CandidateDistance;
   const size_t *NeighborIndices = NULL;
@@ -99,16 +114,26 @@ static bool DijkstraExpandFrontier(const GraphSupport   *Support,
   Priority = UnreachableDistance;
   IndexedMinBinaryHeapExtractMinimum(Heap, &Vertex, &Priority);
   if (isinf(Priority)) {
-    return true;
+    return FrontierExhausted;
   }
-  NeighborCount   = GraphSupportGetNeighborCount(Support, Vertex);
-  NeighborIndices = (const size_t *)GraphSupportGetNeighbors(Support, Vertex);
+  NeighborCount = GraphSupportGetNeighborCount(AdjacencySupport, Vertex);
+  NeighborIndices =
+      (const size_t *)GraphSupportGetNeighbors(AdjacencySupport, Vertex);
   for (i = 0; i < NeighborCount; i++) {
     Neighbor = NeighborIndices[i];
     if (WeightFunction) {
-      Weight = fabs(WeightFunction(Support, Vertex, Neighbor, UserContext));
+      if (ReverseEndpoints) {
+        Weight =
+            WeightFunction(WeightingSupport, Neighbor, Vertex, UserContext);
+      } else {
+        Weight =
+            WeightFunction(WeightingSupport, Vertex, Neighbor, UserContext);
+      }
     } else {
       Weight = (double)1.0;
+    }
+    if (Weight < (double)0.0) {
+      return FrontierRejected;
     }
     CandidateDistance = Weight + Priority;
     if (CandidateDistance < Distance[Neighbor]) {
@@ -120,7 +145,7 @@ static bool DijkstraExpandFrontier(const GraphSupport   *Support,
   if (ExpandedVertex) {
     *ExpandedVertex = Vertex;
   }
-  return false;
+  return FrontierExpanded;
 }
 
 static bool GraphDijkstra_Impl(const GraphSupport   *Support,
@@ -131,7 +156,8 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
                                IndexedMinBinaryHeap *Heap,
                                double               *Distance,
                                size_t               *Parent) {
-  size_t VertexCount, i;
+  size_t          VertexCount, i;
+  FrontierOutcome Outcome = FrontierExpanded;
 
   VertexCount = GraphSupportGetVertexCount(Support);
   IndexedMinBinaryHeapInitialize(Heap);
@@ -146,33 +172,34 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
     Distance[Source[i]] = (double)0.0;
     IndexedMinBinaryHeapDecreaseKey(Heap, Source[i], (double)0.0);
   }
-  while (!IndexedMinBinaryHeapIsEmpty(Heap)) {
-    if (DijkstraExpandFrontier(Support, WeightFunction, UserContext, Heap,
-                               Distance, Parent, NULL)) {
-      break;
-    }
+  while ((!IndexedMinBinaryHeapIsEmpty(Heap)) &&
+         (Outcome == FrontierExpanded)) {
+    Outcome = DijkstraExpandFrontier(Support, Support, WeightFunction, false,
+                                     UserContext, Heap, Distance, Parent, NULL);
   }
-  return true;
+  return (Outcome != FrontierRejected);
 }
 
-static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
-                                            const GraphSupport *BackwardSupport,
-                                            GraphWeightFunction WeightFunction,
-                                            void               *UserContext,
-                                            const size_t        Source,
-                                            const size_t        Target,
-                                            IndexedMinBinaryHeap *ForwardHeap,
-                                            double *ForwardDistance,
-                                            size_t *ForwardParent,
-                                            IndexedMinBinaryHeap *BackwardHeap,
-                                            double *BackwardDistance,
-                                            size_t *BackwardParent,
-                                            double *Distance,
-                                            size_t *Meeting) {
+static bool
+GraphBidirectionalDijkstra_Impl(const GraphSupport   *Support,
+                                const GraphSupport   *TransposeSupport,
+                                GraphWeightFunction   WeightFunction,
+                                void                 *UserContext,
+                                const size_t          Source,
+                                const size_t          Target,
+                                IndexedMinBinaryHeap *ForwardHeap,
+                                double               *ForwardDistance,
+                                size_t               *ForwardParent,
+                                IndexedMinBinaryHeap *BackwardHeap,
+                                double               *BackwardDistance,
+                                size_t               *BackwardParent,
+                                double               *Distance,
+                                size_t               *Meeting) {
   size_t VertexCount, ExpandedVertex, BestMeeting, i;
   double ForwardPriority, BackwardPriority, TotalDistance, BestDistance;
+  FrontierOutcome Outcome = FrontierExpanded;
 
-  VertexCount = GraphSupportGetVertexCount(ForwardSupport);
+  VertexCount = GraphSupportGetVertexCount(Support);
   if ((Source >= VertexCount) || (Target >= VertexCount)) {
     return false;
   }
@@ -202,13 +229,17 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
       break;
     }
     if (ForwardPriority <= BackwardPriority) {
-      DijkstraExpandFrontier(ForwardSupport, WeightFunction, UserContext,
-                             ForwardHeap, ForwardDistance, ForwardParent,
-                             &ExpandedVertex);
+      Outcome = DijkstraExpandFrontier(
+          Support, Support, WeightFunction, false, UserContext, ForwardHeap,
+          ForwardDistance, ForwardParent, &ExpandedVertex);
     } else {
-      DijkstraExpandFrontier(BackwardSupport, WeightFunction, UserContext,
-                             BackwardHeap, BackwardDistance, BackwardParent,
-                             &ExpandedVertex);
+      // Walk the transpose, price with the forward graph.
+      Outcome = DijkstraExpandFrontier(
+          TransposeSupport, Support, WeightFunction, true, UserContext,
+          BackwardHeap, BackwardDistance, BackwardParent, &ExpandedVertex);
+    }
+    if (Outcome != FrontierExpanded) {
+      break;
     }
     if ((!isinf(ForwardDistance[ExpandedVertex])) &&
         (!isinf(BackwardDistance[ExpandedVertex]))) {
@@ -220,17 +251,24 @@ static bool GraphBidirectionalDijkstra_Impl(const GraphSupport *ForwardSupport,
       }
     }
   }
+  if (Outcome == FrontierRejected) {
+    return false;
+  }
   *Distance = BestDistance;
   *Meeting  = BestMeeting;
   return true;
 }
 
 bool GraphDijkstra(GraphWorkspace     *Workspace,
+                   const GraphSupport *Support,
                    const size_t        SourceCount,
                    const size_t        Source[SourceCount],
                    GraphWeightFunction WeightFunction,
                    void               *UserContext) {
   if (!Workspace) {
+    return false;
+  }
+  if (!Support) {
     return false;
   }
   if (SourceCount == 0) {
@@ -239,13 +277,18 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
   if (!Source) {
     return false;
   }
-  return GraphDijkstra_Impl(Workspace->Support, WeightFunction, UserContext,
-                            SourceCount, Source, Workspace->Heap,
-                            Workspace->Distance, Workspace->Parent);
+  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+    return false;
+  }
+  return GraphDijkstra_Impl(Support, WeightFunction, UserContext, SourceCount,
+                            Source, Workspace->Heap, Workspace->Distance,
+                            Workspace->Parent);
 }
 
 bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
+                                const GraphSupport *Support,
                                 GraphWorkspace     *BackwardWorkspace,
+                                const GraphSupport *TransposeSupport,
                                 const size_t        Source,
                                 const size_t        Target,
                                 GraphWeightFunction WeightFunction,
@@ -260,26 +303,39 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
   if (!ForwardWorkspace) {
     return Status;
   }
+  if (!Support) {
+    return Status;
+  }
   if (!BackwardWorkspace) {
+    return Status;
+  }
+  if (!TransposeSupport) {
     return Status;
   }
   if (ForwardWorkspace == BackwardWorkspace) {
     return Status;
   }
-  if (GraphSupportGetVertexCount(ForwardWorkspace->Support) !=
-      GraphSupportGetVertexCount(BackwardWorkspace->Support)) {
+  if (ForwardWorkspace->VertexCount < GraphSupportGetVertexCount(Support)) {
     return Status;
   }
-  if (GraphSupportGetEdgeCount(ForwardWorkspace->Support) !=
-      GraphSupportGetEdgeCount(BackwardWorkspace->Support)) {
+  if (BackwardWorkspace->VertexCount <
+      GraphSupportGetVertexCount(TransposeSupport)) {
+    return Status;
+  }
+  if (GraphSupportGetVertexCount(Support) !=
+      GraphSupportGetVertexCount(TransposeSupport)) {
+    return Status;
+  }
+  if (GraphSupportGetEdgeCount(Support) !=
+      GraphSupportGetEdgeCount(TransposeSupport)) {
     return Status;
   }
   Status = GraphBidirectionalDijkstra_Impl(
-      ForwardWorkspace->Support, BackwardWorkspace->Support, WeightFunction,
-      UserContext, Source, Target, ForwardWorkspace->Heap,
-      ForwardWorkspace->Distance, ForwardWorkspace->Parent,
-      BackwardWorkspace->Heap, BackwardWorkspace->Distance,
-      BackwardWorkspace->Parent, &Distance, &Meeting);
+      Support, TransposeSupport, WeightFunction, UserContext, Source, Target,
+      ForwardWorkspace->Heap, ForwardWorkspace->Distance,
+      ForwardWorkspace->Parent, BackwardWorkspace->Heap,
+      BackwardWorkspace->Distance, BackwardWorkspace->Parent, &Distance,
+      &Meeting);
   if (Status) {
     if (Meeting != UnreachableVertex) {
       ForwardSteps = 0;
@@ -393,6 +449,7 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
 }
 
 bool GraphBellmanFord(GraphWorkspace     *Workspace,
+                      const GraphSupport *Support,
                       const size_t        SourceCount,
                       const size_t        Source[SourceCount],
                       GraphWeightFunction WeightFunction,
@@ -401,13 +458,19 @@ bool GraphBellmanFord(GraphWorkspace     *Workspace,
   if (!Workspace) {
     return false;
   }
+  if (!Support) {
+    return false;
+  }
   if (SourceCount == 0) {
     return false;
   }
   if (!Source) {
     return false;
   }
-  return GraphBellmanFord_Impl(Workspace->Support, WeightFunction, UserContext,
+  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+    return false;
+  }
+  return GraphBellmanFord_Impl(Support, WeightFunction, UserContext,
                                SourceCount, Source, Workspace->Distance,
                                Workspace->Parent, NegativeCycles);
 }

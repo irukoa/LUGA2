@@ -13,18 +13,22 @@ module GraphUtilities
   public :: C_SIZE_T
   public :: C_DOUBLE
 
-  !< Sentinel value representing the absence of a predecessor.
-  !< Used by shortest-path algorithms to indicate that no parent vertex
-  !< exists for a particular vertex.
-  !< Values are provided by the C implementation.
+  !< Absence of a predecessor, in the parent array of a workspace: a source
+  !< and a vertex no source reaches hold it.
+  !< The value comes from the C implementation, which exports it as C_SIZE_MAX.
   integer(C_SIZE_T), protected, bind(C, name="C_SIZE_MAX"), public :: UnreachableVertex
 
-  !< Sentinel value representing the distance to an unreachable vertex.
-  !< Used by shortest-path algorithms to indicate that no path from the
-  !< source vertex exists.
-  !< Values are provided by the C implementation.
+  !< Distance to a vertex no source reaches: positive infinity.
+  !< The value comes from the C implementation, which exports it as C_INFINITY.
   real(C_DOUBLE), protected, bind(C, name="C_INFINITY"), public :: UnreachableDistance
 
+  !< GRAPH TOPOLOGY.
+
+  !< Builder of a directed graph, taken an edge at a time.
+  !<
+  !< Edges are added and removed until the wanted topology is there, and the
+  !< builder is then frozen into a GraphSupport, which leaves it as it was.
+  !<
   type, public :: GraphSupportBuilder
     private
     type(C_PTR) :: OpaqueHandle = C_NULL_PTR
@@ -54,6 +58,7 @@ module GraphUtilities
     end subroutine FortranCopyGraphSupportBuilder
   end interface
 
+  !< Frees the builder and leaves it uninitialized.
   interface
     pure module subroutine FortranFreeGraphSupportBuilder(Builder)
       class(GraphSupportBuilder), intent(inout) :: Builder
@@ -66,13 +71,17 @@ module GraphUtilities
     end subroutine FortranFreeGraphSupportBuilder_Final
   end interface
 
+  !< Allocates a builder for a graph on VertexCount vertices and no edges.
   interface
+    !Note: A zero VertexCount is rejected: the builder is left uninitialized,
+    !      and Initialized reports which way it went.
     pure module subroutine FortranNewGraphSupportBuilder(Builder, VertexCount)
       class(GraphSupportBuilder), intent(inout) :: Builder
       integer(C_SIZE_T),          intent(in)    :: VertexCount
     end subroutine FortranNewGraphSupportBuilder
   end interface
 
+  !< Reports whether the builder is initialized and has not been freed since.
   interface
     pure module function FortranGraphSupportBuilderInitialized(Builder) &
       result(Initialized)
@@ -82,8 +91,13 @@ module GraphUtilities
     end function FortranGraphSupportBuilderInitialized
   end interface
 
+  !< Adds the directed edge Origin -> Destination to the builder.
   interface
     !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: Added is .FALSE., and the builder is unchanged, when the builder is
+    !      not initialized, when a vertex is outside the graph, or when the
+    !      edge is already there. A self-loop is not refused, and parallel
+    !      edges are not representable.
     module function FortranGraphSupportBuilderAddEdge(Builder, Origin, Destination) &
       result(Added)
       class(GraphSupportBuilder), intent(inout) :: Builder
@@ -94,8 +108,11 @@ module GraphUtilities
     end function FortranGraphSupportBuilderAddEdge
   end interface
 
+  !< Removes the directed edge Origin -> Destination from the builder.
   interface
     !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: Removed is .FALSE. when the builder is not initialized, when a
+    !      vertex is outside the graph, or when the builder holds no such edge.
     module function FortranGraphSupportBuilderRemoveEdge(Builder, Origin, Destination) &
       result(Removed)
       class(GraphSupportBuilder), intent(inout) :: Builder
@@ -106,6 +123,7 @@ module GraphUtilities
     end function FortranGraphSupportBuilderRemoveEdge
   end interface
 
+  !< Returns the number of vertices of the builder.
   interface
     pure module function FortranGraphSupportBuilderVertexCount(Builder) &
       result(VertexCount)
@@ -115,7 +133,10 @@ module GraphUtilities
     end function FortranGraphSupportBuilderVertexCount
   end interface
 
+  !< Returns the number of directed edges the builder holds.
   interface
+    !Note: 0 when the builder is not initialized, and when the sum over the
+    !      vertices overflows.
     pure module function FortranGraphSupportBuilderEdgeCount(Builder) &
       result(EdgeCount)
       class(GraphSupportBuilder), intent(in) :: Builder
@@ -124,8 +145,11 @@ module GraphUtilities
     end function FortranGraphSupportBuilderEdgeCount
   end interface
 
+  !< Returns the number of outgoing neighbors of a vertex.
   interface
     !Note: Vertex \in [0, VertexCount - 1].
+    !Note: 0 when the builder is not initialized, or when Vertex is outside
+    !      the graph.
     pure module function FortranGraphSupportBuilderNeighborCount(Builder, Vertex) &
       result(NeighborCount)
       class(GraphSupportBuilder), intent(in) :: Builder
@@ -135,8 +159,12 @@ module GraphUtilities
     end function FortranGraphSupportBuilderNeighborCount
   end interface
 
+  !< Returns the outgoing neighbors of a vertex, in no particular order.
   interface
     !Note: Vertex \in [0, VertexCount - 1].
+    !Note: The result is a copy, of the length NeighborCount reports, and a
+    !      zero-size array when the builder is not initialized or Vertex is
+    !      outside the graph.
     module function FortranGraphSupportBuilderNeighbors(Builder, Vertex) &
       result(Neighbors)
       class(GraphSupportBuilder), intent(in) :: Builder
@@ -146,8 +174,11 @@ module GraphUtilities
     end function FortranGraphSupportBuilderNeighbors
   end interface
 
+  !< Reports whether the builder holds a directed edge.
   interface
     !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: .FALSE. when the builder is not initialized or a vertex is outside
+    !      the graph.
     pure module function FortranGraphSupportBuilderHasEdge(Builder, Origin, Destination) &
       result(HasEdge)
       class(GraphSupportBuilder), intent(in) :: Builder
@@ -158,6 +189,11 @@ module GraphUtilities
     end function FortranGraphSupportBuilderHasEdge
   end interface
 
+  !< Immutable graph topology, in the form the algorithms walk.
+  !<
+  !< The outgoing neighbors of every vertex, sorted ascending, and one
+  !< identifier per edge which the queries resolve in both directions.
+  !<
   type, public :: GraphSupport
     private
     type(C_PTR) :: OpaqueHandle = C_NULL_PTR
@@ -187,6 +223,7 @@ module GraphUtilities
     end subroutine FortranCopyGraphSupport
   end interface
 
+  !< Frees the graph and leaves the support uninitialized.
   interface
     pure module subroutine FortranFreeGraphSupport(Support)
       class(GraphSupport), intent(inout) :: Support
@@ -199,13 +236,44 @@ module GraphUtilities
     end subroutine FortranFreeGraphSupport_Final
   end interface
 
+  !< Builds the immutable graph which a builder describes.
+  !<
+  !< The neighbor lists of the builder are copied and sorted ascending, which is
+  !< what makes the edge lookup of EdgeIndex possible.
+  !<
   interface
+    !Note: Builder is left as it was, and the support shares nothing with it:
+    !      the two may be changed and freed in either order.
+    !Note: The support is left uninitialized when the builder is not
+    !      initialized or the allocation fails.
     pure module subroutine FortranNewGraphSupport(Support, Builder)
       class(GraphSupport),        intent(inout) :: Support
       class(GraphSupportBuilder), intent(in)    :: Builder
     end subroutine FortranNewGraphSupport
   end interface
 
+  !< Builds the transpose of a graph: the support which holds every edge of
+  !< Support with its endpoints exchanged.
+  !<
+  !< The transpose has the same vertices and the same number of edges as
+  !< Support, and the edge Origin -> Destination of Support is the edge
+  !< Destination -> Origin of the transpose.
+  !<
+  interface
+    !Note: Transpose shares nothing with Support: the two may be freed in
+    !      either order, and a self-loop is its own transpose.
+    !Note: Transpose is left uninitialized when Support is not initialized or
+    !      the allocation fails.
+    !Note: Transpose being the same variable as Support is a no-op.
+    pure module subroutine GraphSupportTranspose(Transpose, Support)
+      class(GraphSupport), intent(inout) :: Transpose
+      class(GraphSupport), intent(in)    :: Support
+    end subroutine GraphSupportTranspose
+  end interface
+
+  public :: GraphSupportTranspose
+
+  !< Reports whether the support is initialized and has not been freed since.
   interface
     pure module function FortranGraphSupportInitialized(Support) &
       result(Initialized)
@@ -215,6 +283,7 @@ module GraphUtilities
     end function FortranGraphSupportInitialized
   end interface
 
+  !< Returns the number of vertices of the graph.
   interface
     pure module function FortranGraphSupportVertexCount(Support) &
       result(VertexCount)
@@ -224,6 +293,7 @@ module GraphUtilities
     end function FortranGraphSupportVertexCount
   end interface
 
+  !< Returns the number of directed edges of the graph.
   interface
     pure module function FortranGraphSupportEdgeCount(Support) &
       result(EdgeCount)
@@ -233,8 +303,11 @@ module GraphUtilities
     end function FortranGraphSupportEdgeCount
   end interface
 
+  !< Returns the number of outgoing neighbors of a vertex.
   interface
     !Note: Vertex \in [0, VertexCount - 1].
+    !Note: 0 when the support is not initialized, or when Vertex is outside
+    !      the graph.
     pure module function FortranGraphSupportNeighborCount(Support, Vertex) &
       result(NeighborCount)
       class(GraphSupport), intent(in) :: Support
@@ -244,8 +317,12 @@ module GraphUtilities
     end function FortranGraphSupportNeighborCount
   end interface
 
+  !< Returns the outgoing neighbors of a vertex, sorted ascending.
   interface
     !Note: Vertex \in [0, VertexCount - 1].
+    !Note: The result is a copy, of the length NeighborCount reports, and a
+    !      zero-size array when the support is not initialized or Vertex is
+    !      outside the graph.
     module function FortranGraphSupportNeighbors(Support, Vertex) &
       result(Neighbors)
       class(GraphSupport), intent(in) :: Support
@@ -255,8 +332,17 @@ module GraphUtilities
     end function FortranGraphSupportNeighbors
   end interface
 
+  !< Returns the identifier of a directed edge.
+  !<
+  !< An edge holds an identifier in [0, EdgeCount - 1] which indexes the
+  !< flattened neighbor lists: it may associate information with the edge, and
+  !< EdgeVertices resolves it back.
+  !<
   interface
-    !Note: EdgeIndex \in [0, EdgeCount - 1].
+    !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: EdgeIndex receives UnreachableVertex, and HasEdge is .FALSE., when
+    !      the graph holds no such edge, when a vertex is outside the graph, or
+    !      when the support is not initialized.
     module function FortranGraphSupportEdgeIndex(Support, Origin, Destination, EdgeIndex) &
       result(HasEdge)
       class(GraphSupport), intent(in)  :: Support
@@ -268,8 +354,14 @@ module GraphUtilities
     end function FortranGraphSupportEdgeIndex
   end interface
 
+  !< Returns the endpoints of an edge, from its identifier.
+  !<
+  !< The inverse of EdgeIndex.
+  !<
   interface
-    !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: EdgeIndex \in [0, EdgeCount - 1].
+    !Note: Origin and Destination receive UnreachableVertex, and HasEdge is
+    !      .FALSE., when EdgeIndex is not an identifier of the graph.
     module function FortranGraphSupportEdgeVertices(Support, EdgeIndex, Origin, Destination) &
       result(HasEdge)
       class(GraphSupport), intent(in)  :: Support
@@ -281,8 +373,11 @@ module GraphUtilities
     end function FortranGraphSupportEdgeVertices
   end interface
 
+  !< Reports whether the graph holds a directed edge.
   interface
     !Note: Origin, Destination \in [0, VertexCount - 1].
+    !Note: .FALSE. when the support is not initialized or a vertex is outside
+    !      the graph.
     pure module function FortranGraphSupportHasEdge(Support, Origin, Destination) &
       result(HasEdge)
       class(GraphSupport), intent(in) :: Support
@@ -296,10 +391,17 @@ module GraphUtilities
   !< GRAPH ALGORITHMS.
 
   !< Weighting callback signature.
-  !Note: Declare weight functions as module or external procedures;
-  !      an internal procedure gets a stack trampoline,
-  !      and makes the executable require an executable stack.
+  !<
+  !< Returns the weight of the directed edge (Origin, Destination).
+  !<
   abstract interface
+    !Note: Declare weight functions as module or external procedures; an
+    !      internal procedure gets a stack trampoline, and makes the
+    !      executable require an executable stack.
+    !Note: Support is the graph the algorithm was given and (Origin,
+    !      Destination) is one of its edges as stored: the bidirectional search
+    !      passes Support to both halves and reverses the endpoints for the
+    !      backward one, so a callback always prices a forward edge.
     function GraphWeightFunction(Support, Origin, Destination, UserContext) &
       result(Weight)
       import GraphSupport, C_SIZE_T, C_DOUBLE
@@ -315,6 +417,17 @@ module GraphUtilities
 
   public :: GraphWeightFunction
 
+  !< Workspace of the shortest-path algorithms.
+  !<
+  !< Sized once, for a graph of at most VertexCount vertices, and reused: it
+  !< holds the heap, the distance array and the predecessor array of one
+  !< computation, which the next computation on it overwrites.
+  !<
+  !< -The arrays it reports are copies, not lent buffers.
+  !< -The module keeps no global state: a workspace is the storage of one
+  !<  call, and concurrent calls are safe provided the weight function is
+  !<  thread-safe.
+  !<
   type, public :: GraphWorkspace
     private
     type(C_PTR)       :: OpaqueHandle      = C_NULL_PTR
@@ -340,6 +453,7 @@ module GraphUtilities
     end subroutine FortranCopyGraphWorkspace
   end interface
 
+  !< Frees the workspace and leaves it uninitialized.
   interface
     pure module subroutine FortranFreeGraphWorkspace(Workspace)
       class(GraphWorkspace), intent(inout) :: Workspace
@@ -352,15 +466,23 @@ module GraphUtilities
     end subroutine FortranFreeGraphWorkspace_Final
   end interface
 
+  !< Allocates a workspace for graphs of at most VertexCount vertices.
   interface
-    !Note: The workspace retains a borrowed reference to the support:
-    !      the support must outlive the workspace.
-    pure module subroutine FortranNewGraphWorkspace(Workspace, Support)
+    !Note: The workspace holds no graph but the storage to walk one: the
+    !      topology is an argument of every algorithm call, so one workspace
+    !      serves any number of supports of at most VertexCount vertices.
+    !Note: A zero VertexCount is rejected and leaves the workspace
+    !      uninitialized.
+    !Note: A workspace wider than the graph it is paired with is accepted, and
+    !      the entries at or beyond the vertex count of that graph are neither
+    !      read nor written.
+    pure module subroutine FortranNewGraphWorkspace(Workspace, VertexCount)
       class(GraphWorkspace), intent(inout) :: Workspace
-      class(GraphSupport),   intent(in)    :: Support
+      integer(C_SIZE_T),     intent(in)    :: VertexCount
     end subroutine FortranNewGraphWorkspace
   end interface
 
+  !< Reports whether the workspace is initialized and has not been freed since.
   interface
     pure module function FortranGraphWorkspaceInitialized(Workspace) &
       result(Initialized)
@@ -370,38 +492,82 @@ module GraphUtilities
     end function FortranGraphWorkspaceInitialized
   end interface
 
+  !< Copies the distances of the most recent computation into Distance.
   interface
+    !Note: The workspace must have been the target of an algorithm of the
+    !      module; the array of a fresh workspace is uninitialized.
+    !Note: A vertex the search did not reach holds UnreachableDistance.
     module subroutine FortranGraphWorkspaceDistance(Workspace, Distance)
       class(GraphWorkspace), intent(in)  :: Workspace
       real(C_DOUBLE),        intent(out) :: Distance(Workspace%VertexCount)
     end subroutine FortranGraphWorkspaceDistance
   end interface
 
+  !< Copies the predecessors of the most recent computation into Parent.
   interface
+    !Note: The workspace must have been the target of an algorithm of the
+    !      module; the array of a fresh workspace is uninitialized.
+    !Note: A vertex the search did not reach holds UnreachableVertex, and so
+    !      does every source.
     module subroutine FortranGraphWorkspaceParent(Workspace, Parent)
       class(GraphWorkspace), intent(in)  :: Workspace
       integer(C_SIZE_T),     intent(out) :: Parent(Workspace%VertexCount)
     end subroutine FortranGraphWorkspaceParent
   end interface
 
+  !< Computes multiple-source shortest paths using the Dijkstra algorithm.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< The length of a shortest path from a source to every vertex, where the
+  !< length of a path is the sum of the weights of its edges and every weight
+  !< is non-negative, together with the tree those paths form: each reachable
+  !< vertex points one edge back along a path of that length.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< Label setting. The vertex of smallest tentative distance leaves a binary
+  !< heap at its final distance, the edges leaving it are relaxed once, and a
+  !< successful relaxation lowers the key of the neighbour in place. Sources
+  !< start at zero and every other vertex at UnreachableDistance, and the
+  !< search ends when the heap empties.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< Exact in exact arithmetic: a settled distance is the smallest of the path
+  !< lengths the relaxations formed, and the settling order makes it the
+  !< smallest over all paths. There is no tolerance, and the only error is the
+  !< rounding of at most VertexCount - 1 additions accumulated along a path. A
+  !< NaN or infinite weight leaves its edge unrelaxed, so that edge prices no
+  !< path, and a negative weight is rejected.
+  !<
   interface
-    !Note: UserContext is valid only for the duration of the call;
-    !      callbacks are invoked synchronously on the calling thread.
-    !Note: The `Support` passed to a weight function is only valid inside the callback.
-    !Note: UserContext must be declared CLASS(*), POINTER: a less polymorphic
-    !      actual is rejected by some compilers for an INTENT(INOUT) unlimited
-    !      polymorphic dummy. Weight functions must test PRESENT and ASSOCIATED
-    !      before selecting on it, since it is absent when no context is supplied.
-    !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
-    !      so a weight function may start another run (nested or from a thread).
-    !Note: The function returns .FALSE., when Workspace is not initialized,
-    !      when size(Source) is zero, or when a source is not a vertex of the support.
+    !Note: A weight is read only when the search expands the vertex it leaves,
+    !      so a negative one stops the search there: the function returns
+    !      .FALSE., and the workspace keeps a partial tree which the next
+    !      computation overwrites.
+    !Note: Several shortest-path trees may be optimal, and the one reported is
+    !      the one the relaxations built.
+    !Note: The module keeps no global state: concurrent calls are safe provided
+    !      the weight function is thread-safe, and each call owns its workspace.
+    !Note: The function returns .FALSE. when Workspace or Support is not
+    !      initialized, when Workspace holds fewer vertices than Support, when
+    !      size(Source) is zero, when a source is not a vertex of the support,
+    !      or when the search reads a negative weight.
     recursive module function GraphDijkstra(Workspace, &
+                                            Support, &
                                             Source, &
                                             WeightFunction, &
                                             UserContext) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: Workspace
+      class(GraphSupport),   intent(in)    :: Support
       integer(C_SIZE_T),     intent(in)    :: Source(:)
 
       procedure(GraphWeightFunction), optional, pointer :: WeightFunction
@@ -413,35 +579,79 @@ module GraphUtilities
 
   public :: GraphDijkstra
 
+  !< Computes the shortest path between two vertices using a bidirectional
+  !< Dijkstra search.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< The length of a shortest path from Source to Target in a directed graph
+  !< whose weights are non-negative, and one such path. The topology arrives
+  !< twice: Support as stored, and TransposeSupport holding the same edges
+  !< reversed, which is what the backward search walks.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< Two label-setting searches. The forward frontier grows from Source along
+  !< Support and records the distance from Source; the backward frontier grows
+  !< from Target along TransposeSupport and records the distance to Target,
+  !< because an edge v -> u of the transpose is the edge u -> v of the graph. A
+  !< reverse edge is priced with its forward orientation, so an asymmetric
+  !< weighting is read in its true direction. The searches alternate on the
+  !< smaller frontier key, and a vertex settled by the forward search and
+  !< reached by the backward one joins two real paths into a Source -> Target
+  !< path. The run stops when the two smallest frontier keys already add up to
+  !< the best such meeting, which proves that no shorter path exists, or when
+  !< either frontier empties, which leaves Target unreachable. The path is
+  !< rebuilt from the two parent arrays through the best meeting.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< Exact in exact arithmetic and, unlike an iterative method, free of any
+  !< tolerance: the stopping rule is a proof of optimality for non-negative
+  !< weights, and the reported distance is a sum of at most VertexCount - 1
+  !< edge weights, so the only error is the rounding of the additions. A NaN
+  !< or infinite weight leaves its edge unrelaxed; a negative weight is
+  !< rejected.
+  !<
   interface
-    !Note: UserContext is valid only for the duration of the call;
-    !      callbacks are invoked synchronously on the calling thread.
-    !Note: The `Support` passed to a weight function is only valid inside the callback.
-    !Note: UserContext must be declared CLASS(*), POINTER: a less polymorphic
-    !      actual is rejected by some compilers for an INTENT(INOUT) unlimited
-    !      polymorphic dummy. Weight functions must test PRESENT and ASSOCIATED
-    !      before selecting on it, since it is absent when no context is supplied.
-    !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
-    !      so a weight function may start another run (nested or from a thread).
-    !Note: The two workspaces must be distinct, and BackwardWorkspace must wrap
-    !      the transpose of the graph of ForwardWorkspace, because the backward
-    !      frontier expands the edges as stored.
-    !Note: Both searches share one weight function and see the edges in the
-    !      orientation of the workspace they are given, so asymmetric weights are
-    !      read mirrored and do not yield the true shortest path: keep the
-    !      weighting symmetric (unit weights are symmetric by construction).
-    !Note: ShortestPath, ShortestPathVertexCount and ShortestDistance are only
-    !      assigned when the function returns .TRUE.; on failure they are left
-    !      untouched. An unreachable target is a success reporting a zero vertex
-    !      count and an infinite distance, and writes no vertex at all, so only
-    !      the entries [1, ShortestPathVertexCount] of ShortestPath are modified.
-    !Note: The function returns .FALSE., writing no output, when either
-    !      workspace is not initialized, when the two workspaces are the same
-    !      object or wrap supports with different vertex or edge counts, when
-    !      Source or Target is not a vertex of the support, or when the scratch
-    !      buffer cannot be sized or allocated.
+    !Note: Support and TransposeSupport must be a transpose pair, because the
+    !      backward frontier expands TransposeSupport as stored. Only the vertex
+    !      and edge counts are checked, so any other pair of supports of the
+    !      same shape is accepted and the results are then undefined.
+    !Note: Both searches share one weight function, which is always called with
+    !      Support and with the endpoints of a forward edge, never with
+    !      TransposeSupport: a callback may price an edge by querying the graph
+    !      it was written for.
+    !Note: A weight is read only when a search expands the vertex the forward
+    !      edge leaves, so a negative one stops the run: the function returns
+    !      .FALSE., and both workspaces keep a partial tree which the next
+    !      computation overwrites.
+    !Note: Several shortest paths may be optimal, and a tie between two
+    !      meetings of equal length keeps the one the searches reached first.
+    !Note: The outputs are assigned only when the function returns .TRUE., and
+    !      ShortestPath must hold one entry per vertex of the graph: a shorter
+    !      buffer is a rejection that writes nothing; an unreachable Target is a
+    !      success reporting a zero vertex count and UnreachableDistance, and
+    !      then no entry of the path is written.
+    !Note: The module keeps no global state: concurrent calls are safe provided
+    !      the weight function is thread-safe, and each call owns both
+    !      workspaces.
+    !Note: The function returns .FALSE. when either workspace or either support
+    !      is not initialized, when the two workspaces are the same object, when
+    !      a workspace holds fewer vertices than its support, when the two
+    !      supports have different vertex or edge counts, when Source or Target
+    !      is not a vertex of its graph, when ShortestPath is shorter than the
+    !      vertex count of the graph, or when a search reads a negative weight.
     recursive module function GraphBidirectionalDijkstra(ForwardWorkspace, &
+                                                         Support, &
                                                          BackwardWorkspace, &
+                                                         TransposeSupport, &
                                                          Source, &
                                                          Target, &
                                                          WeightFunction, &
@@ -451,14 +661,16 @@ module GraphUtilities
                                                          ShortestDistance) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: ForwardWorkspace
+      class(GraphSupport),   intent(in)    :: Support
       class(GraphWorkspace), intent(inout) :: BackwardWorkspace
+      class(GraphSupport),   intent(in)    :: TransposeSupport
       integer(C_SIZE_T),     intent(in)    :: Source
       integer(C_SIZE_T),     intent(in)    :: Target
 
       procedure(GraphWeightFunction), optional, pointer :: WeightFunction
       class(*), intent(inout),        optional, pointer :: UserContext
 
-      integer(C_SIZE_T), intent(inout), optional :: ShortestPath(ForwardWorkspace%VertexCount)
+      integer(C_SIZE_T), intent(inout), optional :: ShortestPath(:)
       integer(C_SIZE_T), intent(inout), optional :: ShortestPathVertexCount
       real(C_DOUBLE),    intent(inout), optional :: ShortestDistance
 
@@ -468,31 +680,63 @@ module GraphUtilities
 
   public :: GraphBidirectionalDijkstra
 
+  !< Computes multiple-source shortest paths using the Bellman-Ford algorithm.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< The length of a shortest path from a source to every vertex, where the
+  !< weights may be negative, and the answer to whether a negative-weight cycle
+  !< is reachable from a source. When one is, no finite shortest path exists
+  !< from that source and the reported distances are not lengths.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< Edge-list relaxation. Every edge is relaxed once per round and a round
+  !< which changes nothing ends the loop, so at most VertexCount - 1 rounds
+  !< run; after them every distance is optimal unless a reachable negative
+  !< cycle exists. A final pass over the edge list performs the verification:
+  !< a relaxation which still succeeds proves such a cycle.
+  !<
+  !< An edge is a flat index, so a round resolves the endpoints of every entry
+  !< by binary search in the vertex offsets: a round costs EdgeCount * log
+  !< VertexCount, and a run VertexCount * EdgeCount * log VertexCount.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< Exact in exact arithmetic, with no tolerance and no iteration count beyond
+  !< the bound above. The only error is the rounding of the sums along a path,
+  !< which accumulates over at most VertexCount - 1 additions. A NaN or
+  !< infinite weight leaves its edge unrelaxed, so that edge prices no path,
+  !< and a negative weight is accepted.
+  !<
   interface
-    !Note: UserContext is valid only for the duration of the call;
-    !      callbacks are invoked synchronously on the calling thread.
-    !Note: The `Support` passed to a weight function is only valid inside the callback.
-    !Note: UserContext must be declared CLASS(*), POINTER: a less polymorphic
-    !      actual is rejected by some compilers for an INTENT(INOUT) unlimited
-    !      polymorphic dummy. Weight functions must test PRESENT and ASSOCIATED
-    !      before selecting on it, since it is absent when no context is supplied.
-    !Note: RECURSIVE guarantees that each activation keeps its own bridge state,
-    !      so a weight function may start another run (nested or from a thread).
-    !Note: NegativeCycles is only assigned when the function returns .TRUE.; a
-    !      true value reports a negative cycle reachable from the sources, in
-    !      which case no shortest-path tree exists and the workspace distances
-    !      and parents must not be used.
-    !Note: The function returns .FALSE. when Workspace is not initialized, when
-    !      size(Source) is zero, or when a source is not a vertex of the support;
-    !      in the last case the workspace distances and parents are left in an
-    !      unspecified state.
+    !Note: NegativeCycles is assigned only when the function returns .TRUE.,
+    !      and a true value is an answer and not a failure: it reports a
+    !      reachable negative-weight cycle, and then no shortest-path tree
+    !      exists and the workspace distances and parents must not be used.
+    !Note: The detection costs one more traversal of the edge list, runs only
+    !      when NegativeCycles is present, and reports that a cycle exists
+    !      rather than which cycle it is.
+    !Note: The module keeps no global state: concurrent calls are safe provided
+    !      the weight function is thread-safe, and each call owns its workspace.
+    !Note: The function returns .FALSE. when Workspace or Support is not
+    !      initialized, when Workspace holds fewer vertices than Support, when
+    !      size(Source) is zero, or when a source is not a vertex of the graph.
     recursive module function GraphBellmanFord(Workspace, &
+                                               Support, &
                                                Source, &
                                                WeightFunction, &
                                                UserContext, &
                                                NegativeCycles) &
       result(Success)
       class(GraphWorkspace), intent(inout) :: Workspace
+      class(GraphSupport),   intent(in)    :: Support
       integer(C_SIZE_T),     intent(in)    :: Source(:)
 
       procedure(GraphWeightFunction), optional, pointer :: WeightFunction

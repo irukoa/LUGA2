@@ -65,9 +65,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMulOverflow)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -80,7 +80,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMulOverflow)
   !below report.
   call SetFallibleMulOverflow(1_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -139,9 +140,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -152,7 +153,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
   !the first call reaches it.
   call SetFallibleMalloc(1_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -166,7 +168,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalMallocFailure)
 
   !The allocator resets itself when it fires, so repeating the call now succeeds
   !and proves that the rejected run left both workspaces in working order.
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -225,9 +228,9 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
 
   call Support%New(Builder)
   ASSERT_X(Support%Initialized())
-  call Forward%New(Support)
+  call Forward%New(4_C_SIZE_T)
   ASSERT_X(Forward%Initialized())
-  call Backward%New(Support)
+  call Backward%New(4_C_SIZE_T)
   ASSERT_X(Backward%Initialized())
 
   Path             = 42_C_SIZE_T
@@ -239,7 +242,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
   call SetFallibleMulOverflow(2_C_SIZE_T)
   call SetFallibleMalloc(2_C_SIZE_T)
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPath = Path, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
@@ -263,7 +267,8 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
   Count            = 99_C_SIZE_T
   ShortestDistance = -1.0_C_DOUBLE
 
-  Success = GraphBidirectionalDijkstra(Forward, Backward, 0_C_SIZE_T, 3_C_SIZE_T, &
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
                                        ShortestPathVertexCount = Count, &
                                        ShortestDistance = ShortestDistance)
 
@@ -282,9 +287,156 @@ TEST_EF(StructuralCtx, GRTPStructuralBidirectionalNominal)
 #endif
 END_TEST_EF
 
+TEST_EF(StructuralCtx, GRTPStructuralTransposeMallocFailure)
+#ifdef TSD_FORTRAN_IMPL
+
+  !< A failed allocation must leave the destination uninitialized and the
+  !< source intact, and the next call must succeed on the same objects.
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, &
+                            GraphSupportTranspose, C_SIZE_T
+  use CoreSupportFortran, only: SetFallibleMalloc
+
+  implicit none
+  TSD_TEST_EF_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+  type(C_PTR)               :: CCtx
+
+  CCtx = ContextData !Unused.
+
+  !0 -> 1 and 2 -> 1: the transpose is a graph whose first and last rows are
+  !empty and whose middle row holds both origins.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  !The transpose allocates the support, its vertex table and its flat array;
+  !the first of the three is the one that is armed.
+  call SetFallibleMalloc(1_C_SIZE_T)
+
+  call GraphSupportTranspose(Transpose, Support)
+
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 0)
+  ASSERT(Transpose%EdgeCount() == 0)
+  ASSERT(Support%Initialized())
+  ASSERT(Support%EdgeCount() == 2)
+
+  !The allocator resets itself when it fires, so the retry proves that the
+  !rejected call left nothing half-built behind it.
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+  ASSERT(Transpose%VertexCount() == 3)
+  ASSERT(Transpose%EdgeCount() == 2)
+  ASSERT(Transpose%NeighborCount(0_C_SIZE_T) == 0)
+  ASSERT(all(Transpose%Neighbors(1_C_SIZE_T) == [0_C_SIZE_T, 2_C_SIZE_T]))
+  ASSERT(Transpose%NeighborCount(2_C_SIZE_T) == 0)
+
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_EF
+
+TEST_EF(StructuralCtx, GRTPStructuralShortestPathCapacity)
+#ifdef TSD_FORTRAN_IMPL
+
+  !< A path buffer shorter than the vertex count is a rejection that writes
+  !< nothing, and one entry per vertex is exactly enough.
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBidirectionalDijkstra, C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_EF_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Forward, Backward
+  integer(C_SIZE_T)         :: ShortPath(3), Path(4), Count
+  real(C_DOUBLE)            :: ShortestDistance
+  logical                   :: Success
+  type(C_PTR)               :: CCtx
+
+  CCtx = ContextData !Unused.
+
+  !The undirected cycle 0 - 1 - 3 - 2 - 0.
+  call Builder%New(4_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 3_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 0_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 3_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(3_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(3_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Forward%New(4_C_SIZE_T)
+  ASSERT_X(Forward%Initialized())
+  call Backward%New(4_C_SIZE_T)
+  ASSERT_X(Backward%Initialized())
+
+  ShortPath        = 42_C_SIZE_T
+  Path             = 42_C_SIZE_T
+  Count            = 99_C_SIZE_T
+  ShortestDistance = -1.0_C_DOUBLE
+
+  !Three entries cannot hold the four-vertex path 0 -> 1 -> 3.
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
+                                       ShortestPath = ShortPath, &
+                                       ShortestPathVertexCount = Count, &
+                                       ShortestDistance = ShortestDistance)
+
+  ASSERT(.not.Success)
+
+  !The rejection happens before the run: neither the path nor the outputs moved.
+  ASSERT(all(ShortPath == 42_C_SIZE_T))
+  ASSERT(Count == 99_C_SIZE_T)
+  ASSERT(abs(ShortestDistance - (-1.0_C_DOUBLE)) < 10 * epsilon(1.0_C_DOUBLE))
+
+  !One entry per vertex is exactly enough, and the rejected call left both
+  !workspaces in working order.
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Support, &
+                                       0_C_SIZE_T, 3_C_SIZE_T, &
+                                       ShortestPath = Path, &
+                                       ShortestPathVertexCount = Count, &
+                                       ShortestDistance = ShortestDistance)
+
+  ASSERT_X(Success)
+  ASSERT(Count == 3_C_SIZE_T)
+  ASSERT(Path(1) == 0_C_SIZE_T)
+  ASSERT(Path(3) == 3_C_SIZE_T)
+  ASSERT((Path(2) == 1_C_SIZE_T) .or. (Path(2) == 2_C_SIZE_T))
+  ASSERT(Path(4) == 42_C_SIZE_T)
+  ASSERT(abs(ShortestDistance - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  call Forward%Free()
+  ASSERT(.not.Forward%Initialized())
+  call Backward%Free()
+  ASSERT(.not.Backward%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_EF
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPStructuralSuite,
            GRTPStructuralBidirectionalMulOverflow,
            GRTPStructuralBidirectionalMallocFailure,
+           GRTPStructuralTransposeMallocFailure,
+           GRTPStructuralShortestPathCapacity,
            GRTPStructuralBidirectionalNominal);
 #endif
