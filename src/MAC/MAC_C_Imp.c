@@ -39,6 +39,12 @@ MAC *NewMAC(const size_t    Rank,
     return NULL;
   }
   for (i = 0; i < Rank; i++) {
+    if (Shape[i] == (size_t)0) {
+      ElementCount = (size_t)0;
+      break;
+    }
+  }
+  for (i = 0; i < Rank; i++) {
     Reference = ElementCount;
     // Note: Shape[i] = 0 allowed.
     if (Core_MulOverflow(Reference, Shape[i], &ElementCount)) {

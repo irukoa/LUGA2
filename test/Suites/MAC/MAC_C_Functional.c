@@ -1,5 +1,6 @@
 #include "src/MAC/MultidimensionalArrayContainers.h"
 #include "test/TSD/TSD.h"
+#include <stdint.h>
 
 TEST(MACFlatToMultidimensionalColumnMajor) {
   MAC   *Container = NULL;
@@ -128,3 +129,41 @@ TEST(MACMultidimensionalToFlatRowMajor) {
 TEST_SUITE(MACFunctionalMultidimensionalToFlatSuite,
            MACMultidimensionalToFlatColumnMajor,
            MACMultidimensionalToFlatRowMajor);
+
+size_t ipow2(unsigned int exp) {
+  if (exp >= SIZE_WIDTH)
+    return 0;
+  return (size_t)1 << exp;
+}
+
+TEST(MACMulOverflowWithCero) {
+  MAC *Container = NULL;
+
+  Container = NewMAC(3, (size_t[]){0, SIZE_MAX, SIZE_MAX}, ROW_MAJOR);
+  ASSERT(Container);
+  FreeMAC(&Container);
+  ASSERT(!Container);
+
+  Container = NewMAC(3, (size_t[]){SIZE_MAX, SIZE_MAX, 0}, ROW_MAJOR);
+  ASSERT(Container);
+  FreeMAC(&Container);
+  ASSERT(!Container);
+}
+
+TEST(MACMulOverflow) {
+  MAC   *Container = NULL;
+  size_t SqrtSizeMaxPlusOne;
+
+  SqrtSizeMaxPlusOne = ipow2(SIZE_WIDTH / 2); // 2^(32) on 64-bit ststems
+
+  // SqrtSizeMaxPlusOne*SqrtSizeMaxPlusOne is 0 in size_t arithmetic.
+  Container =
+      NewMAC(2, (size_t[]){SqrtSizeMaxPlusOne, SqrtSizeMaxPlusOne}, ROW_MAJOR);
+  ASSERT(!Container);
+  FreeMAC(&Container);
+  ASSERT(!Container);
+}
+
+TEST_SUITE(MACFunctionalMulOverflowSuite,
+           MACMulOverflow,
+           MACMulOverflowWithCero);
