@@ -8,7 +8,7 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                                          C_SIZEOF, &
                                          C_ASSOCIATED, &
                                          C_F_POINTER
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, IEEE_IS_NAN
   use CoreFortran, only: FortranMulOverflow, FortranMalloc, FortranFree, FortranAddOverflow
 
   implicit none
@@ -1048,6 +1048,7 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
   module procedure DegeneracyGrouping
     integer(C_SIZE_T) :: i, j
 
+    if (IEEE_IS_NAN(DegeneracyThreshold)) return
     if (DegeneracyThreshold <= 0.0_C_DOUBLE) return
 
     Degeneracies = 0_C_SIZE_T

@@ -3090,6 +3090,31 @@ TEST_E(LDWFortranDegenZeroThr)
 #endif
 END_TEST_E
 
+TEST_E(LDWFortranDegenNaNThr)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_QUIET_NAN, &
+                                           IEEE_VALUE
+  use LapackDeferredWrappers, only: C_DOUBLE, C_SIZE_T, DegeneracyGrouping
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: E(3), Threshold
+  integer(C_SIZE_T) :: D(3)
+
+  E         = real([0.0, 1.0, 2.0], C_DOUBLE)
+  D         = 99_C_SIZE_T
+  Threshold = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
+
+  !A NaN threshold cannot be ordered with the gaps, so it is rejected
+  !instead of collapsing every level into one group.
+  call DegeneracyGrouping(3_C_SIZE_T, E, Threshold, D)
+
+  ASSERT(all(D == 99_C_SIZE_T))
+
+#endif
+END_TEST_E
+
 TEST_E(LDWFortranDegenTransitive)
 #ifdef TSD_FORTRAN_IMPL
   use LapackDeferredWrappers, only: C_DOUBLE, C_SIZE_T, DegeneracyGrouping
@@ -3182,7 +3207,8 @@ TEST_SUITE(LDWFortranDegenNominalSuite,
            LDWFortranDegenAllDistinct,
            LDWFortranDegenFastReturn,
            LDWFortranDegenZeroThr,
-           LDWFortranDegenNegativeThr);
+           LDWFortranDegenNegativeThr,
+           LDWFortranDegenNaNThr);
 #endif
 
 TEST_E(LDWFortranHermitianEigendecompositionReference)

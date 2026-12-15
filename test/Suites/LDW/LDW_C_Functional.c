@@ -597,6 +597,15 @@ TEST(LDWDegenNegativeThr) {
   ASSERT(D[0] == 12);
 }
 
+TEST(LDWDegenNaNThr) {
+  double E[3] = {0.0, 1.0, 2.0};
+  size_t D[3] = {12, 12, 12};
+  DegeneracyGrouping((size_t)3, E, (double)NAN, D);
+  ASSERT(D[0] == 12);
+  ASSERT(D[1] == 12);
+  ASSERT(D[2] == 12);
+}
+
 TEST(LDWDegenNullEig) {
   size_t D[1];
   D[0] = 12;
@@ -613,6 +622,7 @@ TEST_SUITE(LDWDegenEdgeCaseSuite,
            LDWDegenZeroCount,
            LDWDegenWrappedCount,
            LDWDegenNegativeThr,
+           LDWDegenNaNThr,
            LDWDegenNullEig,
            LDWDegenNullDeg);
 

@@ -472,7 +472,8 @@ void GeneralizedSchurDecomposition(
  *     not modified. Must not overlap Degeneracies.
  *
  * @param[in] DegeneracyThreshold
- *     Input degeneracy threshold. DegeneracyThreshold <= 0 is a no-op.
+ *     Input degeneracy threshold. DegeneracyThreshold <= 0 is a no-op; a NaN
+ *     threshold is rejected the same way.
  *
  * @param[out] Degeneracies
  *     Output list of degeneracies. Must not overlap Eigenvalues.

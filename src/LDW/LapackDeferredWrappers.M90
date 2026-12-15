@@ -450,7 +450,8 @@ module LapackDeferredWrappers
   !<
   !< The first element of each group stores the group size;
   !< the remaining ones are zero.
-  !< DegeneracyThreshold <= 0 is a no-op.
+  !< DegeneracyThreshold <= 0 is a no-op; a NaN threshold is rejected the
+  !< same way.
   !<
   interface
     pure module subroutine DegeneracyGrouping(Dimension, &
