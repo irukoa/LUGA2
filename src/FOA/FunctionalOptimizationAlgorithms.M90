@@ -126,8 +126,10 @@ module FunctionalOptimizationAlgorithms
   !<
   !< Find the point of the segment x(t) = LeftPivot + t * (RightPivot -
   !< LeftPivot), t in [0, 1], at which the objective is smallest. The only
-  !< assumption is that the objective is unimodal, which nothing checks, and
-  !< the pivots may be given in either order.
+  !< assumption is that the objective is strictly unimodal, which nothing
+  !< checks: strictly decreasing up to the minimizer and strictly increasing
+  !< after it, so a plateau above the minimum, including an infinite barrier,
+  !< is outside the hypothesis. The pivots may be given in either order.
   !<
   !< -------------------------------------------------------------------------
   !< NUMERICAL METHOD

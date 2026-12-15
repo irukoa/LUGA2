@@ -63,11 +63,11 @@ $$
 H(\textbf{k}) = \sum_{\textbf{R}}H(\textbf{R})e^{i\textbf{k}\textbf{R}}, \qquad A^j(\textbf{k}) = \sum_{\textbf{R}}A^j(\textbf{R})e^{i\textbf{k}\textbf{R}}.
 $$
 
-`TBCrystalHamiltonian` and `TBCrystalPositionOperator` evaluate $H(\textbf{k})$ and $A^j(\textbf{k})$, or any Cartesian k-derivative of them of order `Derivative`, and return the result as a flat array plus its runtime shape in column-major order.
+`TBCrystalHamiltonian` and `TBCrystalPositionOperator` evaluate $H(\textbf{k})$ and $A^j(\textbf{k})$, or any Cartesian k-derivative of them of order `Derivative`, and return the result as a flat array plus its runtime shape in column-major order. Neither the stored values nor `KPoint` are checked for finiteness, and a successful return does not certify a finite result: the caller supplies finite inputs whose phases, products and sums are representable.
 
 ## Functional Optimization Algorithms (FOA)
 
-Root finding and unimodal minimization along the segment:
+Root finding and strictly unimodal minimization along the segment:
 
 $$
 \textbf{x}(t) = \textbf{a} + t\left(\textbf{b} - \textbf{a}\right), \qquad t \in [0, 1],
@@ -77,10 +77,10 @@ which joins two pivots $\textbf{a}$ and $\textbf{b}$ of $\mathbb{R}^n$:
 
 - **`BisectionRootFinding`** — sign change of a function $f(\textbf{x})$ which takes opposite signs at the pivots. One halving of the segment per iteration, so after $k$ iterations the returned point lies within $|\textbf{b} - \textbf{a}| / 2^k$ of a sign change, in any norm.
 - **`BrentRootFinding`** — the same sign change by inverse quadratic interpolation and secant steps, backed by bisection: superlinear on a smooth function, and at most twice the iterations of bisection in the worst case.
-- **`GoldenSectionMinimization`** — minimum of a unimodal function. The bracket keeps a fraction $\rho = (\sqrt{5} - 1)/2$ of its width per iteration, so after $k$ iterations the returned point lies within $\rho^k |\textbf{b} - \textbf{a}| / 2$ of a minimizer, in the largest component.
+- **`GoldenSectionMinimization`** — minimum of a strictly unimodal function. The bracket keeps a fraction $\rho = (\sqrt{5} - 1)/2$ of its width per iteration, so after $k$ iterations the returned point lies within $\rho^k |\textbf{b} - \textbf{a}| / 2$ of a minimizer, in the largest component.
 - **`BrentMinimization`** — the same minimum by successive parabolic interpolation, with the golden-section step whenever the parabola is not trusted: superlinear on a smooth function, and no worse than golden-section search up to a small factor in the iteration count.
 
-Only the sign change, or the unimodality, is assumed: neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow. The objective is a callback, optionally carrying a caller-defined context. `Tolerance` is a stopping rule rather than a promise, so the caller validates the result, and every routine reports whether it stopped on a rule of its own or ran out of iterations: `Converged` on the Fortran side, the return value on the C side.
+Only the sign change, or the strict unimodality, is assumed: the objective is strictly decreasing up to the minimizer and strictly increasing after it, so a plateau above the minimum, including an infinite barrier, is outside the hypothesis, and neither continuity nor differentiability is required. The bracket is kept in the parameter $t$, so no point or width can overflow. The objective is a callback, optionally carrying a caller-defined context. `Tolerance` is a stopping rule rather than a promise, so the caller validates the result, and every routine reports whether it stopped on a rule of its own or ran out of iterations: `Converged` on the Fortran side, the return value on the C side.
 
 Direct minimization over a hyperrectangle:
 
