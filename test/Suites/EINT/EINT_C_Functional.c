@@ -372,11 +372,29 @@ TEST(EINTExtrapolationDriverQuadratureAgreementNominal) {
   ASSERT(fabs(Result - (double)1.0 / (double)7.0) < Tolerance);
 }
 
+TEST(EINTExtrapolationDriverConstantHugeNominal) {
+  double       HalfHuge[3] = {DBL_MAX / (double)2.0, DBL_MAX / (double)2.0,
+                              DBL_MAX / (double)2.0};
+  double       Huge[3]     = {DBL_MAX, DBL_MAX, DBL_MAX};
+  const double Tolerance   = DBL_EPSILON * (double)100.0;
+  double       Result;
+
+  // A constant sequence is its own extrapolation, even near the range limit.
+  Result = ExtrapolationDriver(3, HalfHuge, (double)2.0, (double)2.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - HalfHuge[0]) <= Tolerance * HalfHuge[0]);
+
+  Result = ExtrapolationDriver(3, Huge, (double)2.0, (double)2.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Huge[0]) <= Tolerance * Huge[0]);
+}
+
 TEST_SUITE(EINTExtrapolationDriverNominalSuite,
            EINTExtrapolationDriverExactNominal,
            EINTExtrapolationDriverPrimeDivisorNominal,
            EINTExtrapolationDriverNegativePowerNominal,
            EINTExtrapolationDriverExtremeFiniteNominal,
+           EINTExtrapolationDriverConstantHugeNominal,
            EINTExtrapolationDriverSingleApproximationNominal,
            EINTExtrapolationDriverQuadratureAgreementNominal);
 

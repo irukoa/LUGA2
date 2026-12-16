@@ -553,12 +553,42 @@ TEST_E(EINTFortranExtrapolationDriverExtremeFiniteNominal)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranExtrapolationDriverConstantHugeNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: ExtrapolationDriver
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 100.0_rk
+
+  real(rk) :: HalfMax(3), MaxFinite(3), Result
+
+  HalfMax   = huge(1.0_rk) / 2.0_rk
+  MaxFinite = huge(1.0_rk)
+
+  !A constant sequence is its own extrapolation, even near the range limit.
+  Result = ExtrapolationDriver(HalfMax, 2.0_rk, 2.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - HalfMax(1_sk)) <= Tolerance * HalfMax(1_sk))
+
+  Result = ExtrapolationDriver(MaxFinite, 2.0_rk, 2.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - MaxFinite(1_sk)) <= Tolerance * MaxFinite(1_sk))
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINTFortranExtrapolationDriverNominalSuite,
            EINTFortranExtrapolationDriverExactNominal,
            EINTFortranExtrapolationDriverPrimeDivisorNominal,
            EINTFortranExtrapolationDriverNegativePowerNominal,
            EINTFortranExtrapolationDriverExtremeFiniteNominal,
+           EINTFortranExtrapolationDriverConstantHugeNominal,
            EINTFortranExtrapolationDriverSingleApproximationNominal,
            EINTFortranExtrapolationDriverQuadratureAgreementNominal);
 #endif
