@@ -173,6 +173,7 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     integer(sk) :: ApproximationCount
     real(rk)    :: Beta
     real(rk)    :: BetaPower
+    real(rk)    :: Entry
     real(rk)    :: Work(size(Approximations, kind = sk))
     integer(sk) :: i, j
 
@@ -206,16 +207,26 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
       if (BetaPower <= 0.0_rk) return
 
       do j = 1_sk, ApproximationCount - i + 1_sk
-        !Each branch is algebraically equivalent and avoids intermediate
-        !overflow when BetaPower is far from one.
+        Entry = Work(j)
+        !The middle form is stable near BetaPower = 1; if it overflows, the
+        !direct or scaled form recovers a finite exact entry.
         if (BetaPower < 0.5_rk) then
-          Work(j) = (Work(j) - BetaPower * Work(j + 1_sk)) / &
+          Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
             (1.0_rk - BetaPower)
         elseif (BetaPower <= 2.0_rk) then
           Work(j) = Work(j + 1_sk) + &
-            (Work(j) - Work(j + 1_sk)) / (1.0_rk - BetaPower)
+            (Entry - Work(j + 1_sk)) / (1.0_rk - BetaPower)
+          if (.not.IEEE_IS_FINITE(Work(j))) then
+            if (BetaPower < 1.0_rk) then
+              Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
+                (1.0_rk - BetaPower)
+            else
+              Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
+                (1.0_rk / BetaPower - 1.0_rk)
+            endif
+          endif
         else
-          Work(j) = (Work(j) / BetaPower - Work(j + 1_sk)) / &
+          Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
             (1.0_rk / BetaPower - 1.0_rk)
         endif
         !A non-finite table entry is returned as it is.

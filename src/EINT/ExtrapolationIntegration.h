@@ -151,11 +151,10 @@ double EINT_P(const size_t Count,
  *     Approximations[i - 1] = A_0(h / StepDivisor^(i - 1)),
  *     i = 1, ..., Count,
  *
- * where Approximations[0] uses the coarsest step h and
- * Approximations[Count - 1] the finest step, the routine returns the value
- * obtained by eliminating the first Count - 1 powers of the expansion, an
- * approximation of A whose error is of order h^(ExponentFactor * Count) when
- * the expansion holds.
+ * where Approximations[0] uses the reference step h, the routine returns the
+ * value obtained by eliminating the first Count - 1 powers of the expansion,
+ * an approximation of A whose error is of order h^(ExponentFactor * Count)
+ * when the expansion holds.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
@@ -193,18 +192,18 @@ double EINT_P(const size_t Count,
  * NOTES
  * -------------------------------------------------------------------------
  *
- * - The routine returns NaN without extrapolating when StepDivisor or
- *   ExponentFactor is not finite, when StepDivisor <= epsilon(1), when
- *   |ExponentFactor| <= epsilon(1), when StepDivisor^ExponentFactor is not
- *   finite or not positive, when |StepDivisor^ExponentFactor - 1| <=
- *   epsilon(1), when any entry of Approximations is not finite, or when a
- *   power of Beta is non-positive or not finite.
+ * - The routine returns NaN when StepDivisor or ExponentFactor is not finite,
+ *   when StepDivisor <= DBL_EPSILON, when |ExponentFactor| <= DBL_EPSILON,
+ *   when StepDivisor^ExponentFactor is not finite or not positive, when
+ *   |StepDivisor^ExponentFactor - 1| <= DBL_EPSILON, when any entry of
+ *   Approximations is not finite, or when a power of Beta is non-positive or
+ *   not finite.
  * - If a table entry is not finite, the table is abandoned and that entry is
  *   returned as it is: an overflow therefore yields an infinity rather than
  *   NaN.
- * - A zero Count returns 0 before any parameter is validated; a single
- *   approximation is returned unchanged when the parameters are accepted
- *   and the approximation is finite.
+ * - A zero Count or NULL Approximations returns 0 before any parameter is
+ *   validated; a single approximation is returned unchanged when the
+ *   parameters are accepted and the approximation is finite.
  * - StepDivisor > 1 is the usual refinement ratio; StepDivisor < 1 is
  *   accepted, and StepDivisor = 1 is rejected.
  * - ExponentFactor may be negative, in which case the error terms of the
@@ -221,11 +220,11 @@ double EINT_P(const size_t Count,
  *
  * @param[in] StepDivisor
  *     Ratio between the step sizes of consecutive approximations. Must be
- *     finite and greater than epsilon(1); StepDivisor = 1 is a rejection.
+ *     finite and greater than DBL_EPSILON; StepDivisor = 1 is a rejection.
  *
  * @param[in] ExponentFactor
  *     Power of the step size in the error expansion. Must be finite and have
- *     |ExponentFactor| > epsilon(1); it may be negative.
+ *     |ExponentFactor| > DBL_EPSILON; it may be negative.
  *
  * @return
  *     The extrapolated value, 0 when Approximations is NULL or Count is

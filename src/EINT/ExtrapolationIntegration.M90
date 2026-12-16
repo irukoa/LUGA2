@@ -121,10 +121,10 @@ module ExtrapolationIntegration
   !<
   !<     Approximations(i) = A_0(h / StepDivisor^(i - 1)),   i = 1, ..., N,
   !<
-  !< where Approximations(1) uses the coarsest step h and Approximations(N)
-  !< the finest step, the routine returns the value obtained by eliminating the
-  !< first N - 1 powers of the expansion, an approximation of A whose error is
-  !< of order h^(ExponentFactor * N) when the expansion holds.
+  !< where Approximations(1) uses the reference step h, the routine returns the
+  !< value obtained by eliminating the first N - 1 powers of the expansion, an
+  !< approximation of A whose error is of order h^(ExponentFactor * N) when the
+  !< expansion holds.
   !<
   !< -------------------------------------------------------------------------
   !< NUMERICAL METHOD
@@ -162,12 +162,13 @@ module ExtrapolationIntegration
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
-  !< -The routine returns NaN without extrapolating when StepDivisor or
-  !<  ExponentFactor is not finite, when StepDivisor <= epsilon(1), when
-  !<  |ExponentFactor| <= epsilon(1), when StepDivisor^ExponentFactor is not
-  !<  finite or not positive, when |StepDivisor^ExponentFactor - 1| <=
-  !<  epsilon(1), when any entry of Approximations is not finite, or when a
-  !<  power of Beta is non-positive or not finite.
+  !< -The routine returns NaN when StepDivisor or ExponentFactor is not
+  !<  finite, when StepDivisor <= epsilon(1.0_C_DOUBLE), when
+  !<  |ExponentFactor| <= epsilon(1.0_C_DOUBLE), when
+  !<  StepDivisor^ExponentFactor is not finite or not positive, when
+  !<  |StepDivisor^ExponentFactor - 1| <= epsilon(1.0_C_DOUBLE), when any
+  !<  entry of Approximations is not finite, or when a power of Beta is
+  !<  non-positive or not finite.
   !< -If a table entry is not finite, the table is abandoned and that entry
   !<  is returned as it is: an overflow therefore yields an infinity rather
   !<  than NaN.
@@ -229,7 +230,8 @@ module ExtrapolationIntegration
   !<
   !< Same contract as the Fortran function, with the C conventions:
   !< Approximations is a C array of Count C_DOUBLEs, and the result is 0 when
-  !< Approximations is not associated or Count is zero.
+  !< Approximations is not associated or Count is zero, before any parameter
+  !< is validated.
   !<
   interface
     real(C_DOUBLE) module function ExtrapolationDriver_C(Count, &

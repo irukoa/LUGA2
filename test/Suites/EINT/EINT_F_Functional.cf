@@ -55,7 +55,7 @@ TEST_E(EINTFortranBaseSpecification)
   real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 10
 
   do i = 1, Count
-    Array(i) = real(i - 1_sk, rk) / real(Count - 1_sk, rk)
+    Array(i) = (real(i - 1_sk, rk) / real(Count - 1_sk, rk))**4
   enddo
   Reference = EINT(Array = Array, Base = 2_sk)
 
@@ -68,8 +68,10 @@ TEST_E(EINTFortranBaseSpecification)
   Result = EINT(Array = Array, Base = 8_sk)
   ASSERT(abs(Result - Reference) < Tolerance)
 
+  !Prime Base = 5 is accepted, not replaced by 2, so it stays a trapezoidal
+  !rule on this grid.
   Result = EINT(Array = Array, Base = 5_sk)
-  ASSERT(abs(Result - Reference) < Tolerance)
+  ASSERT(abs(Result - Reference) > Tolerance)
 
   Result = EINT(Array = Array, Base = 9_sk)
   ASSERT(abs(Result - Reference) < Tolerance)
@@ -226,7 +228,7 @@ TEST_E(EINT_PFortranBaseSpecification)
   real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 10
 
   do i = 1, Count
-    Array(i) = real(i - 1_sk, rk) / real(Count - 1_sk, rk)
+    Array(i) = (real(i - 1_sk, rk) / real(Count - 1_sk, rk))**4
   enddo
   Reference = EINT(Array = Array, Base = 2_sk)
 
@@ -239,8 +241,10 @@ TEST_E(EINT_PFortranBaseSpecification)
   Result = EINT(Array = Array, Base = 8_sk)
   ASSERT(abs(Result - Reference) < Tolerance)
 
+  !Prime Base = 5 is accepted, not replaced by 2, so it stays a trapezoidal
+  !rule on this grid.
   Result = EINT(Array = Array, Base = 5_sk)
-  ASSERT(abs(Result - Reference) < Tolerance)
+  ASSERT(abs(Result - Reference) > Tolerance)
 
   Result = EINT(Array = Array, Base = 9_sk)
   ASSERT(abs(Result - Reference) < Tolerance)
@@ -524,13 +528,13 @@ TEST_E(EINTFortranExtrapolationDriverExtremeFiniteNominal)
   NearOne   = [1.0E300_rk, 1.0E300_rk]
   Shifted   = [1.7E308_rk, 9.0E307_rk]
 
-  !Beta = 0.5: repeated values must return unchanged; the middle form avoids
+  !Beta = 0.5: repeated values must return unchanged; the direct form avoids
   !dividing by Beta.
   Result = ExtrapolationDriver(EqualHigh, 0.5_rk, 1.0_rk)
   ASSERT(IEEE_IS_FINITE(Result))
   ASSERT(abs(Result - EqualHigh(1_sk)) <= Tolerance * EqualHigh(1_sk))
 
-  !Beta = 2: the middle form avoids forming Beta * Work(j + 1), which would
+  !Beta = 2: the scaled form avoids forming Beta * Work(j + 1), which would
   !overflow here.
   Result = ExtrapolationDriver(Shifted, 2.0_rk, 1.0_rk)
   ASSERT(IEEE_IS_FINITE(Result))
@@ -582,6 +586,38 @@ TEST_E(EINTFortranExtrapolationDriverConstantHugeNominal)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranExtrapolationDriverMixedSignExtremeNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: ExtrapolationDriver
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+
+  real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 100.0_rk
+  real(rk), parameter :: MaxFinite = huge(1.0_rk)
+
+  real(rk) :: HalfMixed(2), SlightBeta(2), Expected, Result
+
+  HalfMixed  = [0.2_rk * MaxFinite, -0.4_rk * MaxFinite]
+  SlightBeta = [MaxFinite, 0.89_rk * MaxFinite]
+
+  !Beta = 0.5: opposite signs must not overflow the correction term.
+  Expected = 0.8_rk * MaxFinite
+  Result   = ExtrapolationDriver(HalfMixed, 0.5_rk, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= Tolerance * Expected)
+
+  !Beta = 1.1: the scaled form must avoid overflow of the correction term.
+  Expected = 0.21_rk * MaxFinite
+  Result   = ExtrapolationDriver(SlightBeta, 1.1_rk, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result + Expected) <= Tolerance * Expected)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINTFortranExtrapolationDriverNominalSuite,
            EINTFortranExtrapolationDriverExactNominal,
@@ -589,6 +625,7 @@ TEST_SUITE(EINTFortranExtrapolationDriverNominalSuite,
            EINTFortranExtrapolationDriverNegativePowerNominal,
            EINTFortranExtrapolationDriverExtremeFiniteNominal,
            EINTFortranExtrapolationDriverConstantHugeNominal,
+           EINTFortranExtrapolationDriverMixedSignExtremeNominal,
            EINTFortranExtrapolationDriverSingleApproximationNominal,
            EINTFortranExtrapolationDriverQuadratureAgreementNominal);
 #endif
@@ -666,7 +703,8 @@ END_TEST_E
 
 TEST_E(EINTFortranExtrapolationDriverStepDivisorStructural)
 #ifdef TSD_FORTRAN_IMPL
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, IEEE_NEGATIVE_INF, &
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, IEEE_IS_NAN, &
+                                           IEEE_NEGATIVE_INF, &
                                            IEEE_POSITIVE_INF, IEEE_QUIET_NAN, &
                                            IEEE_VALUE
   use ExtrapolationIntegration, only: ExtrapolationDriver
@@ -699,12 +737,23 @@ TEST_E(EINTFortranExtrapolationDriverStepDivisorStructural)
     Result      = ExtrapolationDriver(Approximations, StepDivisor, 2.0_rk)
     ASSERT(IEEE_IS_NAN(Result))
   enddo
+
+  !The guard rejects a ratio that the Beta check would otherwise accept.
+  Result = ExtrapolationDriver(Approximations(1_sk : 2_sk), &
+                               epsilon(1.0_rk), 0.001_rk)
+  ASSERT(IEEE_IS_NAN(Result))
+
+  !One representable step above the guard is accepted.
+  Result = ExtrapolationDriver(Approximations(1_sk : 2_sk), &
+                               nearest(epsilon(1.0_rk), 1.0_rk), 0.001_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
 #endif
 END_TEST_E
 
 TEST_E(EINTFortranExtrapolationDriverExponentFactorStructural)
 #ifdef TSD_FORTRAN_IMPL
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, IEEE_NEGATIVE_INF, &
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, IEEE_IS_NAN, &
+                                           IEEE_NEGATIVE_INF, &
                                            IEEE_POSITIVE_INF, IEEE_QUIET_NAN, &
                                            IEEE_VALUE
   use ExtrapolationIntegration, only: ExtrapolationDriver
@@ -737,6 +786,20 @@ TEST_E(EINTFortranExtrapolationDriverExponentFactorStructural)
                                          ExponentFactor)
     ASSERT(IEEE_IS_NAN(Result))
   enddo
+
+  !The guard rejects an order that the Beta check would otherwise accept.
+  Result = ExtrapolationDriver(Approximations(1_sk : 2_sk), 1.0E16_rk, &
+                               epsilon(1.0_rk))
+  ASSERT(IEEE_IS_NAN(Result))
+
+  Result = ExtrapolationDriver(Approximations(1_sk : 2_sk), 1.0E16_rk, &
+                               -epsilon(1.0_rk))
+  ASSERT(IEEE_IS_NAN(Result))
+
+  !One representable step above the guard is accepted.
+  Result = ExtrapolationDriver(Approximations(1_sk : 2_sk), 1.0E16_rk, &
+                               nearest(epsilon(1.0_rk), 1.0_rk))
+  ASSERT(IEEE_IS_FINITE(Result))
 #endif
 END_TEST_E
 
@@ -784,9 +847,10 @@ TEST_E(EINTFortranExtrapolationDriverSaturatingBetaStructural)
   integer, parameter :: rk = C_DOUBLE
   integer, parameter :: sk = C_SIZE_T
 
-  real(rk) :: Approximations(5), OppositeSigns(2), Result
+  real(rk) :: Approximations(5), MixedTriple(3), OppositeSigns(2), Result
 
   Approximations = [1.0_rk, 2.0_rk, 3.0_rk, 4.0_rk, 5.0_rk]
+  MixedTriple    = [1.0E308_rk, -1.0E308_rk, 1.0E308_rk]
   OppositeSigns  = [1.0E308_rk, -1.0E308_rk]
 
   !Beta overflows: the table is never built.
@@ -812,6 +876,10 @@ TEST_E(EINTFortranExtrapolationDriverSaturatingBetaStructural)
   OppositeSigns  = [-1.0E308_rk, 1.0E308_rk]
   Result         = ExtrapolationDriver(OppositeSigns, 0.5_rk, 1.0_rk)
   ASSERT(Result < -huge(1.0_rk))
+
+  !A non-finite table entry abandons the table before a later level runs.
+  Result = ExtrapolationDriver(MixedTriple, 0.5_rk, 1.0_rk)
+  ASSERT(Result > huge(1.0_rk))
 
   !The parameter validation does not depend on the number of approximations.
   Result = ExtrapolationDriver(Approximations = Approximations(1_sk : 1_sk), &
