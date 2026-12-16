@@ -144,7 +144,7 @@ double EINT_P(const size_t Count,
  * Let A be a quantity and A_0(h) a family of approximations to it which
  * admits the asymptotic expansion
  *
- *     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(PowerFactor * k),
+ *     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(ExponentFactor * k),
  *
  * with coefficients a_k independent of h. Given the Count values
  *
@@ -154,7 +154,7 @@ double EINT_P(const size_t Count,
  * where Approximations[0] uses the coarsest step h and
  * Approximations[Count - 1] the finest step, the routine returns the value
  * obtained by eliminating the first Count - 1 powers of the expansion, an
- * approximation of A whose error is of order h^(PowerFactor * Count) when
+ * approximation of A whose error is of order h^(ExponentFactor * Count) when
  * the expansion holds.
  *
  * -------------------------------------------------------------------------
@@ -163,9 +163,9 @@ double EINT_P(const size_t Count,
  *
  * The triangular Richardson table is built in place. With
  *
- *     Beta = StepDivisor^PowerFactor,
+ *     Beta = StepDivisor^ExponentFactor,
  *
- * the error term of power PowerFactor * k scales by the factor Beta^(-k)
+ * the error term of power ExponentFactor * k scales by the factor Beta^(-k)
  * between Approximations[j - 1] and Approximations[j], so the level i
  * combines the two entries of the previous level as
  *
@@ -180,29 +180,34 @@ double EINT_P(const size_t Count,
  * ACCURACY
  * -------------------------------------------------------------------------
  *
- * The table removes the powers PowerFactor, 2 * PowerFactor, ...,
- * (Count - 1) * PowerFactor of the expansion exactly, and the error which
- * remains is the first term left, of order h^(PowerFactor * Count) when the
- * expansion holds. The arithmetic is that of the type: if a power of Beta
- * is non-positive or not finite, or any table entry is not finite, the
- * table is abandoned and the answer is NaN.
+ * The table removes the powers ExponentFactor, 2 * ExponentFactor, ...,
+ * (Count - 1) * ExponentFactor of the expansion exactly, and the error which
+ * remains is the first term left, of order h^(ExponentFactor * Count) when the
+ * expansion holds. The arithmetic is that of the type: if a power of Beta is
+ * non-positive or not finite, the table is abandoned and the answer is NaN.
+ * If a table entry is not finite, the table is abandoned and that entry is
+ * returned as it is: an overflow therefore appears as an infinity of the
+ * same sign.
  *
  * -------------------------------------------------------------------------
  * NOTES
  * -------------------------------------------------------------------------
  *
  * - The routine returns NaN without extrapolating when StepDivisor or
- *   PowerFactor is not finite, when StepDivisor <= epsilon(1), when
- *   |PowerFactor| <= epsilon(1), when StepDivisor^PowerFactor is not finite
- *   or not positive, when |StepDivisor^PowerFactor - 1| <= epsilon(1), when
- *   any entry of Approximations is not finite, when a power of Beta is
- *   non-positive or not finite, or when any table entry is not finite.
+ *   ExponentFactor is not finite, when StepDivisor <= epsilon(1), when
+ *   |ExponentFactor| <= epsilon(1), when StepDivisor^ExponentFactor is not
+ *   finite or not positive, when |StepDivisor^ExponentFactor - 1| <=
+ *   epsilon(1), when any entry of Approximations is not finite, or when a
+ *   power of Beta is non-positive or not finite.
+ * - If a table entry is not finite, the table is abandoned and that entry is
+ *   returned as it is: an overflow therefore yields an infinity rather than
+ *   NaN.
  * - A zero Count returns 0 before any parameter is validated; a single
  *   approximation is returned unchanged when the parameters are accepted
  *   and the approximation is finite.
  * - StepDivisor > 1 is the usual refinement ratio; StepDivisor < 1 is
  *   accepted, and StepDivisor = 1 is rejected.
- * - PowerFactor may be negative, in which case the error terms of the
+ * - ExponentFactor may be negative, in which case the error terms of the
  *   expansion grow as h approaches zero.
  * - The routine keeps no global state: concurrent calls are safe.
  *
@@ -218,18 +223,19 @@ double EINT_P(const size_t Count,
  *     Ratio between the step sizes of consecutive approximations. Must be
  *     finite and greater than epsilon(1); StepDivisor = 1 is a rejection.
  *
- * @param[in] PowerFactor
+ * @param[in] ExponentFactor
  *     Power of the step size in the error expansion. Must be finite and have
- *     |PowerFactor| > epsilon(1); it may be negative.
+ *     |ExponentFactor| > epsilon(1); it may be negative.
  *
  * @return
  *     The extrapolated value, 0 when Approximations is NULL or Count is
- *     zero, or NaN when a parameter is rejected, a power of Beta is
- *     non-positive or not finite, or a table entry leaves the range.
+ *     zero, NaN when a parameter is rejected, an approximation is not
+ *     finite, or a power of Beta is non-positive or not finite, or the
+ *     non-finite table entry when the table is abandoned.
  */
 double ExtrapolationDriver(const size_t Count,
                            const double Approximations[Count],
                            const double StepDivisor,
-                           const double PowerFactor);
+                           const double ExponentFactor);
 
 #endif

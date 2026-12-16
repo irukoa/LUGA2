@@ -26,13 +26,13 @@ The input is a uniformly spaced `N`-element array of function values including b
 
 The `Base` parameter controls the extrapolation structure. Accuracy improves when `N - 1` contains larger powers of `Base`. For smooth functions, the method achieves progressively higher-order convergence.
 
-`ExtrapolationDriver` exposes the Richardson extrapolation directly for a sequence of approximations $A_0,\ldots,A_{N-1}$ at steps $h, h/\lambda,\ldots,h/\lambda^{N-1}$, where $\lambda$ is `StepDivisor` and the leading error power is $p=$ `PowerFactor`. With $\beta=\lambda^p$, the table
+`ExtrapolationDriver` exposes the Richardson extrapolation directly for a sequence of approximations $A_0,\ldots,A_{N-1}$ at steps $h, h/\lambda,\ldots,h/\lambda^{N-1}$, where $\lambda$ is `StepDivisor` and the leading error power is $p=$ `ExponentFactor`. With $\beta=\lambda^p$, the table
 
 $$
 R_{k,0}=A_k,\qquad R_{k,j}=\frac{R_{k,j-1}-\beta^{j}R_{k+1,j-1}}{1-\beta^{j}}
 $$
 
-gives the answer $R_{0,N-1}$, whose error is of order $h^{pN}$ when the expansion holds; an empty sequence returns `0`, as does a C call with `Approximations = NULL` or `Count = 0`. A rejected parameter, a non-finite approximation, a non-positive or non-finite power of $\beta$, or a non-finite table entry returns `NaN`.
+gives the answer $R_{0,N-1}$, whose error is of order $h^{pN}$ when the expansion holds; an empty sequence returns `0`, as does a C call with `Approximations = NULL` or `Count = 0`. A rejected parameter, a non-finite approximation, or a non-positive or non-finite power of $\beta$ returns `NaN`; a non-finite table entry is returned as it is, so an overflow keeps its infinity.
 
 ### Parallel Execution
 

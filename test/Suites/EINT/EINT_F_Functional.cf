@@ -368,7 +368,7 @@ TEST_E(EINTFortranExtrapolationDriverExactNominal)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
 
   ASSERT(abs(Result - 1.0_rk) <= Tolerance)
   ASSERT(abs(Approximations(1) - 1.0_rk) > 0.5_rk)
@@ -397,7 +397,7 @@ TEST_E(EINTFortranExtrapolationDriverPrimeDivisorNominal)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 3.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
 
   ASSERT(abs(Result - 2.5_rk) <= Tolerance)
 #endif
@@ -425,7 +425,7 @@ TEST_E(EINTFortranExtrapolationDriverNegativePowerNominal)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = -1.0_rk)
+                               ExponentFactor = -1.0_rk)
 
   ASSERT(abs(Result - 1.0_rk) <= Tolerance)
 #endif
@@ -446,7 +446,7 @@ TEST_E(EINTFortranExtrapolationDriverSingleApproximationNominal)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
 
   ASSERT(abs(Result - 2.5_rk) <= epsilon(1.0_rk) * 10.0_rk)
 #endif
@@ -492,7 +492,7 @@ TEST_E(EINTFortranExtrapolationDriverQuadratureAgreementNominal)
 
   Result    = ExtrapolationDriver(Approximations = Approximations, &
                                   StepDivisor = 3.0_rk, &
-                                  PowerFactor = 2.0_rk)
+                                  ExponentFactor = 2.0_rk)
   Reference = EINT(Array = Array, Base = 3_sk)
   Parallel  = EINT_P(Array = Array, Base = 3_sk)
 
@@ -576,14 +576,14 @@ TEST_E(EINTFortranExtrapolationDriverEmptyArrayStructural)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
 
   ASSERT(abs(Result) <= 0.0_rk)
 
   !The empty sequence wins before any parameter is validated.
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 0.0_rk, &
-                               PowerFactor = 0.0_rk)
+                               ExponentFactor = 0.0_rk)
   ASSERT(abs(Result) <= 0.0_rk)
 #endif
 END_TEST_E
@@ -607,21 +607,21 @@ TEST_E(EINTFortranExtrapolationDriverNonFiniteStructural)
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 
   Approximations = [IEEE_VALUE(0.0_rk, IEEE_POSITIVE_INF), 2.0_rk, 3.0_rk]
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 
   Approximations = [1.0_rk, IEEE_VALUE(0.0_rk, IEEE_NEGATIVE_INF), 3.0_rk]
 
   Result = ExtrapolationDriver(Approximations = Approximations, &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 
   !A single approximation is returned only when it is finite.
@@ -629,7 +629,7 @@ TEST_E(EINTFortranExtrapolationDriverNonFiniteStructural)
 
   Result = ExtrapolationDriver(Approximations = Approximations(1_sk : 1_sk), &
                                StepDivisor = 2.0_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 #endif
 END_TEST_E
@@ -672,7 +672,7 @@ TEST_E(EINTFortranExtrapolationDriverStepDivisorStructural)
 #endif
 END_TEST_E
 
-TEST_E(EINTFortranExtrapolationDriverPowerFactorStructural)
+TEST_E(EINTFortranExtrapolationDriverExponentFactorStructural)
 #ifdef TSD_FORTRAN_IMPL
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, IEEE_NEGATIVE_INF, &
                                            IEEE_POSITIVE_INF, IEEE_QUIET_NAN, &
@@ -685,7 +685,7 @@ TEST_E(EINTFortranExtrapolationDriverPowerFactorStructural)
   integer, parameter :: rk = C_DOUBLE
   integer, parameter :: sk = C_SIZE_T
 
-  real(rk)    :: Approximations(3), Invalid(6), PowerFactor, Result
+  real(rk)    :: Approximations(3), Invalid(6), ExponentFactor, Result
   integer(sk) :: i
 
   Approximations = [1.0_rk, 2.0_rk, 3.0_rk]
@@ -702,8 +702,9 @@ TEST_E(EINTFortranExtrapolationDriverPowerFactorStructural)
   ASSERT(.not.IEEE_IS_NAN(Result))
 
   do i = 1_sk, 6_sk
-    PowerFactor = Invalid(i)
-    Result      = ExtrapolationDriver(Approximations, 2.0_rk, PowerFactor)
+    ExponentFactor = Invalid(i)
+    Result         = ExtrapolationDriver(Approximations, 2.0_rk, &
+                                         ExponentFactor)
     ASSERT(IEEE_IS_NAN(Result))
   enddo
 #endif
@@ -774,14 +775,18 @@ TEST_E(EINTFortranExtrapolationDriverSaturatingBetaStructural)
   Result = ExtrapolationDriver(Approximations, 1.0E50_rk, 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 
-  !A non-finite table entry returns NaN rather than infinity.
+  !A non-finite table entry is returned as it is, preserving its sign.
   Result = ExtrapolationDriver(OppositeSigns, 0.5_rk, 1.0_rk)
-  ASSERT(IEEE_IS_NAN(Result))
+  ASSERT(Result > huge(1.0_rk))
+
+  OppositeSigns  = [-1.0E308_rk, 1.0E308_rk]
+  Result         = ExtrapolationDriver(OppositeSigns, 0.5_rk, 1.0_rk)
+  ASSERT(Result < -huge(1.0_rk))
 
   !The parameter validation does not depend on the number of approximations.
   Result = ExtrapolationDriver(Approximations = Approximations(1_sk : 1_sk), &
                                StepDivisor = 1.0E200_rk, &
-                               PowerFactor = 2.0_rk)
+                               ExponentFactor = 2.0_rk)
   ASSERT(IEEE_IS_NAN(Result))
 #endif
 END_TEST_E
@@ -791,7 +796,7 @@ TEST_SUITE(EINTFortranExtrapolationDriverStructuralSuite,
            EINTFortranExtrapolationDriverEmptyArrayStructural,
            EINTFortranExtrapolationDriverNonFiniteStructural,
            EINTFortranExtrapolationDriverStepDivisorStructural,
-           EINTFortranExtrapolationDriverPowerFactorStructural,
+           EINTFortranExtrapolationDriverExponentFactorStructural,
            EINTFortranExtrapolationDriverNearUnityBetaStructural,
            EINTFortranExtrapolationDriverSaturatingBetaStructural);
 #endif

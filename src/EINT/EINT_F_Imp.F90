@@ -187,11 +187,11 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     !The ratio and the order of the model must describe a refinement.
     if (.not.IEEE_IS_FINITE(StepDivisor)) return
     if (StepDivisor <= EpsRk) return
-    if (.not.IEEE_IS_FINITE(PowerFactor)) return
-    !Note: negative PowerFactor allowed.
-    if (abs(PowerFactor) <= EpsRk) return
+    if (.not.IEEE_IS_FINITE(ExponentFactor)) return
+    !Note: negative ExponentFactor allowed.
+    if (abs(ExponentFactor) <= EpsRk) return
 
-    Beta = StepDivisor**PowerFactor
+    Beta = StepDivisor**ExponentFactor
     if (.not.IEEE_IS_FINITE(Beta)) return
     if (Beta <= 0.0_rk) return
     if (abs(Beta - 1.0_rk) <= EpsRk) return
@@ -218,8 +218,11 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
           Work(j) = (Work(j) / BetaPower - Work(j + 1_sk)) / &
             (1.0_rk / BetaPower - 1.0_rk)
         endif
-        !A table entry out of range makes the answer NaN.
-        if (.not.IEEE_IS_FINITE(Work(j))) return
+        !A non-finite table entry is returned as it is.
+        if (.not.IEEE_IS_FINITE(Work(j))) then
+          ExtrapolationDriver = Work(j)
+          return
+        endif
       enddo
     enddo
 

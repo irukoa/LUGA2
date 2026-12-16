@@ -70,7 +70,7 @@ submodule (ExtrapolationIntegration) EINT_C_Interfaces
 
     ExtrapolationDriver_C = ExtrapolationDriver(ApproximationsFPtr, &
                                                 StepDivisor, &
-                                                PowerFactor)
+                                                ExponentFactor)
   end procedure ExtrapolationDriver_C
 
 end submodule EINT_C_Interfaces

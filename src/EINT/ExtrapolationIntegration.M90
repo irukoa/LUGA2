@@ -115,7 +115,7 @@ module ExtrapolationIntegration
   !< Let A be a quantity and A_0(h) a family of approximations to it which
   !< admits the asymptotic expansion
   !<
-  !<     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(PowerFactor * k),
+  !<     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(ExponentFactor * k),
   !<
   !< with coefficients a_k independent of h. Given the N values
   !<
@@ -124,7 +124,7 @@ module ExtrapolationIntegration
   !< where Approximations(1) uses the coarsest step h and Approximations(N)
   !< the finest step, the routine returns the value obtained by eliminating the
   !< first N - 1 powers of the expansion, an approximation of A whose error is
-  !< of order h^(PowerFactor * N) when the expansion holds.
+  !< of order h^(ExponentFactor * N) when the expansion holds.
   !<
   !< -------------------------------------------------------------------------
   !< NUMERICAL METHOD
@@ -132,9 +132,9 @@ module ExtrapolationIntegration
   !<
   !< The triangular Richardson table is built in place. With
   !<
-  !<     Beta = StepDivisor^PowerFactor,
+  !<     Beta = StepDivisor^ExponentFactor,
   !<
-  !< the error term of power PowerFactor * k scales by the factor Beta^(-k)
+  !< the error term of power ExponentFactor * k scales by the factor Beta^(-k)
   !< between Approximations(j) and Approximations(j + 1), so the level i
   !< combines the two entries of the previous level as
   !<
@@ -149,30 +149,34 @@ module ExtrapolationIntegration
   !< ACCURACY
   !< -------------------------------------------------------------------------
   !<
-  !< The table removes the powers PowerFactor, 2 * PowerFactor, ...,
-  !< (N - 1) * PowerFactor of the expansion exactly, and the error which
-  !< remains is the first term left, of order h^(PowerFactor * N) when the
+  !< The table removes the powers ExponentFactor, 2 * ExponentFactor, ...,
+  !< (N - 1) * ExponentFactor of the expansion exactly, and the error which
+  !< remains is the first term left, of order h^(ExponentFactor * N) when the
   !< expansion holds. The arithmetic is that of the type: if a power of Beta
-  !< is non-positive or not finite, or any table entry is not finite, the
-  !< table is abandoned and the answer is NaN.
+  !< is non-positive or not finite, the table is abandoned and the answer is
+  !< NaN. If a table entry is not finite, the table is abandoned and that
+  !< entry is returned as it is, so an overflow appears as an infinity of the
+  !< same sign.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
   !< -The routine returns NaN without extrapolating when StepDivisor or
-  !<  PowerFactor is not finite, when StepDivisor <= epsilon(1), when
-  !<  |PowerFactor| <= epsilon(1), when StepDivisor^PowerFactor is not
-  !<  finite or not positive, when |StepDivisor^PowerFactor - 1| <=
-  !<  epsilon(1), when any entry of Approximations is not finite, when a
-  !<  power of Beta is non-positive or not finite, or when any table entry
-  !<  is not finite.
+  !<  ExponentFactor is not finite, when StepDivisor <= epsilon(1), when
+  !<  |ExponentFactor| <= epsilon(1), when StepDivisor^ExponentFactor is not
+  !<  finite or not positive, when |StepDivisor^ExponentFactor - 1| <=
+  !<  epsilon(1), when any entry of Approximations is not finite, or when a
+  !<  power of Beta is non-positive or not finite.
+  !< -If a table entry is not finite, the table is abandoned and that entry
+  !<  is returned as it is: an overflow therefore yields an infinity rather
+  !<  than NaN.
   !< -An empty Approximations has nothing to extrapolate and returns 0 before
   !<  any parameter is validated; a single approximation is returned unchanged
   !<  when the parameters are accepted and the approximation is finite.
   !< -StepDivisor > 1 is the usual refinement ratio; StepDivisor < 1 is
   !<  accepted, and StepDivisor = 1 is rejected.
-  !< -PowerFactor may be negative, in which case the error terms of the
+  !< -ExponentFactor may be negative, in which case the error terms of the
   !<  expansion grow as h approaches zero.
   !< -The routine is pure and keeps no global state: concurrent calls are
   !<  safe.
@@ -180,10 +184,10 @@ module ExtrapolationIntegration
   interface
     pure real(C_DOUBLE) module function ExtrapolationDriver(Approximations, &
                                                             StepDivisor, &
-                                                            PowerFactor)
+                                                            ExponentFactor)
       real(C_DOUBLE), intent(in) :: Approximations(:)
       real(C_DOUBLE), intent(in) :: StepDivisor
-      real(C_DOUBLE), intent(in) :: PowerFactor
+      real(C_DOUBLE), intent(in) :: ExponentFactor
     end function ExtrapolationDriver
   end interface
 
@@ -231,14 +235,14 @@ module ExtrapolationIntegration
     real(C_DOUBLE) module function ExtrapolationDriver_C(Count, &
                                                          Approximations, &
                                                          StepDivisor, &
-                                                         PowerFactor) &
+                                                         ExponentFactor) &
       bind(C, name="ExtrapolationDriver")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Count
       type(C_PTR),       intent(in), value :: Approximations
       real(C_DOUBLE),    intent(in), value :: StepDivisor
-      real(C_DOUBLE),    intent(in), value :: PowerFactor
+      real(C_DOUBLE),    intent(in), value :: ExponentFactor
     end function ExtrapolationDriver_C
   end interface
 

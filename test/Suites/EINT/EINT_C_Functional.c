@@ -461,7 +461,7 @@ TEST(EINTExtrapolationDriverStepDivisorStructural) {
   }
 }
 
-TEST(EINTExtrapolationDriverPowerFactorStructural) {
+TEST(EINTExtrapolationDriverExponentFactorStructural) {
   double       Approximations[3] = {(double)1.0, (double)2.0, (double)3.0};
   const double Invalid[6]        = {(double)0.0,
                                     (double)0.5 * DBL_EPSILON,
@@ -524,9 +524,16 @@ TEST(EINTExtrapolationDriverSaturatingBetaStructural) {
   Result = ExtrapolationDriver(5, Approximations, (double)1.0E50, (double)2.0);
   ASSERT(isnan(Result));
 
-  // A non-finite table entry returns NaN rather than infinity.
+  // A non-finite table entry is returned as it is, preserving its sign.
   Result = ExtrapolationDriver(2, OppositeSigns, (double)0.5, (double)1.0);
-  ASSERT(isnan(Result));
+  ASSERT(isinf(Result));
+  ASSERT(Result > (double)0.0);
+
+  OppositeSigns[0] = -(double)1.0E308;
+  OppositeSigns[1] = (double)1.0E308;
+  Result = ExtrapolationDriver(2, OppositeSigns, (double)0.5, (double)1.0);
+  ASSERT(isinf(Result));
+  ASSERT(Result < (double)0.0);
 
   // The parameter validation does not depend on the number of approximations.
   Result = ExtrapolationDriver(1, Approximations, (double)1.0E200, (double)2.0);
@@ -539,6 +546,6 @@ TEST_SUITE(EINTExtrapolationDriverStructuralSuite,
            EINTExtrapolationDriverNULLArrayStructural,
            EINTExtrapolationDriverNonFiniteStructural,
            EINTExtrapolationDriverStepDivisorStructural,
-           EINTExtrapolationDriverPowerFactorStructural,
+           EINTExtrapolationDriverExponentFactorStructural,
            EINTExtrapolationDriverNearUnityBetaStructural,
            EINTExtrapolationDriverSaturatingBetaStructural);
