@@ -1124,7 +1124,7 @@ TEST_E(GRTPFortranBidirectionalTransposedSupport)
 
   !Every weight was read from the forward support, every query named a forward
   !edge: the backward search mirrored each reverse edge instead of reading the
-  !transpose's row as if it were the forward one.
+  !transposed row as if it were the forward one.
   ASSERT(.not.MissingEdge)
 
   call Forward%Distance(ForwardDistance)

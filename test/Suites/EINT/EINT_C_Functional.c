@@ -51,6 +51,18 @@ TEST(EINTPrimeBaseReference) {
   ASSERT(fabs(EINT(Count, Array, 3) - Reference) < Tolerance);
 }
 
+// Three samples at half the largest finite value: the trapezoidal sum reaches
+// HUGE without leaving the range, and the constant sequence must return its
+// own value through the kernel and the quadrature driver together.
+TEST(EINTConstantHalfHugeNominal) {
+  const double Expected = DBL_MAX / (double)2.0;
+  double       Array[3] = {Expected, Expected, Expected};
+  const double Result   = EINT(3, Array, 2);
+
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Expected) <= DBL_EPSILON * (double)100.0 * Expected);
+}
+
 TEST(EINTZeroCount) {
   double       Array[1];
   const double Result = EINT((size_t)0, Array, 2);
@@ -83,7 +95,8 @@ TEST(EINTFastReturn) {
 
 TEST_SUITE(EINTNominalSuite,
            EINTNominalReference,
-           EINTPrimeBaseReference);
+           EINTPrimeBaseReference,
+           EINTConstantHalfHugeNominal);
 
 // The two ends are enormous and of the same sign: their sum overflows, so the
 // endpoint average must be formed from their halves. The average is the answer
@@ -182,8 +195,18 @@ TEST(EINT_PFastReturn) {
   ASSERT(fabs(Result - Sample) < DBL_EPSILON);
 }
 
+TEST(EINT_PConstantHalfHugeNominal) {
+  const double Expected = DBL_MAX / (double)2.0;
+  double       Array[3] = {Expected, Expected, Expected};
+  const double Result   = EINT_P(3, Array, 2);
+
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Expected) <= DBL_EPSILON * (double)100.0 * Expected);
+}
+
 TEST_SUITE(EINT_PNominalSuite,
-           EINT_PNominalReference);
+           EINT_PNominalReference,
+           EINT_PConstantHalfHugeNominal);
 
 // Same endpoints as EINTSaturatingEndpointAverage, through the parallel entry
 // point: the reduction starts from the halves and adds no interior sample.
@@ -228,3 +251,391 @@ TEST_SUITE(EINT_PEdgeCaseSuite,
            EINT_PFastReturn,
            EINT_PSaturatingEndpointAverage,
            EINT_PSaturatingTrapezoidalSum);
+
+TEST(EINTExtrapolationDriverExactNominal) {
+  double       Approximations[4];
+  const double Tolerance = DBL_EPSILON * (double)100.0;
+  double       Step      = (double)0.5, StepSquared, Result;
+  size_t       i;
+
+  for (i = 0; i < 4; i++) {
+    StepSquared       = Step * Step;
+    Approximations[i] = (double)1.0 + (double)2.0 * StepSquared +
+                        (double)3.0 * StepSquared * StepSquared +
+                        (double)4.0 * StepSquared * StepSquared * StepSquared;
+    Step *= (double)0.5;
+  }
+
+  Result = ExtrapolationDriver(4, Approximations, (double)2.0, (double)2.0);
+
+  ASSERT(fabs(Result - (double)1.0) <= Tolerance);
+  ASSERT(fabs(Approximations[0] - (double)1.0) > (double)0.5);
+}
+
+TEST(EINTExtrapolationDriverPrimeDivisorNominal) {
+  double       Approximations[3];
+  const double Tolerance = DBL_EPSILON * (double)100.0;
+  double       Step      = (double)1.0, StepSquared, Result;
+  size_t       i;
+
+  for (i = 0; i < 3; i++) {
+    StepSquared       = Step * Step;
+    Approximations[i] = (double)2.5 + (double)4.0 * StepSquared +
+                        (double)5.0 * StepSquared * StepSquared;
+    Step /= (double)3.0;
+  }
+
+  Result = ExtrapolationDriver(3, Approximations, (double)3.0, (double)2.0);
+
+  ASSERT(fabs(Result - (double)2.5) <= Tolerance);
+}
+
+TEST(EINTExtrapolationDriverNegativePowerNominal) {
+  double       Approximations[3];
+  const double Tolerance = DBL_EPSILON * (double)100.0;
+  double       Step      = (double)1.0, Result;
+  size_t       i;
+
+  for (i = 0; i < 3; i++) {
+    Approximations[i] =
+        (double)1.0 + (double)2.0 / Step + (double)3.0 / (Step * Step);
+    Step *= (double)0.5;
+  }
+
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)-1.0);
+
+  ASSERT(fabs(Result - (double)1.0) <= Tolerance);
+}
+
+TEST(EINTExtrapolationDriverExtremeFiniteNominal) {
+  double       EqualHigh[2] = {(double)1.5E308, (double)1.5E308};
+  double       HighBeta[2]  = {(double)1.7E308, (double)-1.0E307};
+  double       LowBeta[2]   = {(double)1.0E307, (double)-1.79E308};
+  double       Shifted[2]   = {(double)1.7E308, (double)9.0E307};
+  double       NearOne[2]   = {(double)1.0E300, (double)1.0E300};
+  const double Tolerance    = DBL_EPSILON * (double)100.0;
+  double       Result;
+
+  // Beta = 0.5: repeated values must return unchanged; the direct form
+  // avoids dividing by Beta.
+  Result = ExtrapolationDriver(2, EqualHigh, (double)0.5, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - EqualHigh[0]) <= Tolerance * EqualHigh[0]);
+
+  // Beta = 2: the scaled form avoids forming Beta * Work(j + 1), which would
+  // overflow here.
+  Result = ExtrapolationDriver(2, Shifted, (double)2.0, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - (double)1.0E307) <= Tolerance * (double)1.0E307);
+
+  // Beta = 0.1: the low-Beta form avoids overflow in the other forms.
+  Result = ExtrapolationDriver(2, LowBeta, (double)0.1, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - (double)3.1E307) <= Tolerance * (double)3.1E307);
+
+  // Beta = 10: the high-Beta form avoids overflow in the other forms.
+  Result = ExtrapolationDriver(2, HighBeta, (double)10.0, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - (double)-3.0E307) <= Tolerance * (double)3.0E307);
+
+  // Beta is accepted just away from 1; equal values return unchanged.
+  Result = ExtrapolationDriver(2, NearOne, (double)2.0, (double)-1.0E-15);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - NearOne[0]) <= Tolerance * NearOne[0]);
+}
+
+TEST(EINTExtrapolationDriverSingleApproximationNominal) {
+  double       Approximations[1] = {(double)2.5};
+  const double Result =
+      ExtrapolationDriver(1, Approximations, (double)2.0, (double)2.0);
+
+  ASSERT(fabs(Result - (double)2.5) <= DBL_EPSILON * (double)10.0);
+}
+
+// The trapezoidal means of the refinement levels, coarsest first, are the
+// sequence EINT assembles internally when Base = 3: the driver must reproduce
+// both quadrature entry points and the exact integral of x^6.
+TEST(EINTExtrapolationDriverQuadratureAgreementNominal) {
+  const size_t Power     = 3;
+  const size_t Count     = 27 + 1;
+  const double Tolerance = DBL_EPSILON * (double)1000.0;
+
+  double Approximations[Power + 1];
+  double Array[Count];
+  double Parallel, Reference, Result, TrapezoidalSum, x;
+  size_t SummandCount, Stride, i, j, k;
+
+  for (i = 0; i < Count; i++) {
+    x        = (double)i / (double)(Count - 1);
+    Array[i] = x * x * x * x * x * x;
+  }
+
+  for (k = 0; k <= Power; k++) {
+    Stride = 1;
+    for (j = 0; j < Power - k; j++) {
+      Stride *= 3;
+    }
+    SummandCount   = (Count - 1) / Stride + 1;
+    TrapezoidalSum = Array[0] / (double)2.0 + Array[Count - 1] / (double)2.0;
+    for (i = 1; i + 1 < SummandCount; i++) {
+      TrapezoidalSum += Array[Stride * i];
+    }
+    Approximations[k] = TrapezoidalSum / (double)(SummandCount - 1);
+  }
+
+  Result =
+      ExtrapolationDriver(Power + 1, Approximations, (double)3.0, (double)2.0);
+  Reference = EINT(Count, Array, 3);
+  Parallel  = EINT_P(Count, Array, 3);
+
+  ASSERT(fabs(Result - Reference) <=
+         Tolerance * fmax((double)1.0, fabs(Reference)));
+  ASSERT(fabs(Parallel - Result) <=
+         Tolerance * fmax((double)1.0, fabs(Result)));
+  ASSERT(fabs(Result - (double)1.0 / (double)7.0) < Tolerance);
+}
+
+TEST(EINTExtrapolationDriverConstantHugeNominal) {
+  double       HalfHuge[3] = {DBL_MAX / (double)2.0, DBL_MAX / (double)2.0,
+                              DBL_MAX / (double)2.0};
+  double       Huge[3]     = {DBL_MAX, DBL_MAX, DBL_MAX};
+  const double Tolerance   = DBL_EPSILON * (double)100.0;
+  double       Result;
+
+  // A constant sequence is its own extrapolation, even near the range limit.
+  Result = ExtrapolationDriver(3, HalfHuge, (double)2.0, (double)2.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - HalfHuge[0]) <= Tolerance * HalfHuge[0]);
+
+  Result = ExtrapolationDriver(3, Huge, (double)2.0, (double)2.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Huge[0]) <= Tolerance * Huge[0]);
+}
+
+TEST(EINTExtrapolationDriverMixedSignExtremeNominal) {
+  double       HalfMixed[2]  = {(double)0.2 * DBL_MAX, -(double)0.4 * DBL_MAX};
+  double       SlightBeta[2] = {DBL_MAX, (double)0.89 * DBL_MAX};
+  const double Tolerance     = DBL_EPSILON * (double)100.0;
+  double       Expected, Result;
+
+  // Beta = 0.5: opposite signs must not overflow the correction term.
+  Expected = (double)0.8 * DBL_MAX;
+  Result   = ExtrapolationDriver(2, HalfMixed, (double)0.5, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Expected) <= Tolerance * Expected);
+
+  // Beta = 1.1: the scaled form must avoid overflow of the correction term.
+  Expected = (double)0.21 * DBL_MAX;
+  Result   = ExtrapolationDriver(2, SlightBeta, (double)1.1, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result + Expected) <= Tolerance * Expected);
+}
+
+TEST_SUITE(EINTExtrapolationDriverNominalSuite,
+           EINTExtrapolationDriverExactNominal,
+           EINTExtrapolationDriverPrimeDivisorNominal,
+           EINTExtrapolationDriverNegativePowerNominal,
+           EINTExtrapolationDriverExtremeFiniteNominal,
+           EINTExtrapolationDriverConstantHugeNominal,
+           EINTExtrapolationDriverMixedSignExtremeNominal,
+           EINTExtrapolationDriverSingleApproximationNominal,
+           EINTExtrapolationDriverQuadratureAgreementNominal);
+
+TEST(EINTExtrapolationDriverZeroCountStructural) {
+  double Array[1] = {(double)1.0};
+  double Result =
+      ExtrapolationDriver((size_t)0, Array, (double)2.0, (double)2.0);
+  ASSERT(Result == (double)0.0);
+
+  // The empty sequence wins before any parameter is validated.
+  Result = ExtrapolationDriver((size_t)0, Array, (double)0.0, (double)0.0);
+  ASSERT(Result == (double)0.0);
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+TEST(EINTExtrapolationDriverWrappedCountStructural) {
+  double Array[1] = {(double)1.0};
+
+  // Same wrapped count as EINTWrappedCount, through the driver entry point.
+  const double Result =
+      ExtrapolationDriver((size_t)-1, Array, (double)2.0, (double)2.0);
+  ASSERT(Result == (double)0.0);
+}
+#pragma GCC diagnostic pop
+
+TEST(EINTExtrapolationDriverNULLArrayStructural) {
+  double Result = ExtrapolationDriver(1, NULL, (double)2.0, (double)2.0);
+  ASSERT(Result == (double)0.0);
+
+  // The non-associated array wins before parameters are validated.
+  Result = ExtrapolationDriver(1, NULL, (double)0.0, (double)0.0);
+  ASSERT(Result == (double)0.0);
+
+  Result = ExtrapolationDriver(0, NULL, (double)0.0, (double)0.0);
+  ASSERT(Result == (double)0.0);
+}
+
+TEST(EINTExtrapolationDriverNonFiniteStructural) {
+  double Approximations[3] = {(double)1.0, (double)2.0, (double)3.0};
+  double Result;
+
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(!isnan(Result));
+
+  Approximations[2] = NAN;
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(isnan(Result));
+
+  Approximations[0] = INFINITY;
+  Approximations[1] = (double)2.0;
+  Approximations[2] = (double)3.0;
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(isnan(Result));
+
+  Approximations[0] = (double)1.0;
+  Approximations[1] = -INFINITY;
+  Approximations[2] = (double)3.0;
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(isnan(Result));
+
+  // A single approximation is returned only when it is finite.
+  Approximations[0] = INFINITY;
+  Result = ExtrapolationDriver(1, Approximations, (double)2.0, (double)2.0);
+  ASSERT(isnan(Result));
+}
+
+TEST(EINTExtrapolationDriverStepDivisorStructural) {
+  double       Approximations[3] = {(double)1.0, (double)2.0, (double)3.0};
+  const double Invalid[8]        = {
+      (double)0.0,         (double)-2.0, (double)1.0, (double)0.5 * DBL_EPSILON,
+      (double)DBL_EPSILON, NAN,          INFINITY,    -INFINITY};
+  double Result;
+  size_t i;
+
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(!isnan(Result));
+
+  for (i = 0; i < 8; i++) {
+    Result = ExtrapolationDriver(3, Approximations, Invalid[i], (double)2.0);
+    ASSERT(isnan(Result));
+  }
+
+  // The guard rejects a ratio that the Beta check would otherwise accept.
+  Result = ExtrapolationDriver(2, Approximations, DBL_EPSILON, (double)0.001);
+  ASSERT(isnan(Result));
+
+  // One representable step above the guard is accepted.
+  Result = ExtrapolationDriver(
+      2, Approximations, nextafter(DBL_EPSILON, (double)1.0), (double)0.001);
+  ASSERT(isfinite(Result));
+}
+
+TEST(EINTExtrapolationDriverExponentFactorStructural) {
+  double       Approximations[3] = {(double)1.0, (double)2.0, (double)3.0};
+  const double Invalid[8]        = {(double)0.0,
+                                    (double)0.5 * DBL_EPSILON,
+                                    (double)-0.5 * DBL_EPSILON,
+                                    (double)DBL_EPSILON,
+                                    (double)-DBL_EPSILON,
+                                    NAN,
+                                    INFINITY,
+                                    -INFINITY};
+  double       Result;
+  size_t       i;
+
+  Result = ExtrapolationDriver(3, Approximations, (double)2.0, (double)2.0);
+  ASSERT(!isnan(Result));
+
+  for (i = 0; i < 8; i++) {
+    Result = ExtrapolationDriver(3, Approximations, (double)2.0, Invalid[i]);
+    ASSERT(isnan(Result));
+  }
+
+  // The guard rejects an order that the Beta check would otherwise accept.
+  Result = ExtrapolationDriver(2, Approximations, (double)1.0E16, DBL_EPSILON);
+  ASSERT(isnan(Result));
+
+  Result = ExtrapolationDriver(2, Approximations, (double)1.0E16, -DBL_EPSILON);
+  ASSERT(isnan(Result));
+
+  // One representable step above the guard is accepted.
+  Result = ExtrapolationDriver(2, Approximations, (double)1.0E16,
+                               nextafter(DBL_EPSILON, (double)1.0));
+  ASSERT(isfinite(Result));
+}
+
+TEST(EINTExtrapolationDriverNearUnityBetaStructural) {
+  double Approximations[2] = {(double)1.0, (double)1.0};
+  double Result;
+
+  // Beta = 1 + DBL_EPSILON sits on the rejection boundary.
+  Result = ExtrapolationDriver(2, Approximations, (double)1.0 + DBL_EPSILON,
+                               (double)1.0);
+  ASSERT(isnan(Result));
+
+  // Beta = 1 - DBL_EPSILON sits on the other side of the same boundary.
+  Result = ExtrapolationDriver(2, Approximations, (double)1.0 - DBL_EPSILON,
+                               (double)1.0);
+  ASSERT(isnan(Result));
+
+  // One step farther from one is accepted.
+  Result = ExtrapolationDriver(
+      2, Approximations, (double)1.0 + (double)2.0 * DBL_EPSILON, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - (double)1.0) <= DBL_EPSILON * (double)100.0);
+}
+
+TEST(EINTExtrapolationDriverSaturatingBetaStructural) {
+  double Approximations[5] = {(double)1.0, (double)2.0, (double)3.0,
+                              (double)4.0, (double)5.0};
+  double OppositeSigns[2]  = {(double)1.0E308, (double)-1.0E308};
+  double MixedTriple[3] = {(double)1.0E308, (double)-1.0E308, (double)1.0E308};
+  double Result;
+
+  // Beta overflows: the table is never built.
+  Result = ExtrapolationDriver(5, Approximations, (double)1.0E200, (double)2.0);
+  ASSERT(isnan(Result));
+
+  // A negative order underflows Beta to zero.
+  Result = ExtrapolationDriver(5, Approximations, (double)2.0, (double)-1100.0);
+  ASSERT(isnan(Result));
+
+  // A finite positive Beta still underflows a higher power to zero.
+  Result = ExtrapolationDriver(5, Approximations, (double)2.0, (double)-500.0);
+  ASSERT(isnan(Result));
+
+  // Beta is finite, but one of its powers is not.
+  Result = ExtrapolationDriver(5, Approximations, (double)1.0E50, (double)2.0);
+  ASSERT(isnan(Result));
+
+  // A non-finite table entry is returned as it is, preserving its sign.
+  Result = ExtrapolationDriver(2, OppositeSigns, (double)0.5, (double)1.0);
+  ASSERT(isinf(Result));
+  ASSERT(Result > (double)0.0);
+
+  OppositeSigns[0] = -(double)1.0E308;
+  OppositeSigns[1] = (double)1.0E308;
+  Result = ExtrapolationDriver(2, OppositeSigns, (double)0.5, (double)1.0);
+  ASSERT(isinf(Result));
+  ASSERT(Result < (double)0.0);
+
+  // A non-finite table entry abandons the table before a later level runs.
+  Result = ExtrapolationDriver(3, MixedTriple, (double)0.5, (double)1.0);
+  ASSERT(isinf(Result));
+  ASSERT(Result > (double)0.0);
+
+  // The parameter validation does not depend on the number of approximations.
+  Result = ExtrapolationDriver(1, Approximations, (double)1.0E200, (double)2.0);
+  ASSERT(isnan(Result));
+}
+
+TEST_SUITE(EINTExtrapolationDriverStructuralSuite,
+           EINTExtrapolationDriverZeroCountStructural,
+           EINTExtrapolationDriverWrappedCountStructural,
+           EINTExtrapolationDriverNULLArrayStructural,
+           EINTExtrapolationDriverNonFiniteStructural,
+           EINTExtrapolationDriverStepDivisorStructural,
+           EINTExtrapolationDriverExponentFactorStructural,
+           EINTExtrapolationDriverNearUnityBetaStructural,
+           EINTExtrapolationDriverSaturatingBetaStructural);

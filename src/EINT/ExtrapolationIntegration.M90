@@ -66,8 +66,8 @@ module ExtrapolationIntegration
   !< is extrapolated only while it stays in range: a level whose partial sums
   !< leave the range ends the refinement, and the sum it saturated at is the
   !< answer, with the sign of the terms that produced it, rather than the NaN
-  !< that the difference of two saturated levels would give. A sample that is
-  !< itself NaN makes its level NaN, and that NaN is the answer.
+  !< that the difference of two saturated levels would give. A sampled NaN makes
+  !< its level NaN, and that NaN is the answer.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
@@ -78,7 +78,7 @@ module ExtrapolationIntegration
   !< - This method generalizes classical Romberg integration (Base = 2).
   !<
   interface
-    real(C_DOUBLE) module function EINT(Array, Base)
+    pure real(C_DOUBLE) module function EINT(Array, Base)
       real(C_DOUBLE),    intent(in)           :: Array(:)
       integer(C_SIZE_T), intent(in), optional :: Base
     end function EINT
@@ -104,6 +104,95 @@ module ExtrapolationIntegration
 
   public :: EINT
   public :: EINT_P
+
+  !< Richardson extrapolation of a sequence of step-size dependent
+  !< approximations.
+  !<
+  !< -------------------------------------------------------------------------
+  !< MATHEMATICAL PROBLEM
+  !< -------------------------------------------------------------------------
+  !<
+  !< Let A be a quantity and A_0(h) a family of approximations to it which
+  !< admits the asymptotic expansion
+  !<
+  !<     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(ExponentFactor * k),
+  !<
+  !< with coefficients a_k independent of h. Given the N values
+  !<
+  !<     Approximations(i) = A_0(h / StepDivisor^(i - 1)),   i = 1, ..., N,
+  !<
+  !< where Approximations(1) uses the reference step h, the routine returns the
+  !< value obtained by eliminating the first N - 1 powers of the expansion, an
+  !< approximation of A whose error is of order h^(ExponentFactor * N) when the
+  !< expansion holds.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NUMERICAL METHOD
+  !< -------------------------------------------------------------------------
+  !<
+  !< The triangular Richardson table is built in place. With
+  !<
+  !<     Beta = StepDivisor^ExponentFactor,
+  !<
+  !< the error term of power ExponentFactor * k scales by the factor Beta^(-k)
+  !< between Approximations(j) and Approximations(j + 1), so the level i
+  !< combines the two entries of the previous level as
+  !<
+  !<     Work(j) = (Work(j) - Work(j + 1) * Beta^(i - 1)) /
+  !<               (1 - Beta^(i - 1)).
+  !<
+  !< Each level removes one power and shortens the table by one entry; after
+  !< N - 1 levels Work(1) is the answer. The routine performs O(N^2)
+  !< operations and uses O(N) stack storage.
+  !<
+  !< -------------------------------------------------------------------------
+  !< ACCURACY
+  !< -------------------------------------------------------------------------
+  !<
+  !< The table removes the powers ExponentFactor, 2 * ExponentFactor, ...,
+  !< (N - 1) * ExponentFactor of the expansion exactly, and the error which
+  !< remains is the first term left, of order h^(ExponentFactor * N) when the
+  !< expansion holds. The arithmetic is that of the type: if a power of Beta
+  !< is non-positive or not finite, the table is abandoned and the answer is
+  !< NaN. If a table entry is not finite, the table is abandoned and that
+  !< entry is returned as it is, so an overflow appears as an infinity of the
+  !< same sign.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NOTES
+  !< -------------------------------------------------------------------------
+  !<
+  !< -The routine returns NaN when StepDivisor or ExponentFactor is not
+  !<  finite, when StepDivisor <= epsilon(1.0_C_DOUBLE), when
+  !<  |ExponentFactor| <= epsilon(1.0_C_DOUBLE), when
+  !<  StepDivisor^ExponentFactor is not finite or not positive, when
+  !<  |StepDivisor^ExponentFactor - 1| <= epsilon(1.0_C_DOUBLE), when any
+  !<  entry of Approximations is not finite, or when a power of Beta is
+  !<  non-positive or not finite.
+  !< -If a table entry is not finite, the table is abandoned and that entry
+  !<  is returned as it is: an overflow therefore yields an infinity rather
+  !<  than NaN.
+  !< -An empty Approximations has nothing to extrapolate and returns 0 before
+  !<  any parameter is validated; a single approximation is returned unchanged
+  !<  when the parameters are accepted and the approximation is finite.
+  !< -StepDivisor > 1 is the usual refinement ratio; StepDivisor < 1 is
+  !<  accepted, and StepDivisor = 1 is rejected.
+  !< -ExponentFactor may be negative, in which case the error terms of the
+  !<  expansion grow as h approaches zero.
+  !< -The routine is pure and keeps no global state: concurrent calls are
+  !<  safe.
+  !<
+  interface
+    pure real(C_DOUBLE) module function ExtrapolationDriver(Approximations, &
+                                                            StepDivisor, &
+                                                            ExponentFactor)
+      real(C_DOUBLE), intent(in) :: Approximations(:)
+      real(C_DOUBLE), intent(in) :: StepDivisor
+      real(C_DOUBLE), intent(in) :: ExponentFactor
+    end function ExtrapolationDriver
+  end interface
+
+  public :: ExtrapolationDriver
 
   !< EINT, as called from C.
   !<
@@ -135,6 +224,28 @@ module ExtrapolationIntegration
       type(C_PTR),       intent(in), value :: Array
       integer(C_SIZE_T), intent(in), value :: Base
     end function EINT_PC
+  end interface
+
+  !< ExtrapolationDriver, as called from C.
+  !<
+  !< Same contract as the Fortran function, with the C conventions:
+  !< Approximations is a C array of Count C_DOUBLEs, and the result is 0 when
+  !< Approximations is not associated or Count is zero, before any parameter
+  !< is validated.
+  !<
+  interface
+    real(C_DOUBLE) module function ExtrapolationDriver_C(Count, &
+                                                         Approximations, &
+                                                         StepDivisor, &
+                                                         ExponentFactor) &
+      bind(C, name="ExtrapolationDriver")
+      use, intrinsic :: ISO_C_BINDING, only: C_PTR
+
+      integer(C_SIZE_T), intent(in), value :: Count
+      type(C_PTR),       intent(in), value :: Approximations
+      real(C_DOUBLE),    intent(in), value :: StepDivisor
+      real(C_DOUBLE),    intent(in), value :: ExponentFactor
+    end function ExtrapolationDriver_C
   end interface
 
 end module ExtrapolationIntegration

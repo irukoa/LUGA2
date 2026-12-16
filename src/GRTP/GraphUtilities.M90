@@ -545,7 +545,8 @@ module GraphUtilities
   !< smallest over all paths. There is no tolerance, and the only error is the
   !< rounding of at most VertexCount - 1 additions accumulated along a path. A
   !< NaN or infinite weight leaves its edge unrelaxed, so that edge prices no
-  !< path, and a finite negative weight is rejected.
+  !< path, and a finite negative weight is rejected. Only a finite candidate
+  !< relaxes; a candidate which goes out of range is discarded.
   !<
   interface
     !Note: A weight is read only when the search expands the vertex it leaves,
@@ -617,7 +618,8 @@ module GraphUtilities
   !< weights, and the reported distance is a sum of at most VertexCount - 1
   !< edge weights, so the only error is the rounding of the additions. A NaN
   !< or infinite weight leaves its edge unrelaxed; a finite negative weight is
-  !< rejected.
+  !< rejected. Only a finite candidate relaxes; a candidate which goes out of
+  !< range is discarded.
   !<
   interface
     !Note: Support and TransposeSupport must be a transpose pair, because the
@@ -714,7 +716,10 @@ module GraphUtilities
   !< the bound above. The only error is the rounding of the sums along a path,
   !< which accumulates over at most VertexCount - 1 additions. A NaN or
   !< infinite weight leaves its edge unrelaxed, so that edge prices no path,
-  !< and a negative weight is accepted.
+  !< and a negative weight is accepted. Only a finite candidate relaxes: a
+  !< candidate which goes out of range is discarded, a later negative edge does
+  !< not recover that path, and a negative cycle beyond that prefix may go
+  !< undetected.
   !<
   interface
     !Note: NegativeCycles is assigned only when the function returns .TRUE.,

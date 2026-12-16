@@ -554,7 +554,8 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * over all paths. There is no tolerance, and the only error is the rounding of
  * at most VertexCount - 1 additions accumulated along a path. A NaN or
  * infinite weight leaves its edge unrelaxed, so that edge prices no path, and
- * a finite negative weight is rejected.
+ * a finite negative weight is rejected. Only a finite candidate relaxes; a
+ * candidate which goes out of range is discarded.
  *
  * @param[in,out] Workspace
  *     Workspace holding the distance and predecessor arrays; it must hold at
@@ -641,7 +642,8 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * weights, and the reported distance is a sum of at most VertexCount - 1 edge
  * weights, so the only error is the rounding of the additions. A NaN or
  * infinite weight leaves its edge unrelaxed; a finite negative weight is
- * rejected.
+ * rejected. Only a finite candidate relaxes; a candidate which goes out of
+ * range is discarded.
  *
  * @param[in,out] ForwardWorkspace
  *     Workspace of the forward search; it must hold at least as many vertices
@@ -755,7 +757,9 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * the bound above. The only error is the rounding of the sums along a path,
  * which accumulates over at most VertexCount - 1 additions. A NaN or infinite
  * weight leaves its edge unrelaxed, so that edge prices no path, and a
- * negative weight is accepted.
+ * negative weight is accepted. Only a finite candidate relaxes: a candidate
+ * which goes out of range is discarded, a later negative edge does not recover
+ * that path, and a negative cycle beyond that prefix may go undetected.
  *
  * @param[in,out] Workspace
  *     Workspace holding the distance and predecessor arrays; it must hold at
