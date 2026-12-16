@@ -129,4 +129,107 @@ double EINT_P(const size_t Count,
               const double Array[Count],
               const size_t Base);
 
+/**
+ * @brief Richardson extrapolation of a sequence of step-size dependent
+ * approximations.
+ *
+ * @details
+ * Computes the extrapolated value of a quantity A from a sequence of
+ * approximations whose error admits a power-law expansion in the step size.
+ *
+ * -------------------------------------------------------------------------
+ * MATHEMATICAL PROBLEM
+ * -------------------------------------------------------------------------
+ *
+ * Let A be a quantity and A_0(h) a family of approximations to it which
+ * admits the asymptotic expansion
+ *
+ *     A = A_0(h) + sum_{k = 1}^{inf} a_k * h^(PowerFactor * k),
+ *
+ * with coefficients a_k independent of h. Given the Count values
+ *
+ *     Approximations[i - 1] = A_0(h / StepDivisor^(i - 1)),
+ *     i = 1, ..., Count,
+ *
+ * where Approximations[0] uses the coarsest step h and
+ * Approximations[Count - 1] the finest step, the routine returns the value
+ * obtained by eliminating the first Count - 1 powers of the expansion, an
+ * approximation of A whose error is of order h^(PowerFactor * Count) when
+ * the expansion holds.
+ *
+ * -------------------------------------------------------------------------
+ * NUMERICAL METHOD
+ * -------------------------------------------------------------------------
+ *
+ * The triangular Richardson table is built in place. With
+ *
+ *     Beta = StepDivisor^PowerFactor,
+ *
+ * the error term of power PowerFactor * k scales by the factor Beta^(-k)
+ * between Approximations[j - 1] and Approximations[j], so the level i
+ * combines the two entries of the previous level as
+ *
+ *     Work[j - 1] = (Work[j - 1] - Work[j] * Beta^(i - 1)) /
+ *     (1 - Beta^(i - 1)).
+ *
+ * Each level removes one power and shortens the table by one entry; after
+ * Count - 1 levels Work[0] is the answer. The routine performs O(Count^2)
+ * operations and uses O(Count) stack storage.
+ *
+ * -------------------------------------------------------------------------
+ * ACCURACY
+ * -------------------------------------------------------------------------
+ *
+ * The table removes the powers PowerFactor, 2 * PowerFactor, ...,
+ * (Count - 1) * PowerFactor of the expansion exactly, and the error which
+ * remains is the first term left, of order h^(PowerFactor * Count) when the
+ * expansion holds. The arithmetic is that of the type: if a power of Beta
+ * is non-positive or not finite, or any table entry is not finite, the
+ * table is abandoned and the answer is NaN.
+ *
+ * -------------------------------------------------------------------------
+ * NOTES
+ * -------------------------------------------------------------------------
+ *
+ * - The routine returns NaN without extrapolating when StepDivisor or
+ *   PowerFactor is not finite, when StepDivisor <= epsilon(1), when
+ *   |PowerFactor| <= epsilon(1), when StepDivisor^PowerFactor is not finite
+ *   or not positive, when |StepDivisor^PowerFactor - 1| <= epsilon(1), when
+ *   any entry of Approximations is not finite, when a power of Beta is
+ *   non-positive or not finite, or when any table entry is not finite.
+ * - A zero Count returns 0 before any parameter is validated; a single
+ *   approximation is returned unchanged when the parameters are accepted
+ *   and the approximation is finite.
+ * - StepDivisor > 1 is the usual refinement ratio; StepDivisor < 1 is
+ *   accepted, and StepDivisor = 1 is rejected.
+ * - PowerFactor may be negative, in which case the error terms of the
+ *   expansion grow as h approaches zero.
+ * - The routine keeps no global state: concurrent calls are safe.
+ *
+ * @param[in] Count
+ *     Number of approximations in Approximations. It must not exceed
+ *     HUGE(0_C_SIZE_T).
+ *
+ * @param[in] Approximations
+ *     Approximations of A on the refinement sequence, coarsest first. Must
+ *     contain Count elements; may be NULL, in which case the result is 0.
+ *
+ * @param[in] StepDivisor
+ *     Ratio between the step sizes of consecutive approximations. Must be
+ *     finite and greater than epsilon(1); StepDivisor = 1 is a rejection.
+ *
+ * @param[in] PowerFactor
+ *     Power of the step size in the error expansion. Must be finite and have
+ *     |PowerFactor| > epsilon(1); it may be negative.
+ *
+ * @return
+ *     The extrapolated value, 0 when Approximations is NULL or Count is
+ *     zero, or NaN when a parameter is rejected, a power of Beta is
+ *     non-positive or not finite, or a table entry leaves the range.
+ */
+double ExtrapolationDriver(const size_t Count,
+                           const double Approximations[Count],
+                           const double StepDivisor,
+                           const double PowerFactor);
+
 #endif

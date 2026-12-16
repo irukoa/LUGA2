@@ -26,6 +26,14 @@ The input is a uniformly spaced `N`-element array of function values including b
 
 The `Base` parameter controls the extrapolation structure. Accuracy improves when `N - 1` contains larger powers of `Base`. For smooth functions, the method achieves progressively higher-order convergence.
 
+`ExtrapolationDriver` exposes the Richardson extrapolation directly for a sequence of approximations $A_0,\ldots,A_{N-1}$ at steps $h, h/\lambda,\ldots,h/\lambda^{N-1}$, where $\lambda$ is `StepDivisor` and the leading error power is $p=$ `PowerFactor`. With $\beta=\lambda^p$, the table
+
+$$
+R_{k,0}=A_k,\qquad R_{k,j}=\frac{R_{k,j-1}-\beta^{j}R_{k+1,j-1}}{1-\beta^{j}}
+$$
+
+gives the answer $R_{0,N-1}$, whose error is of order $h^{pN}$ when the expansion holds; an empty sequence returns `0`, as does a C call with `Approximations = NULL` or `Count = 0`. A rejected parameter, a non-finite approximation, a non-positive or non-finite power of $\beta$, or a non-finite table entry returns `NaN`.
+
 ### Parallel Execution
 
 OpenMP is opt-in for `EINT_P`, and provided through the Fortran compiler flags:
@@ -169,7 +177,7 @@ The C headers use `size_t` for counts, sizes, and zero-based identifiers. The Fo
 
 C callers must therefore keep such arguments within `HUGE(0_C_SIZE_T)`. This applies to the C entry points implemented in Fortran:
 
-- `EINT` and `EINT_P`: `Count`.
+- `EINT`, `EINT_P`, and `ExtrapolationDriver`: `Count`.
 - `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`; `PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `MadsMinimization`: `Dimension` and `MaxIterations`.
 - `HermitianEigendecomposition`, `SchurDecomposition`, `SVDecomposition`, and `GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `DegeneracyGrouping`: `Dimension`.
 - `TBCrystalHamiltonian` and `TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.

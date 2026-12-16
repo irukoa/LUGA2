@@ -2,7 +2,9 @@
 
 submodule (ExtrapolationIntegration) EINT_F_Implementation
 
-  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE, &
+                                           IEEE_VALUE, &
+                                           IEEE_QUIET_NAN
 
   implicit none
 
@@ -13,6 +15,8 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
   !Largest power of 2 of the largest number of the model of the type sk.
   integer(sk), parameter :: MaxPowerOfTwo = &
     int(ceiling(log(real(huge(1_sk), rk)) / log(2.0_rk)), sk)
+
+  real(rk), parameter :: EpsRk = epsilon(1.0_rk)
 
   contains
 
@@ -98,17 +102,10 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
       Work(Power + 2_sk - i) = TrapezoidalSum / real(SummandCount - 1_sk, rk)
     enddo
 
-    !Apply the extrapolation scheme.
-    do i = 2_sk, (Power + 1_sk)
-      do j = 1_sk, (Power + 1_sk) - i + 1_sk
-        Work(j) = &
-          ((real(LocalBase, rk)**2_sk)**(i - 1_sk)) * Work(j + 1_sk) - Work(j)
-        Work(j) = &
-          Work(j) / (-1.0_rk + (real(LocalBase, rk)**2_sk)**(i - 1_sk))
-      enddo
-    enddo
-
-    EINT = Work(1)
+    !The extrapolation is the general driver at its quadrature specialization.
+    EINT = ExtrapolationDriver(Work(1_sk : Power + 1_sk), &
+                               real(LocalBase, rk), &
+                               2.0_rk)
   end procedure EINT
 
   module procedure EINT_P
@@ -166,17 +163,67 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
       Work(Power + 2_sk - i) = TrapezoidalSum / real(SummandCount - 1_sk, rk)
     enddo
 
-    !Apply the extrapolation scheme.
-    do i = 2_sk, (Power + 1_sk)
-      do j = 1_sk, (Power + 1_sk) - i + 1_sk
-        Work(j) = &
-          ((real(LocalBase, rk)**2_sk)**(i - 1_sk)) * Work(j + 1_sk) - Work(j)
-        Work(j) = &
-          Work(j) / (-1.0_rk + (real(LocalBase, rk)**2_sk)**(i - 1_sk))
+    !The extrapolation is the general driver at its quadrature specialization.
+    EINT_P = ExtrapolationDriver(Work(1_sk : Power + 1_sk), &
+                                 real(LocalBase, rk), &
+                                 2.0_rk)
+  end procedure EINT_P
+
+  module procedure ExtrapolationDriver
+    integer(sk) :: ApproximationCount
+    real(rk)    :: Beta
+    real(rk)    :: BetaPower
+    real(rk)    :: Work(size(Approximations, kind = sk))
+    integer(sk) :: i, j
+
+    ExtrapolationDriver = 0.0_rk
+    ApproximationCount  = size(Approximations, kind = sk)
+
+    !Nothing to extrapolate.
+    if (ApproximationCount == 0_sk) return
+
+    ExtrapolationDriver = IEEE_VALUE(0.0_rk, IEEE_QUIET_NAN)
+
+    !The ratio and the order of the model must describe a refinement.
+    if (.not.IEEE_IS_FINITE(StepDivisor)) return
+    if (StepDivisor <= EpsRk) return
+    if (.not.IEEE_IS_FINITE(PowerFactor)) return
+    !Note: negative PowerFactor allowed.
+    if (abs(PowerFactor) <= EpsRk) return
+
+    Beta = StepDivisor**PowerFactor
+    if (.not.IEEE_IS_FINITE(Beta)) return
+    if (Beta <= 0.0_rk) return
+    if (abs(Beta - 1.0_rk) <= EpsRk) return
+
+    if (any(.not.IEEE_IS_FINITE(Approximations))) return
+
+    Work = Approximations
+    do i = 2_sk, ApproximationCount
+      BetaPower = Beta**(i - 1_sk)
+      !A power out of range leaves the answer NaN, like a rejection.
+      if (.not.IEEE_IS_FINITE(BetaPower)) return
+      if (BetaPower <= 0.0_rk) return
+
+      do j = 1_sk, ApproximationCount - i + 1_sk
+        !Each branch is algebraically equivalent and avoids intermediate
+        !overflow when BetaPower is far from one.
+        if (BetaPower < 0.5_rk) then
+          Work(j) = (Work(j) - BetaPower * Work(j + 1_sk)) / &
+            (1.0_rk - BetaPower)
+        elseif (BetaPower <= 2.0_rk) then
+          Work(j) = Work(j + 1_sk) + &
+            (Work(j) - Work(j + 1_sk)) / (1.0_rk - BetaPower)
+        else
+          Work(j) = (Work(j) / BetaPower - Work(j + 1_sk)) / &
+            (1.0_rk / BetaPower - 1.0_rk)
+        endif
+        !A table entry out of range makes the answer NaN.
+        if (.not.IEEE_IS_FINITE(Work(j))) return
       enddo
     enddo
 
-    EINT_P = Work(1)
-  end procedure EINT_P
+    ExtrapolationDriver = Work(1_sk)
+  end procedure ExtrapolationDriver
 
 end submodule EINT_F_Implementation

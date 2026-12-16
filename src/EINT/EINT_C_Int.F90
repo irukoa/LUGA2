@@ -51,4 +51,26 @@ submodule (ExtrapolationIntegration) EINT_C_Interfaces
                      Base  = Base)
   end procedure EINT_PC
 
+  module procedure ExtrapolationDriver_C
+    real(C_DOUBLE), pointer :: ApproximationsFPtr(:)
+
+    if (Count <= 0_C_SIZE_T) then
+      ExtrapolationDriver_C = 0.0_C_DOUBLE
+      return
+    endif
+
+    if (C_ASSOCIATED(Approximations)) then
+      call C_F_POINTER(Approximations, &
+                       ApproximationsFPtr, &
+                       [Count])
+    else
+      ExtrapolationDriver_C = 0.0_C_DOUBLE
+      return
+    endif
+
+    ExtrapolationDriver_C = ExtrapolationDriver(ApproximationsFPtr, &
+                                                StepDivisor, &
+                                                PowerFactor)
+  end procedure ExtrapolationDriver_C
+
 end submodule EINT_C_Interfaces
