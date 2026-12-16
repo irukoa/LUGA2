@@ -102,6 +102,30 @@ TEST_E(EINTFortranFastReturn)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranConstantHalfHugeNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: EINT => EINT
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 100.0_rk
+
+  real(rk) :: Array(3), Expected, Result
+
+  Expected = huge(1.0_rk) / 2.0_rk
+  Array    = Expected
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= Tolerance * Expected)
+#endif
+END_TEST_E
+
 TEST_E(EINTFortranSaturatingEndpointAverage)
 #ifdef TSD_FORTRAN_IMPL
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_OVERFLOW, &
@@ -172,6 +196,7 @@ TEST_SUITE(EINTFortranNominalSuite,
            EINTFortranNominalReference,
            EINTFortranBaseSpecification,
            EINTFortranFastReturn,
+           EINTFortranConstantHalfHugeNominal,
            EINTFortranSaturatingEndpointAverage,
            EINTFortranSaturatingTrapezoidalSum);
 #endif
@@ -275,6 +300,30 @@ TEST_E(EINT_PFortranFastReturn)
 #endif
 END_TEST_E
 
+TEST_E(EINT_PFortranConstantHalfHugeNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: EINT => EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 100.0_rk
+
+  real(rk) :: Array(3), Expected, Result
+
+  Expected = huge(1.0_rk) / 2.0_rk
+  Array    = Expected
+
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= Tolerance * Expected)
+#endif
+END_TEST_E
+
 TEST_E(EINT_PFortranSaturatingEndpointAverage)
 #ifdef TSD_FORTRAN_IMPL
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_OVERFLOW, &
@@ -344,6 +393,7 @@ TEST_SUITE(EINT_PFortranNominalSuite,
            EINT_PFortranNominalReference,
            EINT_PFortranBaseSpecification,
            EINT_PFortranFastReturn,
+           EINT_PFortranConstantHalfHugeNominal,
            EINT_PFortranSaturatingEndpointAverage,
            EINT_PFortranSaturatingTrapezoidalSum);
 #endif

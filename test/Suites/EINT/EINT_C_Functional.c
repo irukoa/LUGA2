@@ -51,6 +51,18 @@ TEST(EINTPrimeBaseReference) {
   ASSERT(fabs(EINT(Count, Array, 3) - Reference) < Tolerance);
 }
 
+// Three samples at half the largest finite value: the trapezoidal sum reaches
+// HUGE without leaving the range, and the constant sequence must return its
+// own value through the kernel and the quadrature driver together.
+TEST(EINTConstantHalfHugeNominal) {
+  const double Expected = DBL_MAX / (double)2.0;
+  double       Array[3] = {Expected, Expected, Expected};
+  const double Result   = EINT(3, Array, 2);
+
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Expected) <= DBL_EPSILON * (double)100.0 * Expected);
+}
+
 TEST(EINTZeroCount) {
   double       Array[1];
   const double Result = EINT((size_t)0, Array, 2);
@@ -83,7 +95,8 @@ TEST(EINTFastReturn) {
 
 TEST_SUITE(EINTNominalSuite,
            EINTNominalReference,
-           EINTPrimeBaseReference);
+           EINTPrimeBaseReference,
+           EINTConstantHalfHugeNominal);
 
 // The two ends are enormous and of the same sign: their sum overflows, so the
 // endpoint average must be formed from their halves. The average is the answer
@@ -182,8 +195,18 @@ TEST(EINT_PFastReturn) {
   ASSERT(fabs(Result - Sample) < DBL_EPSILON);
 }
 
+TEST(EINT_PConstantHalfHugeNominal) {
+  const double Expected = DBL_MAX / (double)2.0;
+  double       Array[3] = {Expected, Expected, Expected};
+  const double Result   = EINT_P(3, Array, 2);
+
+  ASSERT(isfinite(Result));
+  ASSERT(fabs(Result - Expected) <= DBL_EPSILON * (double)100.0 * Expected);
+}
+
 TEST_SUITE(EINT_PNominalSuite,
-           EINT_PNominalReference);
+           EINT_PNominalReference,
+           EINT_PConstantHalfHugeNominal);
 
 // Same endpoints as EINTSaturatingEndpointAverage, through the parallel entry
 // point: the reduction starts from the halves and adds no interior sample.

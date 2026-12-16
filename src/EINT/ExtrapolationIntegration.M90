@@ -66,8 +66,8 @@ module ExtrapolationIntegration
   !< is extrapolated only while it stays in range: a level whose partial sums
   !< leave the range ends the refinement, and the sum it saturated at is the
   !< answer, with the sign of the terms that produced it, rather than the NaN
-  !< that the difference of two saturated levels would give. A sample that is
-  !< itself NaN makes its level NaN, and that NaN is the answer.
+  !< that the difference of two saturated levels would give. A sampled NaN makes
+  !< its level NaN, and that NaN is the answer.
   !<
   !< -------------------------------------------------------------------------
   !< NOTES

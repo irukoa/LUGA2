@@ -61,8 +61,8 @@
  * is extrapolated only while it stays in range: a level whose partial sums
  * leave the range ends the refinement, and the sum it saturated at is the
  * answer, with the sign of the terms that produced it, rather than the NaN
- * that the difference of two saturated levels would give. A sample that is
- * itself NaN makes its level NaN, and that NaN is the answer.
+ * that the difference of two saturated levels would give. A sampled NaN makes
+ * its level NaN, and that NaN is the answer.
  *
  * -------------------------------------------------------------------------
  * NOTES
@@ -215,8 +215,9 @@ double EINT_P(const size_t Count,
  *     HUGE(0_C_SIZE_T).
  *
  * @param[in] Approximations
- *     Approximations of A on the refinement sequence, coarsest first. Must
- *     contain Count elements; may be NULL, in which case the result is 0.
+ *     Approximations of A on the refinement sequence, in order from the
+ *     reference step h. Must contain Count elements; may be NULL, in which
+ *     case the result is 0.
  *
  * @param[in] StepDivisor
  *     Ratio between the step sizes of consecutive approximations. Must be
