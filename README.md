@@ -143,11 +143,14 @@ Release installation is orchestrated by the `Install.sh` helper script.
 ./Install.sh -h                      # full usage, variables and examples
 ./Install.sh PREFIX="$HOME/.local"
 ./Install.sh DESTDIR="$PWD/stage"
+./Install.sh MODULES="MAC FOA"       # only the MAC and FOA modules
 ```
 
+`MODULES` selects the modules built into the library and installed; the default is every module, and `TBCI` selects `MAC` with it. Installing a different selection over the same `PREFIX` replaces the library.
+
 After installation, the generated artifacts are installed as follows:
-- Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`.
-- Public headers and Fortran interface modules in `$(DESTDIR)$(INCDIR)`:
+- Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`, holding the selected modules.
+- Public headers and Fortran interface modules of the selected modules in `$(DESTDIR)$(INCDIR)`:
   - `OverrideAllocators.h`, `OverrideAllocators.F90` (Core)
   - `MultidimensionalArrayContainers.h`, `MultidimensionalArrayContainers.F90` (MAC)
   - `ExtrapolationIntegration.h`, `ExtrapolationIntegration.F90` (EINT)
@@ -161,6 +164,7 @@ After installation, the generated artifacts are installed as follows:
 
 - `make` (default) — builds `libLUGA2.a` and `libLUGA2.so` with the debug profile.
 - `make PROFILE=release` — builds the library with the release profile.
+- `make LUGA2MODULES="MAC FOA"` — builds only the listed modules; the default is every module, and `TBCI` implies `MAC`. Run `make clean` before changing the selection, because the static archive is updated in place.
 - `make clean` — removes the build products (`obj/`, `bin/`, `discard/`) and test artifacts.
 - `make test`, `make runtest`, `make coverage` — build and run the test suite. Note: these require BLAS and LAPACK, and POSIX threads for the Core allocator tests.
 

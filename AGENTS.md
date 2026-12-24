@@ -85,13 +85,16 @@ make                 # bin/libLUGA2.a and bin/libLUGA2.so (debug profile)
 make PROFILE=release # the same, production build
 make clean           # obj/, bin/, discard/, and every test artifact
 make main -j4        # the library only
+make LUGA2MODULES="MAC FOA"  # only the listed modules (default: all)
 ```
+
+`LUGA2MODULES` selects the modules built into the library and, in the debug profile, into the test binary. The default is every module, the variable may be set on the command line or in the environment, unknown codes are rejected at parse time, `TBCI` selects `MAC` with it, and changing the selection requires a preceding `make clean` because the static archive is updated in place.
 
 The debug profile (the default) is `-g -O0 -Wall -Wextra -pedantic --coverage -fPIC` with `-DTESTABLE`; the release profile is `-O3 -Werror`, without instrumentation. A warning is a failure in release, and the debug build reports the same warnings without stopping, so read its output. Both profiles add `-funsigned` to the Fortran flags, which is mandatory for `unsigned` interoperability (MCI), and the C flags are `-std=gnu23`.
 
 Requirements are GNU Make, binutils (`ar`, `nm`, `objcopy`), a GCC-compatible C and Fortran toolchain, a POSIX shell, `nproc` (which `Install.sh` uses to size the build) and a Fortran 2023 compiler. The tests additionally need BLAS and LAPACK; `make runtest` and `make coverage` also need `lcov`, `genhtml` and `valgrind`.
 
-`./Install.sh` cleans the tree, builds `PROFILE=release` and stages the libraries, the headers and the interface modules: a `.M90` is installed as `<Module>.F90`, under the same name the application sees in its `use` statement, with its `.mod` and `.def` files in `include/Artifacts`. Variables are passed as arguments and forwarded to `make` (`CC`, `FC`, `CFLAGS`, `FFLAGS`), for example `./Install.sh PREFIX="$HOME/.local"` or `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'`. It copies files into `PREFIX`; there is no package manager, no `pkg-config` file and no uninstall target, and that is the whole of the installation story.
+`./Install.sh` cleans the tree, builds `PROFILE=release` and stages the libraries, the headers and the interface modules: a `.M90` is installed as `<Module>.F90`, under the same name the application sees in its `use` statement, with its `.mod` and `.def` files in `include/Artifacts`. Variables are passed as arguments and forwarded to `make` (`CC`, `FC`, `CFLAGS`, `FFLAGS`), for example `./Install.sh PREFIX="$HOME/.local"` or `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'`. `MODULES` selects the modules built and installed and is forwarded as `LUGA2MODULES`; it defaults to every module, `TBCI` selects `MAC` with it, and a different selection installed over the same `PREFIX` replaces the library. It copies files into `PREFIX`; there is no package manager, no `pkg-config` file and no uninstall target, and that is the whole of the installation story.
 
 ## 6. Tests
 
@@ -265,8 +268,8 @@ These recur in every module and a new routine is expected to obey them rather th
 ### Add a module directory
 
 1. `src/<MODULE>/` with the files of section 4, and `test/Suites/<MODULE>/` with its suites.
-2. `buildsystem/ModuleRegistry.mk` and `buildsystem/TestRegistry.mk`: four lines each (`DIR := ...` then the two includes), in the position the other modules occupy.
-3. `Install.sh`: four lines in the installation block per module — the header, the `.M90` copied as `<Module>.F90`, `discard/<Name>/*.mod` and `obj/<Name>.def` into `include/Artifacts` — unless the module is private.
+2. `buildsystem/ModuleRegistry.mk`: the code in `LUGA2KNOWNMODULES` (which is also the default of `LUGA2MODULES`) and a `$(filter ...)` guard around each of its two include sites, in the position the other modules occupy; `buildsystem/TestRegistry.mk`: the same guard around its single include site.
+3. `Install.sh`: the code in `KNOWNMODULES` and one `case` arm in `InterfaceModule` mapping it to its interface module name — the installation loop then copies the header, the `.M90` as `<Module>.F90`, `discard/<Name>/*.mod` and `obj/<Name>.def` — unless the module is private.
 4. `README.md`: the section of the module and, if it changes the requirements, the build section.
 
 ### The verification loop
