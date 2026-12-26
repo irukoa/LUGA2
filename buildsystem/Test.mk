@@ -14,7 +14,7 @@ TESTCOMMONSRCS := $(wildcard $(TESTCOMMONSRC)/*.c)
 TESTCOMMONOBJS := $(patsubst $(TESTCOMMONSRC)/%.c,$(TESTCOMMONOBJ)/%.o,$(TESTCOMMONSRCS))
 TESTINC        := -I$(TESTCOMMONSRC)
 
-LDTESTFLAGS :=
+LDTESTFLAGS := -pthread
 LDTESTLIBS  := -llapack -lblas
 
 # Common objects.

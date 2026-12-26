@@ -13,6 +13,10 @@ DIR := test/CoreSupport
 include buildsystem/CTestRules.mk
 include buildsystem/FTestRules.mk
 
+DIR := test/Suites/Core
+include buildsystem/CTestRules.mk
+include buildsystem/FTestRules.mk
+
 DIR := test/Suites/MAC
 include buildsystem/CTestRules.mk
 include buildsystem/FTestRules.mk

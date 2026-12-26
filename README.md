@@ -112,6 +112,10 @@ By default, repetition counts and nesting are limited to 64, and the total numbe
 
 MCI's Fortran buffer arguments use `unsigned(C_UINT8_T)`. With GFortran, application code that uses MCI must be compiled with `-funsigned` (the library itself uses this flag).
 
+## Allocator Override (Core)
+
+`OverrideAllocators.h` controls LUGA2's heap allocations: `LUGA2AllocatorOverrideSet(Ptr, Size)` makes every block LUGA2 allocates for the calling thread come from the caller's buffer instead of the heap, one after another in ascending address order, and answers `false` for a buffer it refuses. The buffer is per thread, has to outlive the blocks taken from it, and is not reclaimed until `LUGA2AllocatorReset`: `Size` has to cover every block handed out since the `Set`, not the peak held at once, and a request that does not fit is refused rather than served from the heap. `LUGA2AllocatorReset` restores heap allocation.
+
 # Building and Installation
 
 LUGA2 provides:
@@ -142,6 +146,7 @@ Release installation is orchestrated by the `Install.sh` helper script.
 After installation, the generated artifacts are installed as follows:
 - Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`.
 - Public headers and Fortran interface modules in `$(DESTDIR)$(INCDIR)`:
+  - `OverrideAllocators.h` (Core)
   - `MultidimensionalArrayContainers.h`, `MultidimensionalArrayContainers.F90` (MAC)
   - `ExtrapolationIntegration.h`, `ExtrapolationIntegration.F90` (EINT)
   - `LapackDeferredWrappers.h`, `LapackDeferredWrappers.F90` (LDW)
@@ -155,7 +160,7 @@ After installation, the generated artifacts are installed as follows:
 - `make` (default) — builds `libLUGA2.a` and `libLUGA2.so` with the debug profile.
 - `make PROFILE=release` — builds the library with the release profile.
 - `make clean` — removes the build products (`obj/`, `bin/`, `discard/`) and test artifacts.
-- `make test`, `make runtest`, `make coverage` — build and run the test suite. Note: these require BLAS and LAPACK.
+- `make test`, `make runtest`, `make coverage` — build and run the test suite. Note: these require BLAS and LAPACK, and POSIX threads for the Core allocator tests.
 
 ## Using the Library from C
 

@@ -113,6 +113,7 @@ chmod 644 "${DESTDIR}${LIBDIR}/libLUGA2.a" "${DESTDIR}${LIBDIR}/libLUGA2.so"
 
 # Install the public headers and Fortran interface modules.
 mkdir -p "${DESTDIR}${INCDIR}/Artifacts"
+cp src/Core/OverrideAllocators.h "${DESTDIR}${INCDIR}/OverrideAllocators.h"
 cp src/MAC/MultidimensionalArrayContainers.h "${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.h"
 cp src/MAC/MultidimensionalArrayContainers.M90 "${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.F90"
 cp discard/MultidimensionalArrayContainers/*.mod "${DESTDIR}${INCDIR}/Artifacts"
@@ -141,7 +142,8 @@ cp src/MCI/MessageCodingInterface.h "${DESTDIR}${INCDIR}/MessageCodingInterface.
 cp src/MCI/MessageCodingInterface.M90 "${DESTDIR}${INCDIR}/MessageCodingInterface.F90"
 cp discard/MessageCodingInterface/*.mod "${DESTDIR}${INCDIR}/Artifacts"
 cp obj/MessageCodingInterface.def "${DESTDIR}${INCDIR}/Artifacts"
-chmod 644 "${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.h" \
+chmod 644 "${DESTDIR}${INCDIR}/OverrideAllocators.h" \
+  "${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.h" \
   "${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.F90" \
   "${DESTDIR}${INCDIR}/ExtrapolationIntegration.h" \
   "${DESTDIR}${INCDIR}/ExtrapolationIntegration.F90" \
@@ -160,6 +162,7 @@ echo
 echo "Installed:"
 echo "  ${DESTDIR}${LIBDIR}/libLUGA2.a"
 echo "  ${DESTDIR}${LIBDIR}/libLUGA2.so"
+echo "  ${DESTDIR}${INCDIR}/OverrideAllocators.h"
 echo "  ${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.h"
 echo "  ${DESTDIR}${INCDIR}/MultidimensionalArrayContainers.F90"
 echo "  ${DESTDIR}${INCDIR}/ExtrapolationIntegration.h"
