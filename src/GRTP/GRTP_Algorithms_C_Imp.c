@@ -15,10 +15,10 @@ void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference) {
     return;
   }
   if (*WorkspaceReference) {
-    free((*WorkspaceReference)->Parent);
-    free((*WorkspaceReference)->Distance);
+    Core_Free((*WorkspaceReference)->Parent);
+    Core_Free((*WorkspaceReference)->Distance);
     FreeIndexedMinBinaryHeap(&((*WorkspaceReference)->Heap));
-    free((*WorkspaceReference));
+    Core_Free((*WorkspaceReference));
     *WorkspaceReference = NULL;
   }
 }
@@ -62,11 +62,11 @@ GraphWorkspace *NewGraphWorkspace(const size_t VertexCount) {
   return Workspace;
 cleanup:
   if (AllocatedDistance)
-    free(Workspace->Distance);
+    Core_Free(Workspace->Distance);
   if (AllocatedHeap)
     FreeIndexedMinBinaryHeap(&(Workspace->Heap));
   if (AllocatedWorkspace)
-    free(Workspace);
+    Core_Free(Workspace);
   return NULL;
 }
 

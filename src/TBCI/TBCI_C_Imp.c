@@ -46,15 +46,15 @@ void FreeTBCrystal(TBCrystal **CrystalReference) {
     return;
   }
   if (*CrystalReference) {
-    free((*CrystalReference)->PositionOp);
+    Core_Free((*CrystalReference)->PositionOp);
     FreeMAC(&((*CrystalReference)->PositionOpSpec));
-    free((*CrystalReference)->Hamiltonian);
+    Core_Free((*CrystalReference)->Hamiltonian);
     FreeMAC(&((*CrystalReference)->HamiltonianSpec));
-    free((*CrystalReference)->SiteCoords);
+    Core_Free((*CrystalReference)->SiteCoords);
     FreeMAC(&((*CrystalReference)->SiteCoordsSpec));
-    free((*CrystalReference)->DirectLattice);
+    Core_Free((*CrystalReference)->DirectLattice);
     FreeMAC(&((*CrystalReference)->DirectLatticeSpec));
-    free((*CrystalReference));
+    Core_Free((*CrystalReference));
     *CrystalReference = NULL;
   }
 }
@@ -189,19 +189,19 @@ cleanup:
   if (AllocatedPositionOpSpec)
     FreeMAC(&(Crystal->PositionOpSpec));
   if (AllocatedHamiltonian)
-    free(Crystal->Hamiltonian);
+    Core_Free(Crystal->Hamiltonian);
   if (AllocatedHamiltonianSpec)
     FreeMAC(&(Crystal->HamiltonianSpec));
   if (AllocatedSiteCoords)
-    free(Crystal->SiteCoords);
+    Core_Free(Crystal->SiteCoords);
   if (AllocatedSiteCoordsSpec)
     FreeMAC(&(Crystal->SiteCoordsSpec));
   if (AllocatedDirectLattice)
-    free(Crystal->DirectLattice);
+    Core_Free(Crystal->DirectLattice);
   if (AllocatedDirectLatticeSpec)
     FreeMAC(&(Crystal->DirectLatticeSpec));
   if (AllocatedCrystal)
-    free(Crystal);
+    Core_Free(Crystal);
   return NULL;
 }
 

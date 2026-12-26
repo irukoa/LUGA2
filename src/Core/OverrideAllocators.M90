@@ -1,0 +1,124 @@
+#ifndef OverrideAllocators_FH
+#define OverrideAllocators_FH
+
+module OverrideAllocators
+
+  use, intrinsic :: ISO_C_BINDING, only: C_PTR, C_SIZE_T
+
+  implicit none
+
+  private
+
+  public :: C_PTR
+  public :: C_SIZE_T
+
+  !< Registers the whole array Buffer as the allocation buffer of the calling
+  !< thread: the array form of AllocatorOverrideSet.
+  interface
+    !Note: Buffer has to be associated and contiguous: a disassociated
+    !      pointer, a strided pointer and an array of size zero are refused.
+    !Note: The size taken is the bytes the array occupies, size(Buffer) times
+    !      the size of an element, and the blocks handed out are written
+    !      through the array.
+    !Note: The dummy carries no CONTIGUOUS attribute, and the contiguity is
+    !      tested in the call instead.
+    module function AllocatorOverrideSetBuffer(Buffer) result(Success)
+      integer, intent(in), pointer :: Buffer(:)
+
+      logical :: Success
+    end function AllocatorOverrideSetBuffer
+  end interface
+
+  !< Registers Size bytes starting at the address Ptr as the allocation buffer
+  !< of the calling thread: the address form of AllocatorOverrideSet.
+  interface
+    !Note: Ptr is an address, so the buffer may be of any type: this is the
+    !      form for an array that is not of default integer.
+    !Note: The base is aligned up to LUGA2MemAlignment and the padding comes
+    !      out of Size: Size must exceed the padding, which is at most
+    !      LUGA2MemAlignment - 1 bytes. A C_NULL_PTR and a Size of zero are
+    !      refused.
+    !Note: Within those bounds Size is trusted: it has to cover the object
+    !      Ptr addresses, since every byte of it may be written through.
+    module function AllocatorOverrideSetAddress(Ptr, Size) result(Success)
+      type(C_PTR),       intent(in) :: Ptr
+      integer(C_SIZE_T), intent(in) :: Size
+
+      logical :: Success
+    end function AllocatorOverrideSetAddress
+  end interface
+
+  !< Redirects the allocations of LUGA2 to a caller-supplied buffer.
+  !<
+  !< While allocator override is on for the calling thread, every block LUGA2
+  !< allocates is carved out of the buffer registered here instead of the heap:
+  !< blocks are handed out one after another in ascending address order.
+  !<
+  !< -------------------------------------------------------------------------
+  !< STORAGE LAYOUT
+  !< -------------------------------------------------------------------------
+  !<
+  !< Each block is a header followed by its payload. The header records the
+  !< largest size the block has been asked for, so a smaller request later
+  !< leaves the block, and the space it occupies. The payload is rounded up to
+  !< LUGA2MemAlignment, which is what keeps every block aligned.
+  !<
+  !< Blocks are classified by address, not by the current mode: a block that
+  !< came from the heap before the call stays a heap block while override is on,
+  !< and LUGA2 still reallocates and releases it as one. Growing a block that
+  !< is still the newest one extends it where it stands; any other growth
+  !< takes a fresh block above the newest one and copies the payload into it,
+  !< abandoning the old block in the buffer until AllocatorReset.
+  !<
+  !< -------------------------------------------------------------------------
+  !< NOTES
+  !< -------------------------------------------------------------------------
+  !<
+  !< -Rejection is reported through the return value: Success is .false., and
+  !<  a refused call leaves the state of the calling thread as it was.
+  !< -The buffer belongs to the caller and must outlive every block handed out
+  !<  from it.
+  !< -The buffer is per thread: a call in one thread neither sees nor changes
+  !<  the buffer of another thread, and a thread that never called
+  !<  AllocatorOverrideSet allocates from the heap. Two threads must not
+  !<  register the same buffer, since each would hand out blocks from its own
+  !<  offset into it.
+  !< -A block from the buffer must be released by the thread that allocated
+  !<  it. Another thread does not know the region, so it would classify the
+  !<  pointer as a heap block and pass it to the heap allocator, which does
+  !<  not own it.
+  !< -FortranFree does not reclaim a block that came from the buffer: the
+  !<  space stays spent until AllocatorReset.
+  !< -A request that does not fit is refused; while override is on, nothing is
+  !<  served from the heap as a fallback.
+  !< -Calling AllocatorOverrideSet while a buffer is registered replaces it,
+  !<  and the blocks of the previous buffer are forgotten as they are by
+  !<  AllocatorReset.
+  interface AllocatorOverrideSet
+    module procedure AllocatorOverrideSetBuffer
+    module procedure AllocatorOverrideSetAddress
+  end interface
+
+  public :: AllocatorOverrideSet
+
+  !< Restores heap allocation for the calling thread and forgets the registered
+  !< buffer.
+  interface
+    !Note: The buffer is not written to, freed or otherwise touched, and the
+    !      blocks handed out from it are not released: it stays with the
+    !      caller, with those blocks still marked inside it.
+    !Note: After the call FortranFree cannot tell a block of that buffer from a
+    !      heap block, so such a block must not be released once the buffer has
+    !      been reset.
+    !Note: Safe to call when no buffer is registered.
+    !Note: Only the state of the calling thread is cleared: another thread
+    !      keeps its buffer and the blocks it handed out.
+    module subroutine AllocatorReset()
+    end subroutine AllocatorReset
+  end interface
+
+  public :: AllocatorReset
+
+end module OverrideAllocators
+
+#endif

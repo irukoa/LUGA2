@@ -1,0 +1,32 @@
+#ifndef OvAlloc_C_Interfaces_H
+#define OvAlloc_C_Interfaces_H
+
+#include "src/Core/OverrideAllocators.M90"
+
+submodule (OverrideAllocators) OvAlloc_C_Interfaces
+
+  use, intrinsic :: ISO_C_BINDING, only: C_BOOL
+
+  implicit none
+
+  interface
+    function LUGA2AllocatorOverrideSet(Ptr, Size) &
+      bind(C, name="LUGA2AllocatorOverrideSet") &
+      result(Success)
+      import C_PTR, C_SIZE_T, C_BOOL
+      type(C_PTR),       intent(in), value :: Ptr
+      integer(C_SIZE_T), intent(in), value :: Size
+
+      logical(C_BOOL) :: Success
+    end function LUGA2AllocatorOverrideSet
+  end interface
+
+  interface
+    subroutine LUGA2AllocatorReset() &
+      bind(C, name="LUGA2AllocatorReset")
+    end subroutine LUGA2AllocatorReset
+  end interface
+
+end submodule OvAlloc_C_Interfaces
+
+#endif

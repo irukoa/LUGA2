@@ -71,10 +71,10 @@ void FreeIndexedMinBinaryHeap(IndexedMinBinaryHeap **HeapInstanceReference) {
     return;
   }
   if (*HeapInstanceReference) {
-    free((*HeapInstanceReference)->Priority);
-    free((*HeapInstanceReference)->Position);
-    free((*HeapInstanceReference)->Heap);
-    free((*HeapInstanceReference));
+    Core_Free((*HeapInstanceReference)->Priority);
+    Core_Free((*HeapInstanceReference)->Position);
+    Core_Free((*HeapInstanceReference)->Heap);
+    Core_Free((*HeapInstanceReference));
     *HeapInstanceReference = NULL;
   }
 }
@@ -120,11 +120,11 @@ IndexedMinBinaryHeap *NewIndexedMinBinaryHeap(const size_t Capacity) {
   return HeapInstance;
 cleanup:
   if (AllocatedPosition)
-    free(HeapInstance->Position);
+    Core_Free(HeapInstance->Position);
   if (AllocatedHeap)
-    free(HeapInstance->Heap);
+    Core_Free(HeapInstance->Heap);
   if (AllocatedHeapInstance)
-    free(HeapInstance);
+    Core_Free(HeapInstance);
   return NULL;
 }
 

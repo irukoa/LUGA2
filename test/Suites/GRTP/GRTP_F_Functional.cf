@@ -1,5 +1,6 @@
 #include "test/TSD/TSD_Fortran.h"
 #ifdef TSD_FORTRAN_IMPL
+#include "src/Core/OverrideAllocators.M90"
 #include "src/GRTP/GraphUtilities.M90"
 #endif
 
@@ -2412,4 +2413,106 @@ TEST_SUITE(GRTPFortranBellmanFordInterfaceSuite,
            GRTPFortranBellmanFordRejected,
            GRTPFortranBellmanFordWeighted,
            GRTPFortranBellmanFordNegativeCycle);
+#endif
+
+TEST_E(GRTPFortranAllocatorOverrideNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< A whole graph run under the override: the blocks GraphUtilities takes for
+  !< the builder, the support, the workspace and the search all come out of
+  !< the buffer, and the search still answers the distances.
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphDijkstra, UnreachableVertex
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  integer, pointer          :: Buffer(:)
+  integer(C_SIZE_T)         :: Parent(4)
+  real(C_DOUBLE)            :: Distance(4)
+
+  allocate(Buffer(4096))
+  Buffer = -1
+
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+
+  !The chain 0 -> 1 -> 2 -> 3, every edge of unit weight.
+  call Builder%New(4_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 3_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  call Workspace%New(4_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+
+  ASSERT(abs(Distance(1) - 0.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(3) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(4) - 3.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+
+  ASSERT(Parent(1) == UnreachableVertex)
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+  ASSERT(Parent(3) == 1_C_SIZE_T)
+  ASSERT(Parent(4) == 2_C_SIZE_T)
+
+  !Every block the module took lies inside the array.
+  ASSERT(count(Buffer /= -1) > 0)
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(GRTPFortranAllocatorOverrideExhaustionStructural)
+#ifdef TSD_FORTRAN_IMPL
+  !< A constructor that cannot take its blocks from a buffer too short leaves
+  !< the destination uninitialized, and the heap answers again once the
+  !< override is reset.
+  use GraphUtilities, only: GraphSupportBuilder
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  integer, pointer          :: Small(:)
+
+  !32 bytes: a request of 64 needs its payload and the header above it.
+  allocate(Small(8))
+  ASSERT_X(AllocatorOverrideSet(Small))
+
+  call Builder%New(4_C_SIZE_T)
+  ASSERT(.not.Builder%Initialized())
+
+  !The heap answers again, and the builder builds.
+  call AllocatorReset()
+  call Builder%New(4_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+  deallocate(Small)
+#endif
+END_TEST_E
+
+#ifdef TSD_KERNEL
+TEST_SUITE(GRTPFortranAllocatorOverrideSuite,
+           GRTPFortranAllocatorOverrideNominal,
+           GRTPFortranAllocatorOverrideExhaustionStructural);
 #endif

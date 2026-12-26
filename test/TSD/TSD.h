@@ -83,13 +83,14 @@ size_t TSD_Driver(const size_t      argc,
 
 // Assert without program termination.
 #define ASSERT_NOEXIT_WRAP(EXPR, FILE, LINE, FUNCTION)                         \
-  if (!(EXPR)) {                                                               \
-    TSD_SetTestSt(false);                                                      \
-    fprintf(stderr, "%s:%d: %s: Assertion ", FILE, LINE, FUNCTION);            \
-    fprintf(stderr, "%s ", #EXPR);                                             \
-    fprintf(stderr, "failed.\n");                                              \
-  }                                                                            \
-  (void)0
+  do {                                                                         \
+    if (!(EXPR)) {                                                             \
+      TSD_SetTestSt(false);                                                    \
+      fprintf(stderr, "%s:%d: %s: Assertion ", FILE, LINE, FUNCTION);          \
+      fprintf(stderr, "%s ", #EXPR);                                           \
+      fprintf(stderr, "failed.\n");                                            \
+    }                                                                          \
+  } while (0)
 #define ASSERT(EXPR) ASSERT_NOEXIT_WRAP(EXPR, __FILE__, __LINE__, __func__)
 
 // - Test context creator.

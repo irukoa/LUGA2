@@ -19,7 +19,7 @@ The modules share one build, one test framework and one style. Each lives in `sr
 
 A module added later follows section 4 and changes no text in this file: it is registered in `buildsystem/ModuleRegistry.mk` and `buildsystem/TestRegistry.mk` (section 10), and that is all.
 
-`src/Core` is shared infrastructure, not a module: `Core.h`/`Core.c` hold the allocator and checked-arithmetic shims, `CoreFortran.M90` is the same entry points imported into Fortran (`FortranMalloc`, `FortranFree`, `FortranAddOverflow`, `FortranMulOverflow`), and `FunctionMacros.h` defines `APIDEF`/`INTDEF`, the `TESTABLE` indirection through function pointers.
+`src/Core` is shared infrastructure, not a module: `Core.h`/`Core.c` hold the allocator and checked-arithmetic shims, `CoreFortran.M90` is the same entry points imported into Fortran (`FortranMalloc`, `FortranFree`, `FortranAddOverflow`, `FortranMulOverflow`), and `FunctionMacros.h` defines `APIDEF`/`INTDEF`, the `TESTABLE` indirection through function pointers. `Core.h` and `CoreFortran.M90` are never installed: the one header of `src/Core` an application sees is `OverrideAllocators.h`/`OverrideAllocators.M90`, which documents the allocator override (`LUGA2AllocatorOverrideSet`, `LUGA2AllocatorReset`, `LUGA2MemAlignment`, and their Fortran face in the generic `AllocatorOverrideSet` and in `AllocatorReset`), and because `Core.h` is private its prose names no `Core_*` routine and describes the blocks in terms the caller of the library can see. The two files behind `OverrideAllocators.M90`, `OvAlloc_C_Int.M90` and `OvAlloc_F_Imp.F90`, are private `bind(C)` interfaces and their implementation, never installed either.
 
 ## 2. Rules
 
@@ -85,13 +85,16 @@ make                 # bin/libLUGA2.a and bin/libLUGA2.so (debug profile)
 make PROFILE=release # the same, production build
 make clean           # obj/, bin/, discard/, and every test artifact
 make main -j4        # the library only
+make LUGA2MODULES="MAC FOA"  # only the listed modules (default: all)
 ```
 
-The debug profile (the default) is `-g -O0 -Wall -Wextra -pedantic --coverage -fPIC` with `-DTESTABLE`; the release profile is `-O3 -Werror`, without instrumentation. A warning is a failure in release, and the debug build reports the same warnings without stopping, so read its output. Both profiles add `-funsigned` to the Fortran flags, which is mandatory for `unsigned` interoperability (MCI), and the C flags are `-std=gnu23`.
+`LUGA2MODULES` selects the modules built into the library and, in the debug profile, into the test binary. The default is every module, the variable may be set on the command line or in the environment, unknown codes are rejected at parse time, `TBCI` selects `MAC` with it, and changing the selection requires a preceding `make clean` because the static archive is updated in place.
+
+The debug profile (the default) is `-g -O0 -Wall -Wextra -pedantic --coverage -fprofile-update=atomic -fPIC` with `-DTESTABLE`; the release profile is `-O3 -Werror`, without instrumentation. A warning is a failure in release, and the debug build reports the same warnings without stopping, so read its output. Both profiles add `-funsigned` to the Fortran flags, which is mandatory for `unsigned` interoperability (MCI), and the C flags are `-std=gnu23`; those required flags are appended to any `CFLAGS` or `FFLAGS` given on the command line, so an override adds to the profile and cannot drop `-fPIC`, `-funsigned` or `-std=gnu23`.
 
 Requirements are GNU Make, binutils (`ar`, `nm`, `objcopy`), a GCC-compatible C and Fortran toolchain, a POSIX shell, `nproc` (which `Install.sh` uses to size the build) and a Fortran 2023 compiler. The tests additionally need BLAS and LAPACK; `make runtest` and `make coverage` also need `lcov`, `genhtml` and `valgrind`.
 
-`./Install.sh` cleans the tree, builds `PROFILE=release` and stages the libraries, the headers and the interface modules: a `.M90` is installed as `<Module>.F90`, under the same name the application sees in its `use` statement, with its `.mod` and `.def` files in `include/Artifacts`. Variables are passed as arguments and forwarded to `make` (`CC`, `FC`, `CFLAGS`, `FFLAGS`), for example `./Install.sh PREFIX="$HOME/.local"` or `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'`. It copies files into `PREFIX`; there is no package manager, no `pkg-config` file and no uninstall target, and that is the whole of the installation story.
+`./Install.sh` cleans the tree, builds `PROFILE=release` and stages the libraries, the headers and the interface modules: a `.M90` is installed as `<Module>.F90`, under the same name the application sees in its `use` statement, with its `.mod` and `.def` files in `include/Artifacts`. Variables are passed as arguments and forwarded to `make` (`CC`, `FC`, `CFLAGS`, `FFLAGS`), for example `./Install.sh PREFIX="$HOME/.local"` or `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'`. `MODULES` selects the modules built and installed and is forwarded as `LUGA2MODULES`; it defaults to every module, `TBCI` selects `MAC` with it, and a different selection installed over the same `PREFIX` replaces the library. It copies files into `PREFIX`; there is no package manager, no `pkg-config` file and no uninstall target, and that is the whole of the installation story.
 
 ## 6. Tests
 
@@ -265,8 +268,8 @@ These recur in every module and a new routine is expected to obey them rather th
 ### Add a module directory
 
 1. `src/<MODULE>/` with the files of section 4, and `test/Suites/<MODULE>/` with its suites.
-2. `buildsystem/ModuleRegistry.mk` and `buildsystem/TestRegistry.mk`: four lines each (`DIR := ...` then the two includes), in the position the other modules occupy.
-3. `Install.sh`: four lines in the installation block per module — the header, the `.M90` copied as `<Module>.F90`, `discard/<Name>/*.mod` and `obj/<Name>.def` into `include/Artifacts` — unless the module is private.
+2. `buildsystem/ModuleRegistry.mk`: the code in `LUGA2KNOWNMODULES` (which is also the default of `LUGA2MODULES`) and a `$(filter ...)` guard around each of its two include sites, in the position the other modules occupy; `buildsystem/TestRegistry.mk`: the same guard around its single include site.
+3. `Install.sh`: the code in `KNOWNMODULES` and one `case` arm in `InterfaceModule` mapping it to its interface module name — the installation loop then copies the header, the `.M90` as `<Module>.F90`, `discard/<Name>/*.mod` and `obj/<Name>.def` — unless the module is private.
 4. `README.md`: the section of the module and, if it changes the requirements, the build section.
 
 ### The verification loop
@@ -283,13 +286,13 @@ git status --short                      # only the files you meant
 
 - **The runner writes to stderr** and exits nonzero on failure: `2>&1`, and read the `N test(s) failed.` line rather than assuming silence is success.
 - **The `libgcov profiling error: ... different checksum` lines are expected for `.cf` tests.** The C half and the Fortran half of one `.cf` are compiled from the same file name and joined into one object, so both write the same `test/obj/<Name>_F_*.gcda` with different checksums; one line per `.cf` file comes out at exit of every run, passing or failing. `make runtest` deletes `obj/*.gcda` before it starts, so a hand run after a rebuild can also print them for the library objects: `rm -f obj/*.gcda test/obj/*.gcda` clears those.
-- **The debug profile compiles with `--coverage`**, so a hand-written driver linked against `obj/*.o` needs `--coverage` too, or it fails on `__gcov_*`. Never commit `.gcov` or `.gcda`.
+- **The debug profile compiles with `--coverage`**, so a hand-written driver linked against `obj/*.o` needs `--coverage` too, or it fails on `__gcov_*`. The counters are atomic (`-fprofile-update=atomic`) because the Core tests allocate on threads; without it a lost update makes gcov report a negative taken count and `lcov` fails the coverage step. Never commit `.gcov` or `.gcda`.
 - **`discard/` is regenerated**, not read: it holds the `.mod` files, the `.M90` copies that feed the linker trick and the preprocessed test sources. Deleting it is always safe.
 - **The debug profile silences `-Wc-binding-type`; the release profile does not**, and it turns warnings into errors, so run `make PROFILE=release` before claiming a change is warning-free if it touches C interoperability.
 - **Fortran traps worth knowing**: `-Wcompare-reals` fires on `if (Value == 0.0_C_DOUBLE)` and on a mask such as `count(Array /= 0.0)`, so a comparison against zero is written as `abs(Value) <= 0.0_C_DOUBLE` when it means "is the magnitude zero" and as a tolerance when it does not; `sqrt` of a difference that can be negative is a NaN, not an error; and an assumed-shape `intent(in)` dummy is not guaranteed contiguous, so a routine that copies into a local array before calling C does not need `contiguous`.
 - **A `.cf` must stay balanced under both preprocessor modes.** A `use` outside `TSD_FORTRAN_IMPL`, or a `TEST_SUITE` outside `TSD_KERNEL`, breaks the C half of the file and the error points at a line you did not touch.
 - **Test files are collected by wildcard**, so a new file in an existing suite directory is picked up on the next `make test`, but a new directory is invisible until it is added to `TestRegistry.mk`.
-- **There is no Core suite.** `src/Core` is exercised through the modules, and `buildsystem/TestRun.sh` drops `obj/Core.gcda` on purpose.
+- **The Core suite covers the allocator override.** `test/Suites/Core/Core_AllocatorOverride.c` drives `LUGA2AllocatorOverrideSet`, `LUGA2AllocatorReset` and the allocation entry points directly, one case per thread included, `test/Suites/Core/Core_F_Functional.cf` drives the Fortran face of the same override through the generic and through `FortranMalloc`/`FortranFree`, and the modules exercise the rest of `src/Core` through their own code.
 
 ## 12. Commits and review
 

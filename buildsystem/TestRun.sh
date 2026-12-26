@@ -25,9 +25,6 @@ rm -f "$OBJ"/*.gcda
 TestsStatus=0
 "$TESTEXE" "$@" 2>&1 | tee "$TESTREP/TestRun.log" || TestsStatus=$?
 
-# The Core unit has no meaningful coverage; keep the historical exclusion.
-rm -f "$OBJ/Core.gcda"
-
 CoverageStatus=0
 lcov --capture --directory "$OBJ" --rc branch_coverage=1 \
 	--ignore-errors inconsistent --output-file="$TESTREP/coverage.info" &&

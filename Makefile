@@ -30,14 +30,18 @@ FC         := gfortran
 CPP        := cpp
 DEPSCRIPT  := ./buildsystem/GetDeps.sh
 ifeq ($(PROFILE), debug)
-CFLAGS := -g -Wall -O0 -Wextra -pedantic -std=gnu23 --coverage -fPIC
-FFLAGS := -g -Wall -O0 -Wextra -pedantic -std=gnu   --coverage -fPIC -Wno-c-binding-type -funsigned
+CFLAGS := -g -Wall -O0 -Wextra -pedantic --coverage -fprofile-update=atomic
+FFLAGS := -g -Wall -O0 -Wextra -pedantic -std=gnu   --coverage -Wno-c-binding-type -fprofile-update=atomic
 DEFS   := -DTESTABLE
 else
-CFLAGS := -Werror -O3 -std=gnu23 -fPIC
-FFLAGS := -Werror -O3 -std=gnu   -fPIC -funsigned
+CFLAGS := -Werror -O3
+FFLAGS := -Werror -O3 -std=gnu
 DEFS   := -DNDEBUG
 endif
+
+override CFLAGS += -std=gnu23 -fPIC
+override FFLAGS += -fPIC -funsigned
+
 LDFLAGS :=
 LDLIBS  :=
 

@@ -34,10 +34,10 @@ void FreeMCIFormat(MCICompiledFormat **CompiledFormatReference) {
     return;
   }
   if (*CompiledFormatReference) {
-    free((*CompiledFormatReference)->FormatCopy);
-    free((*CompiledFormatReference)->BitSize);
-    free((*CompiledFormatReference)->BitOffset);
-    free(*CompiledFormatReference);
+    Core_Free((*CompiledFormatReference)->FormatCopy);
+    Core_Free((*CompiledFormatReference)->BitSize);
+    Core_Free((*CompiledFormatReference)->BitOffset);
+    Core_Free(*CompiledFormatReference);
     *CompiledFormatReference = NULL;
   }
 }
@@ -264,7 +264,7 @@ static char *ExpandFormat(const char Format[]) {
   End              = ExpandFormatSequence(Format, &Write, 0);
   // The measuring pass has already validated the terminating NUL.
   if (!End) {
-    free(Expanded);
+    Core_Free(Expanded);
     return NULL;
   }
   Expanded[Write.Length] = '\0';
@@ -374,7 +374,7 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
     // Get next token.
     Token = strtok_r(NULL, "|", &Saveptr);
   }
-  free(ExpandedFormat);
+  Core_Free(ExpandedFormat);
   AllocatedExpandedFormat = false;
 
   // Allocate bit offsets.
@@ -414,13 +414,13 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
   return CompiledFormat;
 cleanup:
   if (AllocatedCompiledFormat) {
-    free(CompiledFormat->FormatCopy);
-    free(CompiledFormat->BitOffset);
-    free(CompiledFormat->BitSize);
-    free(CompiledFormat);
+    Core_Free(CompiledFormat->FormatCopy);
+    Core_Free(CompiledFormat->BitOffset);
+    Core_Free(CompiledFormat->BitSize);
+    Core_Free(CompiledFormat);
   }
   if (AllocatedExpandedFormat)
-    free(ExpandedFormat);
+    Core_Free(ExpandedFormat);
   return NULL;
 }
 

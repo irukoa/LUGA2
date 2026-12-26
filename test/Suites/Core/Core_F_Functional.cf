@@ -1,0 +1,583 @@
+#include "test/TSD/TSD_Fortran.h"
+#ifdef TSD_FORTRAN_IMPL
+#include "src/Core/OverrideAllocators.M90"
+#include "src/Core/CoreFortran.M90"
+#endif
+
+TEST_E(CoreFortranAllocatorOverrideSetBufferNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< An integer array is registered whole: the size the registration takes is
+  !< the bytes the array occupies, so the 4096 bytes of 1024 integers hold a
+  !< block of 64 and one of 3072. An array that is a target and not a pointer
+  !< registers as a pointer one does, and C_SIZE_T is taken from the module,
+  !< which exports it.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: View(:)
+  integer, target  :: Target(1024)
+  integer          :: FirstEnd
+  integer          :: SecondBase
+  type(C_PTR)      :: First
+  type(C_PTR)      :: Second
+  type(C_PTR)      :: Block
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+
+  First  = FortranMalloc(64_C_SIZE_T)
+  Second = FortranMalloc(3072_C_SIZE_T)
+  ASSERT(C_ASSOCIATED(First))
+  ASSERT(C_ASSOCIATED(Second))
+  ASSERT(.not.C_ASSOCIATED(First, Second))
+
+  !The block came out of the array: a write through it is visible in it.
+  call C_F_POINTER(First, View, [16])
+  View = 12345
+  ASSERT(count(Buffer == 12345) >= 16)
+  ASSERT(count(Buffer == -1) >= 16)
+
+  !A second block is carved above the first one and leaves it alone; its whole
+  !payload fits in what the first one left, so its 3072 bytes are the 768
+  !integers the array still holds above it.
+  call C_F_POINTER(Second, View, [768])
+  View = 54321
+  ASSERT(count(Buffer == 54321) >= 768)
+  ASSERT(count(Buffer == 12345) >= 16)
+
+  !The first block sits below the second one: blocks come in ascending order.
+  FirstEnd   = maxloc(Buffer, dim = 1, mask = (Buffer == 12345))
+  SecondBase = minloc(Buffer, dim = 1, mask = (Buffer == 54321))
+  ASSERT(FirstEnd < SecondBase)
+
+  call FortranFree(Second)
+  call FortranFree(First)
+  call AllocatorReset()
+  deallocate(Buffer)
+
+  !An array that is a target and not a pointer is a legal actual for the
+  !dummy, and its storage registers the same way.
+  Target = -1
+  ASSERT_X(AllocatorOverrideSet(Target))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 9876
+  ASSERT(count(Target == 9876) >= 16)
+  ASSERT(count(Target == -1) >= 16)
+
+  call FortranFree(Block)
+  call AllocatorReset()
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideSetAddressNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< The address form registers a byte count at a C_PTR: the integer array as
+  !< its base and its length, and then an array of another type whose byte
+  !< count the caller states.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer  :: Buffer(:)
+  integer, pointer  :: View(:)
+  integer(C_SIZE_T) :: Bytes
+  type(C_PTR)       :: Block
+
+  real(C_DOUBLE), pointer :: RealBuffer(:)
+  real(C_DOUBLE), pointer :: RealView(:)
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  !The integer array, handed over as its address and its size in bytes.
+  ASSERT_X(AllocatorOverrideSet(C_LOC(Buffer), 4096_C_SIZE_T))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 12345
+  ASSERT(count(Buffer == 12345) >= 16)
+  call FortranFree(Block)
+  call AllocatorReset()
+
+  !An array of another type: the caller states the byte count it occupies.
+  allocate(RealBuffer(512))
+  RealBuffer = 0.0_C_DOUBLE
+  Bytes      = int(C_SIZEOF(RealBuffer), C_SIZE_T)
+
+  ASSERT_X(AllocatorOverrideSet(C_LOC(RealBuffer), Bytes))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, RealView, [8])
+  RealView = 2.5_C_DOUBLE
+  ASSERT(count(abs(RealBuffer - 2.5_C_DOUBLE) < epsilon(1.0_C_DOUBLE)) >= 8)
+  call FortranFree(Block)
+  call AllocatorReset()
+  deallocate(RealBuffer)
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideHeapBlockNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< A block allocated from the heap before the buffer is registered stays a
+  !< heap block: the override does not claim it, its payload stays intact and
+  !< FortranFree releases it while the buffer is in force.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: HeapView(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Heap
+  type(C_PTR)      :: Block
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  Heap = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Heap))
+  call C_F_POINTER(Heap, HeapView, [16])
+  HeapView = 777
+
+  !The buffer is in force and the block of the heap is still a heap block:
+  !nothing of it was written into the array, and the caller releases it.
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 2222
+  ASSERT(count(Buffer == 2222) >= 16)
+  ASSERT(count(Buffer == 777) == 0)
+  ASSERT(all(HeapView == 777))
+
+  call FortranFree(Heap)
+
+  !The release of the heap block left the buffer alone: the block of the
+  !buffer is still there and is released before the reset.
+  ASSERT(count(Buffer == 2222) >= 16)
+  call FortranFree(Block)
+
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideNotReclaimedNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< FortranFree on a block of the buffer reclaims nothing: allocating and
+  !< releasing in a loop walks up the buffer until a request no longer fits.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer  :: Buffer(:)
+  integer(C_SIZE_T) :: Count
+  type(C_PTR)       :: Block
+
+  allocate(Buffer(1024))
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+
+  Count = 0_C_SIZE_T
+  do while (Count < 2000_C_SIZE_T)
+    Block = FortranMalloc(64_C_SIZE_T)
+    if (.not.C_ASSOCIATED(Block)) exit
+    call FortranFree(Block)
+    Count = Count + 1_C_SIZE_T
+  enddo
+
+  !A releasing Free would have kept the loop going: the space of a block of
+  !the buffer is spent, so the loop ends on a refusal long before 2000.
+  ASSERT(Count >= 32_C_SIZE_T)
+  ASSERT(Count < 2000_C_SIZE_T)
+
+  !Reset hands the space back: the buffer serves a block again.
+  call AllocatorReset()
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call FortranFree(Block)
+
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideReplaceNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< A registration made while a buffer is in force replaces it: the next block
+  !< comes from the base of the second buffer, and the first buffer is left
+  !< with the block it handed out.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: First(:)
+  integer, pointer :: Second(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Block
+
+  allocate(First(1024))
+  allocate(Second(1024))
+  First  = -1
+  Second = -1
+
+  ASSERT_X(AllocatorOverrideSet(First))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 1111
+  ASSERT(count(First == 1111) >= 16)
+
+  ASSERT_X(AllocatorOverrideSet(Second))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 2222
+  !The replacement starts from the base of the second buffer.
+  ASSERT(any(Second(1:8) == 2222))
+  ASSERT(count(Second == 2222) >= 16)
+  ASSERT(count(First == 2222) == 0)
+  ASSERT(count(First == 1111) >= 16)
+
+  call FortranFree(Block)
+  call AllocatorReset()
+  deallocate(Second)
+  deallocate(First)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideResetNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< Reset is safe with nothing registered, puts the heap back, and a
+  !< registration made over a live one starts the buffer from its base again.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: View(:)
+  integer, pointer :: Wide(:)
+  integer          :: Untouched
+  type(C_PTR)      :: Block
+
+  !Nothing is registered: Reset is a no-op, however often it is called.
+  call AllocatorReset()
+  call AllocatorReset()
+
+  !A buffer too short for a block of 64 bytes is registered all the same and
+  !refuses the request: the heap does not step in.
+  allocate(Buffer(8))
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  ASSERT(.not.C_ASSOCIATED(FortranMalloc(64_C_SIZE_T)))
+
+  !Reset clears the registration: the heap answers the request it refused.
+  call AllocatorReset()
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call FortranFree(Block)
+
+  !Registrations do not pile up: a Set on the same buffer starts it again
+  !from its base, so the block of the second round lands in its first
+  !elements.
+  allocate(Wide(1024))
+  Wide = -1
+  ASSERT_X(AllocatorOverrideSet(Wide))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  ASSERT_X(AllocatorOverrideSet(Wide))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 4321
+  ASSERT(any(Wide(1:8) == 4321))
+  call FortranFree(Block)
+
+  !Reset does not touch the buffer: the block it handed out is still written
+  !in the array, and not one element of the array changed.
+  Untouched = count(Wide == -1)
+  call AllocatorReset()
+  ASSERT(count(Wide == -1) == Untouched)
+  ASSERT(count(Wide == 4321) >= 16)
+
+  !Reset puts the heap back: the next block is a heap block, so writing
+  !through it leaves the array alone.
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 8642
+  ASSERT(count(Wide == 8642) == 0)
+  call FortranFree(Block)
+
+  deallocate(Wide)
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideSetRejected)
+#ifdef TSD_FORTRAN_IMPL
+  !< A rejected registration reports .false. and leaves the calling thread as
+  !< it was: with nothing registered the heap keeps serving, and with a buffer
+  !< registered it stays in force. A disassociated pointer and an array of
+  !< size zero describe no buffer, and a Size of zero and a negative Size,
+  !< which is an unsigned byte count above HUGE(0_C_SIZE_T), are refused
+  !< alike.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: Empty(:)
+  integer, pointer :: Gone(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Block
+
+  allocate(Buffer(1024))
+  Buffer = -1
+  allocate(Empty(0))
+  Gone => null()
+
+  !Nothing is registered: the heap is the only source whatever these refuse.
+  ASSERT(.not.AllocatorOverrideSet(C_NULL_PTR, 64_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_LOC(Buffer), 0_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_LOC(Buffer), -1_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_NULL_PTR, 0_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(Gone))
+  ASSERT(.not.AllocatorOverrideSet(Empty))
+
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 2222
+  ASSERT(count(Buffer == 2222) == 0)
+  call FortranFree(Block)
+
+  !A buffer is registered, and the same refusals leave it in force.
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  ASSERT(.not.AllocatorOverrideSet(C_NULL_PTR, 64_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_LOC(Buffer), 0_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_LOC(Buffer), -1_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(C_NULL_PTR, 0_C_SIZE_T))
+  ASSERT(.not.AllocatorOverrideSet(Gone))
+  ASSERT(.not.AllocatorOverrideSet(Empty))
+
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 2222
+  ASSERT(count(Buffer == 2222) >= 16)
+  call FortranFree(Block)
+
+  call AllocatorReset()
+  deallocate(Empty)
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverridePaddingContract)
+#ifdef TSD_FORTRAN_IMPL
+  !< A base that is not aligned costs padding, and the padding comes out of
+  !< Size: a Size that is all padding is refused, and one byte more is
+  !< registered with a single usable byte, too few for a block.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer(C_INT8_T), pointer :: Raw(:)
+  integer(C_SIZE_T)          :: Bytes
+  integer(C_SIZE_T)          :: Smallest
+  type(C_PTR)                :: Block
+
+  allocate(Raw(1024))
+  Raw = 0_C_INT8_T
+
+  !The base sits one byte into an aligned array, so it costs padding: the
+  !smallest Size the call accepts is that padding plus the one byte the
+  !buffer keeps, and the padding is at most LUGA2MemAlignment - 1 bytes.
+  Smallest = 0_C_SIZE_T
+  do Bytes = 1_C_SIZE_T, 64_C_SIZE_T
+    if (AllocatorOverrideSet(C_LOC(Raw(2)), Bytes)) then
+      Smallest = Bytes
+      exit
+    endif
+  enddo
+  ASSERT_X(Smallest >= 2_C_SIZE_T)
+  ASSERT_X(Smallest <= 64_C_SIZE_T)
+
+  !The one usable byte is less than a block: the request is refused, the heap
+  !does not step in, and the array is untouched.
+  ASSERT(.not.C_ASSOCIATED(FortranMalloc(1_C_SIZE_T)))
+  ASSERT(all(Raw == 0_C_INT8_T))
+  call AllocatorReset()
+
+  !A Size that is all padding is refused and registers nothing: the heap
+  !serves, and the array is still untouched.
+  ASSERT(.not.AllocatorOverrideSet(C_LOC(Raw(2)), Smallest - 1_C_SIZE_T))
+  Block = FortranMalloc(1_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call FortranFree(Block)
+  ASSERT(all(Raw == 0_C_INT8_T))
+
+  !An aligned base costs no padding, so a Size of one byte is accepted and
+  !the block is refused all the same.
+  ASSERT_X(AllocatorOverrideSet(C_LOC(Raw(1)), 1_C_SIZE_T))
+  ASSERT(.not.C_ASSOCIATED(FortranMalloc(1_C_SIZE_T)))
+  call AllocatorReset()
+
+  deallocate(Raw)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideHugeSizeContract)
+#ifdef TSD_FORTRAN_IMPL
+  !< The largest Size the Fortran form can state is a valid one: the region
+  !< claims the array, a request the alignment cannot round up is refused
+  !< rather than served, and a block that fits still comes out of the base.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Block
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  ASSERT_X(AllocatorOverrideSet(C_LOC(Buffer), huge(0_C_SIZE_T)))
+
+  !Rounding the request up to the alignment takes it past the region: the
+  !refusal spends nothing of the buffer, so the next block still lands at
+  !its base.
+  ASSERT(.not.C_ASSOCIATED(FortranMalloc(huge(0_C_SIZE_T))))
+
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 7777
+  ASSERT(count(Buffer == 7777) >= 16)
+  ASSERT(count(Buffer == -1) >= 16)
+
+  call FortranFree(Block)
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideExhaustionContract)
+#ifdef TSD_FORTRAN_IMPL
+  !< A buffer too short for the request in hand refuses it instead of falling
+  !< back on the heap, and the heap answers again once the override is reset.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Small(:)
+  type(C_PTR)      :: Block
+
+  !32 bytes: a request of 64 needs its payload and the header above it.
+  allocate(Small(8))
+  ASSERT_X(AllocatorOverrideSet(Small))
+
+  ASSERT(.not.C_ASSOCIATED(FortranMalloc(64_C_SIZE_T)))
+
+  !The heap answers again.
+  call AllocatorReset()
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call FortranFree(Block)
+  deallocate(Small)
+#endif
+END_TEST_E
+
+TEST_E(CoreFortranAllocatorOverrideContiguousContract)
+#ifdef TSD_FORTRAN_IMPL
+  !< A strided pointer is refused: its first address and its element count do
+  !< not describe the bytes it occupies, so the generic takes the whole
+  !< contiguous array only.
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: Strided(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Block
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  !Every other element: contiguous it is not, and the call is refused.
+  Strided => Buffer(1:1024:2)
+  ASSERT(.not.is_contiguous(Strided))
+  ASSERT(.not.AllocatorOverrideSet(Strided))
+
+  !The refusal registered nothing: the block is a heap block, and the array is
+  !still all sentinel afterwards.
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 3333
+  ASSERT(count(Buffer == 3333) == 0)
+  call FortranFree(Block)
+
+  !The whole array is contiguous and is accepted, and the block lies in it.
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 3333
+  ASSERT(count(Buffer == 3333) >= 16)
+
+  call FortranFree(Block)
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_E
+
+#ifdef TSD_KERNEL
+TEST_SUITE(CoreFortranAllocatorOverrideNominalSuite,
+           CoreFortranAllocatorOverrideSetBufferNominal,
+           CoreFortranAllocatorOverrideSetAddressNominal,
+           CoreFortranAllocatorOverrideHeapBlockNominal,
+           CoreFortranAllocatorOverrideNotReclaimedNominal,
+           CoreFortranAllocatorOverrideReplaceNominal,
+           CoreFortranAllocatorOverrideResetNominal);
+#endif
+
+#ifdef TSD_KERNEL
+TEST_SUITE(CoreFortranAllocatorOverrideContractSuite,
+           CoreFortranAllocatorOverrideSetRejected,
+           CoreFortranAllocatorOverridePaddingContract,
+           CoreFortranAllocatorOverrideHugeSizeContract,
+           CoreFortranAllocatorOverrideExhaustionContract,
+           CoreFortranAllocatorOverrideContiguousContract);
+#endif

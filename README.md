@@ -112,6 +112,12 @@ By default, repetition counts and nesting are limited to 64, and the total numbe
 
 MCI's Fortran buffer arguments use `unsigned(C_UINT8_T)`. With GFortran, application code that uses MCI must be compiled with `-funsigned` (the library itself uses this flag).
 
+## Allocator Override (Core)
+
+`OverrideAllocators.h` controls LUGA2's heap allocations: `LUGA2AllocatorOverrideSet(Ptr, Size)` makes every block LUGA2 allocates for the calling thread come from the caller's buffer instead of the heap, one after another in ascending address order, and answers `false` for a buffer it refuses. The buffer is per thread, has to outlive the blocks taken from it, and is not reclaimed until `LUGA2AllocatorReset`: `Size` has to cover every block handed out since the `Set`, not the peak held at once, and a request that does not fit is refused rather than served from the heap. `LUGA2AllocatorReset` restores heap allocation.
+
+For Fortran, `OverrideAllocators.F90` exposes the same control: `AllocatorOverrideSet(Buffer)` registers the storage of a contiguous integer array that is a pointer or a target, `AllocatorOverrideSet(Ptr, Size)` registers `Size` bytes at a `C_PTR` address and is the form for a buffer of any other type, and `AllocatorReset` restores heap allocation. Both forms answer true when the buffer is registered and false when the call is refused, under the same per-thread, lifetime and no-reclamation rules as `LUGA2AllocatorOverrideSet`.
+
 # Building and Installation
 
 LUGA2 provides:
@@ -137,11 +143,17 @@ Release installation is orchestrated by the `Install.sh` helper script.
 ./Install.sh -h                      # full usage, variables and examples
 ./Install.sh PREFIX="$HOME/.local"
 ./Install.sh DESTDIR="$PWD/stage"
+./Install.sh MODULES="MAC FOA"       # only the MAC and FOA modules
 ```
 
+`MODULES` selects the modules built into the library and installed; the default is every module, and `TBCI` selects `MAC` with it. Installing a different selection over the same `PREFIX` replaces the library.
+
+A `CFLAGS` or `FFLAGS` given as an argument adds to the profile's flags: the flags the build requires (`-std=gnu23` and `-fPIC` for C, `-fPIC` and `-funsigned` for Fortran) are always appended, so `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'` keeps `-funsigned`.
+
 After installation, the generated artifacts are installed as follows:
-- Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`.
-- Public headers and Fortran interface modules in `$(DESTDIR)$(INCDIR)`:
+- Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`, holding the selected modules.
+- Public headers and Fortran interface modules of the selected modules in `$(DESTDIR)$(INCDIR)`:
+  - `OverrideAllocators.h`, `OverrideAllocators.F90` (Core)
   - `MultidimensionalArrayContainers.h`, `MultidimensionalArrayContainers.F90` (MAC)
   - `ExtrapolationIntegration.h`, `ExtrapolationIntegration.F90` (EINT)
   - `LapackDeferredWrappers.h`, `LapackDeferredWrappers.F90` (LDW)
@@ -154,8 +166,9 @@ After installation, the generated artifacts are installed as follows:
 
 - `make` (default) — builds `libLUGA2.a` and `libLUGA2.so` with the debug profile.
 - `make PROFILE=release` — builds the library with the release profile.
+- `make LUGA2MODULES="MAC FOA"` — builds only the listed modules; the default is every module, and `TBCI` implies `MAC`. Run `make clean` before changing the selection, because the static archive is updated in place.
 - `make clean` — removes the build products (`obj/`, `bin/`, `discard/`) and test artifacts.
-- `make test`, `make runtest`, `make coverage` — build and run the test suite. Note: these require BLAS and LAPACK.
+- `make test`, `make runtest`, `make coverage` — build and run the test suite. Note: these require BLAS and LAPACK, and POSIX threads for the Core allocator tests.
 
 ## Using the Library from C
 
