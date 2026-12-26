@@ -47,6 +47,10 @@ Values containing spaces must be quoted, e.g.:
   ./Install.sh 'CFLAGS=-O2 -g -Werror'
   ./Install.sh MODULES="MAC FOA"
 
+The flags the build requires (-std=gnu23 and -fPIC for C, -fPIC and -funsigned
+for Fortran) are appended to any CFLAGS or FFLAGS given here, so a value adds
+to the profile's flags instead of replacing them.
+
 The library holds only the selected modules; installing a different
 selection over the same PREFIX replaces it.
 EOF

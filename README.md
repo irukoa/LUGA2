@@ -148,6 +148,8 @@ Release installation is orchestrated by the `Install.sh` helper script.
 
 `MODULES` selects the modules built into the library and installed; the default is every module, and `TBCI` selects `MAC` with it. Installing a different selection over the same `PREFIX` replaces the library.
 
+A `CFLAGS` or `FFLAGS` given as an argument adds to the profile's flags: the flags the build requires (`-std=gnu23` and `-fPIC` for C, `-fPIC` and `-funsigned` for Fortran) are always appended, so `./Install.sh 'FFLAGS=-O3 -std=gnu -fPIC -fopenmp'` keeps `-funsigned`.
+
 After installation, the generated artifacts are installed as follows:
 - Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`, holding the selected modules.
 - Public headers and Fortran interface modules of the selected modules in `$(DESTDIR)$(INCDIR)`:
