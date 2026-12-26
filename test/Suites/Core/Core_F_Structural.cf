@@ -1,0 +1,82 @@
+#include "test/TSD/TSD_Fortran.h"
+#ifdef TSD_FORTRAN_IMPL
+#include "src/Core/OverrideAllocators.M90"
+#include "src/Core/CoreFortran.M90"
+#include "test/CoreSupport/CoreSupportFortran.M90"
+#endif
+#ifdef TSD_KERNEL
+#include "src/Core/Core.h"
+#include "test/CoreSupport/CoreSupport.h"
+#endif
+
+#ifdef TSD_KERNEL
+CONTEXT_FN(StructuralSetup) {
+  (void)ContextData;
+  Core_MulOverflow = FallibleMulOverflow;
+  ResetFallibleMulOverflow();
+}
+CONTEXT_FN(StructuralTeardown) {
+  (void)ContextData;
+  RESET_FN(Core_MulOverflow);
+}
+CONTEXT(StructuralCtx,
+        StructuralSetup,
+        StructuralTeardown,
+        (size_t)0);
+#endif
+
+TEST_EF(StructuralCtx, CoreFortranAllocatorOverrideByteCountMulOverflow)
+#ifdef TSD_FORTRAN_IMPL
+  !< The byte count of the array is a checked product: an overflow in the
+  !< multiplication of the element count and the element size refuses the
+  !< registration and registers nothing, and the same array registers once the
+  !< product holds again.
+  use CoreSupportFortran, only: SetFallibleMulOverflow
+  use CoreFortran, only: FortranMalloc, FortranFree
+  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
+
+  implicit none
+  TSD_TEST_EF_INTERFACES
+
+  integer, pointer :: Buffer(:)
+  integer, pointer :: View(:)
+  type(C_PTR)      :: Block
+  type(C_PTR)      :: CCtx
+
+  CCtx = ContextData !Unused.
+
+  allocate(Buffer(1024))
+  Buffer = -1
+
+  !The first multiplication of the call is the byte count of the array.
+  call SetFallibleMulOverflow(1_C_SIZE_T)
+  ASSERT(.not.AllocatorOverrideSet(Buffer))
+
+  !The refusal registered nothing: the block is a heap block and the array
+  !still holds its sentinel.
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 4444
+  ASSERT(count(Buffer == 4444) == 0)
+  ASSERT(count(Buffer == -1) == 1024)
+  call FortranFree(Block)
+
+  !The overflow was the refusal: the array registers once the product holds.
+  ASSERT_X(AllocatorOverrideSet(Buffer))
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call C_F_POINTER(Block, View, [16])
+  View = 4444
+  ASSERT(count(Buffer == 4444) >= 16)
+  call FortranFree(Block)
+
+  call AllocatorReset()
+  deallocate(Buffer)
+#endif
+END_TEST_EF
+
+#ifdef TSD_KERNEL
+TEST_SUITE(CoreFortranAllocatorOverrideStructuralSuite,
+           CoreFortranAllocatorOverrideByteCountMulOverflow);
+#endif

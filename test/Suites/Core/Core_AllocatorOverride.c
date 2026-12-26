@@ -109,12 +109,14 @@ TEST(CoreAllocatorOverrideReallocMoveNominal) {
     Second[i] = (uint8_t)(0x40 + i);
   }
 
-  // A newer block follows the first one, so its payload has to move.
+  // A newer block follows the first one, so its payload has to move, and the
+  // fresh block lands above that newest one.
   Grown = Core_Realloc(First, 128);
   ASSERT_X(Grown);
   ASSERT(Grown != First);
   ASSERT(InBuffer(Grown, Buffer, sizeof(Buffer)));
   ASSERT(IsAligned(Grown));
+  ASSERT((uintptr_t)Grown >= (uintptr_t)Second + 64);
   for (i = 0; i < 64; i++) {
     ASSERT(Grown[i] == (uint8_t)(0x80 + i));
     ASSERT(Second[i] == (uint8_t)(0x40 + i));
@@ -240,6 +242,7 @@ TEST(CoreAllocatorOverrideResetNominal) {
   static _Alignas(LUGA2MemAlignment) uint8_t Buffer[BUFFER_SIZE];
   uint8_t                                   *Block;
   uint8_t                                   *Reused;
+  size_t                                     i;
 
   // Reset is safe when nothing is registered.
   LUGA2AllocatorReset();
@@ -247,9 +250,15 @@ TEST(CoreAllocatorOverrideResetNominal) {
   Block = Core_Malloc(64);
   ASSERT_X(Block);
   ASSERT(InBuffer(Block, Buffer, sizeof(Buffer)));
+  memset(Block, 0xA5, 64);
 
   LUGA2AllocatorReset();
   LUGA2AllocatorReset();
+
+  // Reset does not touch the buffer: the block it handed out is still there.
+  for (i = 0; i < 64; i++) {
+    ASSERT(Block[i] == 0xA5);
+  }
 
   // The next block comes from the heap again.
   Block = Core_Malloc(64);

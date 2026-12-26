@@ -116,6 +116,8 @@ MCI's Fortran buffer arguments use `unsigned(C_UINT8_T)`. With GFortran, applica
 
 `OverrideAllocators.h` controls LUGA2's heap allocations: `LUGA2AllocatorOverrideSet(Ptr, Size)` makes every block LUGA2 allocates for the calling thread come from the caller's buffer instead of the heap, one after another in ascending address order, and answers `false` for a buffer it refuses. The buffer is per thread, has to outlive the blocks taken from it, and is not reclaimed until `LUGA2AllocatorReset`: `Size` has to cover every block handed out since the `Set`, not the peak held at once, and a request that does not fit is refused rather than served from the heap. `LUGA2AllocatorReset` restores heap allocation.
 
+For Fortran, `OverrideAllocators.F90` exposes the same control: `AllocatorOverrideSet(Buffer)` registers the storage of a contiguous integer array that is a pointer or a target, `AllocatorOverrideSet(Ptr, Size)` registers `Size` bytes at a `C_PTR` address and is the form for a buffer of any other type, and `AllocatorReset` restores heap allocation. Both forms answer true when the buffer is registered and false when the call is refused, under the same per-thread, lifetime and no-reclamation rules as `LUGA2AllocatorOverrideSet`.
+
 # Building and Installation
 
 LUGA2 provides:
@@ -146,7 +148,7 @@ Release installation is orchestrated by the `Install.sh` helper script.
 After installation, the generated artifacts are installed as follows:
 - Libraries `libLUGA2.a` and `libLUGA2.so` in `$(DESTDIR)$(LIBDIR)`.
 - Public headers and Fortran interface modules in `$(DESTDIR)$(INCDIR)`:
-  - `OverrideAllocators.h` (Core)
+  - `OverrideAllocators.h`, `OverrideAllocators.F90` (Core)
   - `MultidimensionalArrayContainers.h`, `MultidimensionalArrayContainers.F90` (MAC)
   - `ExtrapolationIntegration.h`, `ExtrapolationIntegration.F90` (EINT)
   - `LapackDeferredWrappers.h`, `LapackDeferredWrappers.F90` (LDW)
