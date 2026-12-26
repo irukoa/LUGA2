@@ -47,11 +47,6 @@ void FortranFree(void *Ptr) { Core_Free(Ptr); }
 
 void *FortranMalloc(const size_t Size) { return Core_Malloc(Size); }
 
-void *FortranRealloc(void        *Ptr,
-                     const size_t NewSize) {
-  return Core_Realloc(Ptr, NewSize);
-}
-
 bool FortranAddOverflow(const size_t A,
                         const size_t B,
                         size_t      *Res) {

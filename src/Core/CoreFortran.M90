@@ -39,20 +39,6 @@ module CoreFortran
   public :: FortranMalloc
 
   interface
-    function FortranRealloc(Ptr, NewSize) &
-      bind(C, name="FortranRealloc") &
-      result(CPointer)
-      import C_SIZE_T, C_PTR
-      type(C_PTR),       intent(in), value :: Ptr
-      integer(C_SIZE_T), intent(in), value :: NewSize
-
-      type(C_PTR) :: CPointer
-    end function FortranRealloc
-  end interface
-
-  public :: FortranRealloc
-
-  interface
     function FortranAddOverflow(A, B, Res) &
       bind(C, name="FortranAddOverflow") &
       result(Overflow)
