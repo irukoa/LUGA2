@@ -3,11 +3,12 @@
 
 submodule (OverrideAllocators:OvAlloc_C_Interfaces) OvAlloc_F_Implementation
 
-  use, intrinsic :: ISO_C_BINDING, only: C_LOC, &
-                                         C_SIZEOF
+  use, intrinsic :: ISO_C_BINDING, only: C_LOC
   use CoreFortran, only: FortranMulOverflow
 
   implicit none
+
+  integer(C_SIZE_T), parameter :: ByteToBit = 8_C_SIZE_T
 
   contains
 
@@ -27,7 +28,7 @@ submodule (OverrideAllocators:OvAlloc_C_Interfaces) OvAlloc_F_Implementation
       return
     endif
     if (logical(FortranMulOverflow(A   = size(Buffer, KIND = C_SIZE_T), &
-                                   B   = int(C_SIZEOF(Buffer(1_C_SIZE_T)), C_SIZE_T), &
+                                   B   = int(storage_size(Buffer, KIND = C_SIZE_T) / ByteToBit, C_SIZE_T), &
                                    Res = Bytes))) then
       Success = .false.
       return

@@ -284,7 +284,8 @@ size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
  *     strlen(result).
  *
  * @note
- * - The caller owns a successful result and must release it with free.
+ * - The caller owns a successful result and must release it with free if the
+ *   allocator was not overridden.
  * - A failed call does not allocate, so there is nothing to release.
  * - Semantic components are one-based; FieldId is zero-based.
  * - A repeated group is not a leaf, so a field inside "2R(7)" is addressed as

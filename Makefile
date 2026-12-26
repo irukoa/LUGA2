@@ -30,8 +30,8 @@ FC         := gfortran
 CPP        := cpp
 DEPSCRIPT  := ./buildsystem/GetDeps.sh
 ifeq ($(PROFILE), debug)
-CFLAGS := -g -Wall -O0 -Wextra -pedantic --coverage
-FFLAGS := -g -Wall -O0 -Wextra -pedantic -std=gnu   --coverage -Wno-c-binding-type
+CFLAGS := -g -Wall -O0 -Wextra -pedantic --coverage -fprofile-update=atomic
+FFLAGS := -g -Wall -O0 -Wextra -pedantic -std=gnu   --coverage -Wno-c-binding-type -fprofile-update=atomic
 DEFS   := -DTESTABLE
 else
 CFLAGS := -Werror -O3
