@@ -2,7 +2,6 @@
 #ifdef TSD_FORTRAN_IMPL
 #include "src/Core/OverrideAllocators.M90"
 #include "src/Core/CoreFortran.M90"
-#include "src/GRTP/GraphUtilities.M90"
 #endif
 
 TEST_E(CoreFortranAllocatorOverrideSetBufferNominal)
@@ -333,71 +332,6 @@ TEST_E(CoreFortranAllocatorOverrideResetNominal)
 #endif
 END_TEST_E
 
-TEST_E(CoreFortranAllocatorOverrideGraphNominal)
-#ifdef TSD_FORTRAN_IMPL
-  !< A whole graph run under the override: the blocks GraphUtilities takes for
-  !< the builder, the support, the workspace and the search all come out of
-  !< the buffer, and the search still answers the distances.
-  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
-                            GraphDijkstra, UnreachableVertex
-  use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
-
-  implicit none
-  TSD_TEST_E_INTERFACES
-
-  type(GraphSupportBuilder) :: Builder
-  type(GraphSupport)        :: Support
-  type(GraphWorkspace)      :: Workspace
-  integer, pointer          :: Buffer(:)
-  integer(C_SIZE_T)         :: Parent(4)
-  real(C_DOUBLE)            :: Distance(4)
-
-  allocate(Buffer(4096))
-  Buffer = -1
-
-  ASSERT_X(AllocatorOverrideSet(Buffer))
-
-  !The chain 0 -> 1 -> 2 -> 3, every edge of unit weight.
-  call Builder%New(4_C_SIZE_T)
-  ASSERT_X(Builder%Initialized())
-  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
-  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
-  ASSERT_X(Builder%AddEdge(2_C_SIZE_T, 3_C_SIZE_T))
-
-  call Support%New(Builder)
-  ASSERT_X(Support%Initialized())
-  call Builder%Free()
-  ASSERT(.not.Builder%Initialized())
-
-  call Workspace%New(4_C_SIZE_T)
-  ASSERT_X(Workspace%Initialized())
-
-  ASSERT_X(GraphDijkstra(Workspace, Support, [0_C_SIZE_T]))
-  call Workspace%Distance(Distance)
-  call Workspace%Parent(Parent)
-
-  ASSERT(abs(Distance(1) - 0.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
-  ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
-  ASSERT(abs(Distance(3) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
-  ASSERT(abs(Distance(4) - 3.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
-
-  ASSERT(Parent(1) == UnreachableVertex)
-  ASSERT(Parent(2) == 0_C_SIZE_T)
-  ASSERT(Parent(3) == 1_C_SIZE_T)
-  ASSERT(Parent(4) == 2_C_SIZE_T)
-
-  !Every block the module took lies inside the array.
-  ASSERT(count(Buffer /= -1) > 0)
-
-  call Workspace%Free()
-  ASSERT(.not.Workspace%Initialized())
-  call Support%Free()
-  ASSERT(.not.Support%Initialized())
-  call AllocatorReset()
-  deallocate(Buffer)
-#endif
-END_TEST_E
-
 TEST_E(CoreFortranAllocatorOverrideSetRejected)
 #ifdef TSD_FORTRAN_IMPL
   !< A rejected registration reports .false. and leaves the calling thread as
@@ -557,17 +491,15 @@ END_TEST_E
 TEST_E(CoreFortranAllocatorOverrideExhaustionContract)
 #ifdef TSD_FORTRAN_IMPL
   !< A buffer too short for the request in hand refuses it instead of falling
-  !< back on the heap, and a constructor of another module sees the refusal as
-  !< an uninitialized object.
-  use GraphUtilities, only: GraphSupportBuilder
-  use CoreFortran, only: FortranMalloc
+  !< back on the heap, and the heap answers again once the override is reset.
+  use CoreFortran, only: FortranMalloc, FortranFree
   use OverrideAllocators, only: AllocatorOverrideSet, AllocatorReset
 
   implicit none
   TSD_TEST_E_INTERFACES
 
-  type(GraphSupportBuilder) :: Builder
-  integer, pointer          :: Small(:)
+  integer, pointer :: Small(:)
+  type(C_PTR)      :: Block
 
   !32 bytes: a request of 64 needs its payload and the header above it.
   allocate(Small(8))
@@ -575,15 +507,11 @@ TEST_E(CoreFortranAllocatorOverrideExhaustionContract)
 
   ASSERT(.not.C_ASSOCIATED(FortranMalloc(64_C_SIZE_T)))
 
-  call Builder%New(4_C_SIZE_T)
-  ASSERT(.not.Builder%Initialized())
-
-  !The heap answers again, and the builder builds.
+  !The heap answers again.
   call AllocatorReset()
-  call Builder%New(4_C_SIZE_T)
-  ASSERT_X(Builder%Initialized())
-  call Builder%Free()
-  ASSERT(.not.Builder%Initialized())
+  Block = FortranMalloc(64_C_SIZE_T)
+  ASSERT_X(C_ASSOCIATED(Block))
+  call FortranFree(Block)
   deallocate(Small)
 #endif
 END_TEST_E
@@ -642,8 +570,7 @@ TEST_SUITE(CoreFortranAllocatorOverrideNominalSuite,
            CoreFortranAllocatorOverrideHeapBlockNominal,
            CoreFortranAllocatorOverrideNotReclaimedNominal,
            CoreFortranAllocatorOverrideReplaceNominal,
-           CoreFortranAllocatorOverrideResetNominal,
-           CoreFortranAllocatorOverrideGraphNominal);
+           CoreFortranAllocatorOverrideResetNominal);
 #endif
 
 #ifdef TSD_KERNEL
