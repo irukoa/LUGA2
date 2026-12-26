@@ -1,5 +1,11 @@
 #include "src/Core/Core.h"
 
+void Core_Free(void *Ptr) {
+  if (!StackAllocations) {
+    free(Ptr);
+  }
+}
+
 APIDEF(void *,
        Core_Malloc,
        const size_t Size) {
@@ -37,7 +43,7 @@ APIDEF(bool,
 
 // Fortran-side wrappers.
 
-void FortranFree(void *Ptr) { free(Ptr); }
+void FortranFree(void *Ptr) { Core_Free(Ptr); }
 
 void *FortranMalloc(const size_t Size) { return Core_Malloc(Size); }
 

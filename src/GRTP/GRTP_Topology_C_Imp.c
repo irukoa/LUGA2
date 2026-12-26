@@ -28,11 +28,11 @@ void FreeGraphSupportBuilder(GraphSupportBuilder **BuilderReference) {
   }
   if (*BuilderReference) {
     for (i = 0; i < (*BuilderReference)->VertexCount; i++) {
-      free((*BuilderReference)->VertexConnectivity[i]);
+      Core_Free((*BuilderReference)->VertexConnectivity[i]);
     }
-    free((*BuilderReference)->VertexConnectivity);
-    free((*BuilderReference)->VertexEdgeCount);
-    free((*BuilderReference));
+    Core_Free((*BuilderReference)->VertexConnectivity);
+    Core_Free((*BuilderReference)->VertexEdgeCount);
+    Core_Free((*BuilderReference));
     *BuilderReference = NULL;
   }
 }
@@ -76,9 +76,9 @@ GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount) {
   return Builder;
 cleanup:
   if (AllocatedVertexEdgeCount)
-    free(Builder->VertexEdgeCount);
+    Core_Free(Builder->VertexEdgeCount);
   if (AllocatedBuilder)
-    free(Builder);
+    Core_Free(Builder);
   return NULL;
 }
 
@@ -152,7 +152,7 @@ bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
   Builder->VertexConnectivity[Origin][i] = TmpIndex;
 
   if (Builder->VertexEdgeCount[Origin] - 1 == 0) {
-    free(Builder->VertexConnectivity[Origin]);
+    Core_Free(Builder->VertexConnectivity[Origin]);
     Builder->VertexConnectivity[Origin] = NULL;
   } else {
     TmpConnectivity =
@@ -246,9 +246,9 @@ void FreeGraphSupport(GraphSupport **SupportReference) {
     return;
   }
   if (*SupportReference) {
-    free((*SupportReference)->VertexOffsets);
-    free((*SupportReference)->FlatVertexConnectivity);
-    free((*SupportReference));
+    Core_Free((*SupportReference)->VertexOffsets);
+    Core_Free((*SupportReference)->FlatVertexConnectivity);
+    Core_Free((*SupportReference));
     *SupportReference = NULL;
   }
 }
@@ -312,9 +312,9 @@ GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder) {
   return Support;
 cleanup:
   if (AllocatedVertexOffsets)
-    free(Support->VertexOffsets);
+    Core_Free(Support->VertexOffsets);
   if (AllocatedSupport)
-    free(Support);
+    Core_Free(Support);
   return NULL;
 }
 
@@ -395,13 +395,13 @@ GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
       Cursor[Destination]                       = Offset + 1;
     }
   }
-  free(Cursor);
+  Core_Free(Cursor);
   return Transpose;
 cleanup:
-  free(Cursor);
-  free(Transpose->VertexOffsets);
-  free(Transpose->FlatVertexConnectivity);
-  free(Transpose);
+  Core_Free(Cursor);
+  Core_Free(Transpose->VertexOffsets);
+  Core_Free(Transpose->FlatVertexConnectivity);
+  Core_Free(Transpose);
   return NULL;
 }
 

@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
+void Core_Free(void *Ptr);
+
 APIDEC(void *,
        Core_Malloc,
        const size_t Size);

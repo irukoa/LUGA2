@@ -13,8 +13,8 @@ void FreeMAC(MAC **ContainerReference) {
     return;
   }
   if (*ContainerReference) {
-    free((*ContainerReference)->Shape);
-    free(*ContainerReference);
+    Core_Free((*ContainerReference)->Shape);
+    Core_Free(*ContainerReference);
     *ContainerReference = NULL;
   }
 }
@@ -57,12 +57,12 @@ MAC *NewMAC(const size_t    Rank,
   }
   Container->Shape = NULL;
   if (Core_MulOverflow(Rank, sizeof(size_t), &ShapeSize)) {
-    free(Container);
+    Core_Free(Container);
     return NULL;
   }
   Container->Shape = (size_t *)Core_Malloc(ShapeSize);
   if (!Container->Shape) {
-    free(Container);
+    Core_Free(Container);
     return NULL;
   }
   Container->Rank = Rank;
