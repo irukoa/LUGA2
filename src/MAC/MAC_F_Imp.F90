@@ -36,6 +36,7 @@ submodule (MultidimensionalArrayContainers:MAC_C_Interfaces) MAC_F_Implementatio
 
   module procedure FortranNewMAC
     integer(MACLayout) :: LocalLayout
+    type(C_PTR)        :: NewHandle
 
     if (present(Layout)) then
       if ((Layout == COLUMN_MAJOR) .or. &
@@ -48,14 +49,20 @@ submodule (MultidimensionalArrayContainers:MAC_C_Interfaces) MAC_F_Implementatio
       LocalLayout = COLUMN_MAJOR
     endif
 
+    if (any(Shape < 0_C_SIZE_T)) return
+
+    NewHandle = NewMAC(Rank   = size(Shape, KIND = C_SIZE_T), &
+                       Shape  = Shape, &
+                       Layout = LocalLayout)
+
+    !The previous container is released only once the new handle exists, so
+    !a rejected call leaves the object as it was.
+    if (.not.C_ASSOCIATED(NewHandle)) return
+
     if (C_ASSOCIATED(Container%OpaqueHandle)) call FortranFreeMAC(Container)
-
-    Container%OpaqueHandle = NewMAC(Rank   = size(Shape, KIND = C_SIZE_T), &
-                                    Shape  = Shape, &
-                                    Layout = LocalLayout)
-
-    if (C_ASSOCIATED(Container%OpaqueHandle)) Container%Init  = .true.
-    if (C_ASSOCIATED(Container%OpaqueHandle)) Container%Owner = .true.
+    Container%OpaqueHandle = NewHandle
+    Container%Init         = .true.
+    Container%Owner        = .true.
   end procedure FortranNewMAC
 
   module procedure FortranInitialized
