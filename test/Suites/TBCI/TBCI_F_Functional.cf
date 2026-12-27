@@ -1625,3 +1625,78 @@ TEST_SUITE(TBCIFortranPositionOperatorSuite,
            TBCIFortranPositionOperatorHandleAssociation,
            TBCIFortranPositionOperatorRejectsMalformedArguments);
 #endif
+
+TEST_E(TBCIFortranNonFiniteContractEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, IEEE_QUIET_NAN, &
+                                           IEEE_VALUE
+  use TightBindingCrystalInterpolation, only: TBCrystal, C_SIZE_T, C_DOUBLE, &
+                                              C_LONG, C_DOUBLE_COMPLEX
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(TBCrystal)           :: Crystal
+  real(C_DOUBLE)            :: KPoint(1)
+  complex(C_DOUBLE_COMPLEX) :: Array(1), NotANumber
+  integer(C_SIZE_T)         :: ArrayShape(3)
+  logical                   :: Accepted
+
+  call Crystal%New(1_C_SIZE_T, 1_C_SIZE_T, 1_C_SIZE_T)
+  ASSERT_X(Crystal%Initialized())
+
+  ASSERT_X(Crystal%SetDirectLatticeVal(0_C_SIZE_T, 0_C_SIZE_T, 1.0_C_DOUBLE))
+  ASSERT_X(Crystal%SetSiteVal(0_C_SIZE_T, 0_C_SIZE_T, 1_C_LONG))
+
+  !Neither the stored values nor KPoint are checked for finiteness: a
+  !non-finite result is reported as a successful evaluation.
+  NotANumber = cmplx(IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN), &
+                     0.0_C_DOUBLE, C_DOUBLE_COMPLEX)
+  Accepted   = Crystal%SetTBHamiltonian(0_C_SIZE_T, 0_C_SIZE_T, 0_C_SIZE_T, &
+                                        NotANumber)
+  ASSERT_X(Accepted)
+  Accepted = Crystal%SetTBPositionOperator(0_C_SIZE_T, 0_C_SIZE_T, &
+                                           0_C_SIZE_T, 0_C_SIZE_T, NotANumber)
+  ASSERT_X(Accepted)
+
+  KPoint(1)  = 0.25_C_DOUBLE
+  ArrayShape = 0_C_SIZE_T
+  Accepted   = Crystal%Hamiltonian(KPoint, Array = Array, &
+                                   ArrayShape = ArrayShape(1:2))
+  ASSERT(Accepted)
+  ASSERT(IEEE_IS_NAN(real(Array(1), C_DOUBLE)))
+  ASSERT(IEEE_IS_NAN(aimag(Array(1))))
+
+  ArrayShape = 0_C_SIZE_T
+  Accepted   = Crystal%PositionOperator(KPoint, Array = Array, &
+                                        ArrayShape = ArrayShape)
+  ASSERT(Accepted)
+  ASSERT(IEEE_IS_NAN(real(Array(1), C_DOUBLE)))
+
+  !A finite KPoint whose phase overflows is accepted the same way.
+  Accepted = Crystal%SetTBHamiltonian(0_C_SIZE_T, 0_C_SIZE_T, 0_C_SIZE_T, &
+                                      cmplx(1.0_C_DOUBLE, 0.0_C_DOUBLE, &
+                                            C_DOUBLE_COMPLEX))
+  ASSERT_X(Accepted)
+  KPoint(1)  = 0.25_C_DOUBLE
+  ArrayShape = 0_C_SIZE_T
+  Accepted   = Crystal%Hamiltonian(KPoint, Array = Array, &
+                                   ArrayShape = ArrayShape(1:2))
+  ASSERT_X(Accepted)
+  KPoint(1)  = huge(0.0_C_DOUBLE)
+  ArrayShape = 0_C_SIZE_T
+  Accepted   = Crystal%Hamiltonian(KPoint, Array = Array, &
+                                   ArrayShape = ArrayShape(1:2))
+  ASSERT(Accepted)
+  ASSERT(IEEE_IS_NAN(real(Array(1), C_DOUBLE)))
+  ASSERT(IEEE_IS_NAN(aimag(Array(1))))
+
+  call Crystal%Free()
+  ASSERT(.not.Crystal%Initialized())
+#endif
+END_TEST_E
+
+#ifdef TSD_KERNEL
+TEST_SUITE(TBCIFortranNonFiniteContractSuite,
+           TBCIFortranNonFiniteContractEdgeCase);
+#endif

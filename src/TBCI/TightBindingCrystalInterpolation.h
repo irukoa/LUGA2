@@ -445,8 +445,8 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *
  * so KPoint holds the dimensionless coordinates of k in the reciprocal
  * lattice basis. KPoint is conventionally restricted to [-0.5, 0.5] in every
- * direction (reduced zone); any real value whose phase is representable is
- * accepted, since the phase is periodic in every KPoint[j] with period 1.
+ * direction (reduced zone); any real value is accepted, since the exact phase
+ * is periodic in every KPoint[j] with period 1.
  *
  * Derivative = 0 reduces the expression to H(k) itself.
  *
@@ -476,7 +476,7 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *
  * @param[in] KPoint
  *     Reciprocal-space point in relative coordinates, with Dimensionality
- *     elements.
+ *     elements. Must not be NULL.
  *
  * @param[in] Derivative
  *     Derivative order m.
@@ -487,13 +487,14 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *
  * @param[out] Array
  *     Caller-owned array receiving the derivative, with ArraySize elements.
+ *     Must not be NULL.
  *
  * @param[in] ArrayShapeSize
  *     Number of elements in ArrayShape. Must equal Derivative + 2.
  *
  * @param[out] ArrayShape
  *     Caller-owned array receiving the shape of Array, with ArrayShapeSize
- *     elements.
+ *     elements. Must not be NULL.
  *
  * @retval true
  *     Array and ArrayShape were filled.
@@ -510,7 +511,9 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  * @note
  * - The routine performs no Brillouin-zone folding, no hermitization and no
  *   symmetrization of the supplied blocks.
- * - The cost is O(BandCount^2 * Dimensionality^Derivative * SiteCount).
+ * - The cost is O(BandCount^2 * Dimensionality^Derivative * SiteCount *
+ *   (Derivative + 1)): each element multiplies Derivative Cartesian offsets
+ *   per site.
  * - Working storage is O(SiteCount * (Dimensionality + 2) + Derivative + 2)
  *   on the heap, allocated per call and released before it returns. A failed
  *   allocation is reported through the return value.
@@ -519,6 +522,9 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *   successful return does not certify a finite result: the caller supplies
  *   finite inputs whose phases, products and sums are representable. A finite
  *   KPoint can still overflow its phase.
+ * - A degenerate direct lattice is not detected: the phases come from the
+ *   coefficients of KPoint, so distinct KPoint may describe the same
+ *   Cartesian k.
  */
 bool TBCrystalHamiltonian(const TBCrystal *Crystal,
                           const size_t     Dimensionality,
@@ -548,8 +554,8 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *
  * so KPoint holds the dimensionless coordinates of k in the reciprocal
  * lattice basis. KPoint is conventionally restricted to [-0.5, 0.5] in every
- * direction (reduced zone); any real value whose phase is representable is
- * accepted, since the phase is periodic in every KPoint[j] with period 1.
+ * direction (reduced zone); any real value is accepted, since the exact phase
+ * is periodic in every KPoint[j] with period 1.
  *
  * Derivative = 0 reduces the expression to the Berry connection A_c(k)
  * itself.
@@ -581,7 +587,7 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *
  * @param[in] KPoint
  *     Reciprocal-space point in relative coordinates, with Dimensionality
- *     elements.
+ *     elements. Must not be NULL.
  *
  * @param[in] Derivative
  *     Derivative order m.
@@ -592,13 +598,14 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *
  * @param[out] Array
  *     Caller-owned array receiving the derivative, with ArraySize elements.
+ *     Must not be NULL.
  *
  * @param[in] ArrayShapeSize
  *     Number of elements in ArrayShape. Must equal Derivative + 3.
  *
  * @param[out] ArrayShape
  *     Caller-owned array receiving the shape of Array, with ArrayShapeSize
- *     elements.
+ *     elements. Must not be NULL.
  *
  * @retval true
  *     Array and ArrayShape were filled.
@@ -616,7 +623,9 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  * @note
  * - The routine performs no Brillouin-zone folding, no hermitization and no
  *   symmetrization of the supplied blocks.
- * - The cost is O(BandCount^2 * Dimensionality^(Derivative + 1) * SiteCount).
+ * - The cost is O(BandCount^2 * Dimensionality^(Derivative + 1) * SiteCount *
+ *   (Derivative + 1)): each element multiplies Derivative Cartesian offsets
+ *   per site.
  * - Working storage is O(SiteCount * (Dimensionality + 2) + Derivative + 3)
  *   on the heap, allocated per call and released before it returns. A failed
  *   allocation is reported through the return value.
@@ -625,6 +634,9 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *   successful return does not certify a finite result: the caller supplies
  *   finite inputs whose phases, products and sums are representable. A finite
  *   KPoint can still overflow its phase.
+ * - A degenerate direct lattice is not detected: the phases come from the
+ *   coefficients of KPoint, so distinct KPoint may describe the same
+ *   Cartesian k.
  */
 bool TBCrystalPositionOperator(const TBCrystal *Crystal,
                                const size_t     Dimensionality,
