@@ -262,7 +262,7 @@ typedef void ZGESDDSymbol(void);
  * with column j of UnitaryU and row j of UnitaryVH; the remaining columns
  * of U and V complete the orthonormal bases.
  *
- * The working set is O(Rows * Columns).
+ * The working set is O(Rows^2 + Columns^2).
  *
  * -------------------------------------------------------------------------
  * STORAGE LAYOUT
@@ -311,7 +311,8 @@ typedef void ZGESDDSymbol(void);
  *     Status code returned by LAPACK. 0 on success. A nonzero status from
  *     the workspace query or from the computational call is propagated
  *     unchanged. If either dimension exceeds INT32_MAX, Info is set to
- *     INT32_MAX. If either dimension is 0, Info is 0.
+ *     INT32_MAX. If either dimension is 0, Info is 0, even when the other one
+ *     exceeds INT32_MAX.
  *
  * @note
  * - All pointer arguments are required and must be non-NULL, except

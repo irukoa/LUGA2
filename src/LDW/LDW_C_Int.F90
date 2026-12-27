@@ -167,9 +167,11 @@ submodule (LapackDeferredWrappers) LDW_C_Interfaces
     if (C_ASSOCIATED(Info)) then
       call C_F_POINTER(Info, &
                        InfoFPtr)
-      if (Rows < 0_C_SIZE_T .or. Columns < 0_C_SIZE_T .or. &
-          Rows > int(huge(1_INT32), C_SIZE_T) .or. &
-          Columns > int(huge(1_INT32), C_SIZE_T)) then
+
+      if ((Rows /= 0_C_SIZE_T) .and. (Columns /= 0_C_SIZE_T) .and. &
+          (Rows < 0_C_SIZE_T .or. Columns < 0_C_SIZE_T .or. &
+           Rows > int(huge(1_INT32), C_SIZE_T) .or. &
+           Columns > int(huge(1_INT32), C_SIZE_T))) then
         InfoFPtr = int(huge(1_INT32), C_INT)
         return
       endif
@@ -177,45 +179,38 @@ submodule (LapackDeferredWrappers) LDW_C_Interfaces
       return
     endif
 
-    if (C_ASSOCIATED(Matrix)) then
-      call C_F_POINTER(Matrix, &
-                       MatrixFPtr, &
-                       [Rows, Columns])
-    else
+    if (.not.C_ASSOCIATED(Matrix)) return
+    if (.not.C_ASSOCIATED(UnitaryU)) return
+    if (.not.C_ASSOCIATED(UnitaryVH)) return
+    if (.not.C_ASSOCIATED(ZGESDDProcedure)) return
+
+    if ((Rows == 0_C_SIZE_T) .or. (Columns == 0_C_SIZE_T)) then
+      InfoFPtr = 0_C_INT
       return
     endif
 
-    if (C_ASSOCIATED(UnitaryU)) then
-      call C_F_POINTER(UnitaryU, &
-                       UnitaryUFPtr, &
-                       [Rows, Rows])
-    else
-      return
-    endif
+    StoreValues = C_ASSOCIATED(SingularValues)
 
-    if (C_ASSOCIATED(SingularValues)) then
+    call C_F_POINTER(Matrix, &
+                     MatrixFPtr, &
+                     [Rows, Columns])
+
+    call C_F_POINTER(UnitaryU, &
+                     UnitaryUFPtr, &
+                     [Rows, Rows])
+
+    if (StoreValues) then
       call C_F_POINTER(SingularValues, &
                        SingularValuesFPtr, &
                        [min(Rows, Columns)])
-      StoreValues = .true.
-    else
-      StoreValues = .false.
     endif
 
-    if (C_ASSOCIATED(UnitaryVH)) then
-      call C_F_POINTER(UnitaryVH, &
-                       UnitaryVHFPtr, &
-                       [Columns, Columns])
-    else
-      return
-    endif
+    call C_F_POINTER(UnitaryVH, &
+                     UnitaryVHFPtr, &
+                     [Columns, Columns])
 
-    if (C_ASSOCIATED(ZGESDDProcedure)) then
-      call C_F_PROCPOINTER(ZGESDDProcedure, &
-                           ZGESDDProcedureFPtr)
-    else
-      return
-    endif
+    call C_F_PROCPOINTER(ZGESDDProcedure, &
+                         ZGESDDProcedureFPtr)
 
     InfoFPtr = 0_C_INT
 

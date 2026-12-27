@@ -135,6 +135,12 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                                        1_C_SIZE_T, &
                                        Dimension > 1_C_SIZE_T)) exit Body
 
+      !LRWORK and LIWORK must at least cover the Dimension elements every
+      !driver uses, so a non-conforming query reporting zero fails here
+      !instead of as an allocation of zero bytes.
+      if (int(LRWORK, C_SIZE_T) < max(1_C_SIZE_T, Dimension)) exit Body
+      if (int(LIWORK, C_SIZE_T) < max(1_C_SIZE_T, Dimension)) exit Body
+
       !Complex workspace.
       if (logical(FortranMulOverflow(A   = int(C_SIZEOF(cmplx(1.0_REAL64, 1.0_REAL64, REAL64)), C_SIZE_T), &
                                      B   = int(LWORK, C_SIZE_T), &
@@ -245,8 +251,6 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                    BWORKHandle
 
     complex(REAL64)    :: QueryWORK(1)
-    real(REAL64)       :: QueryRWORK(1)
-    logical(LOGICAL32) :: QueryBWORK(1)
 
     integer(INT32) :: IntDim, SDim
     integer(INT32) :: LWORK
@@ -317,11 +321,36 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
 
       IntDim = int(Dimension, INT32)
 
-      !Workspace query. Initialize the query buffers so that a callback
+      !Real workspace. ZGEES needs Dimension elements, and the query is handed
+      !the buffer the computation uses, not a shorter stand-in.
+      if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1.0_REAL64), C_SIZE_T), &
+                                     B   = Dimension, &
+                                     Res = BufferSize))) exit Body
+
+      RWORKHandle = FortranMalloc(BufferSize)
+      if (.not.C_ASSOCIATED(RWORKHandle)) exit Body
+      call C_F_POINTER(RWORKHandle, &
+                       RWORK, &
+                       [Dimension])
+
+      !Logical workspace. LOGICAL32 is not a C interoperable kind, so the
+      !element size comes from STORAGE_SIZE rather than C_SIZEOF.
+      if (logical(FortranMulOverflow(A   = int(storage_size(.false._LOGICAL32) / 8, C_SIZE_T), &
+                                     B   = Dimension, &
+                                     Res = BufferSize))) exit Body
+
+      !Ex profeso Fortran standard extension: BWORK is not C interoperable.
+      BWORKHandle = FortranMalloc(BufferSize)
+      if (.not.C_ASSOCIATED(BWORKHandle)) exit Body
+      call C_F_POINTER(BWORKHandle, &
+                       BWORK, &
+                       [Dimension])
+
+      !Workspace query. Initialize the workspace buffers so that a callback
       !which fails to fill them is detected by the validation below.
-      QueryWORK  = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
-      QueryRWORK = 0.0_REAL64
-      QueryBWORK = .false._LOGICAL32
+      QueryWORK = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
+      RWORK     = 0.0_REAL64
+      BWORK     = .false._LOGICAL32
 
       call ZGEESProcedure('V', &
                           'N', &
@@ -335,8 +364,8 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                           IntDim, &
                           QueryWORK, &
                           -1_INT32, &
-                          QueryRWORK, &
-                          QueryBWORK, &
+                          RWORK, &
+                          BWORK, &
                           WorkspaceQueryStatus)
 
       if (WorkspaceQueryStatus /= 0_C_INT) then
@@ -369,30 +398,6 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
       call C_F_POINTER(WORKHandle, &
                        WORK, &
                        [LWORK])
-
-      !Real workspace.
-      if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1.0_REAL64), C_SIZE_T), &
-                                     B   = Dimension, &
-                                     Res = BufferSize))) exit Body
-
-      RWORKHandle = FortranMalloc(BufferSize)
-      if (.not.C_ASSOCIATED(RWORKHandle)) exit Body
-      call C_F_POINTER(RWORKHandle, &
-                       RWORK, &
-                       [Dimension])
-
-      !Logical workspace. LOGICAL32 is not a C interoperable kind, so the
-      !element size comes from STORAGE_SIZE rather than C_SIZEOF.
-      if (logical(FortranMulOverflow(A   = int(storage_size(.false._LOGICAL32) / 8, C_SIZE_T), &
-                                     B   = Dimension, &
-                                     Res = BufferSize))) exit Body
-
-      !Ex profeso Fortran standard extension: BWORK is not C interoperable.
-      BWORKHandle = FortranMalloc(BufferSize)
-      if (.not.C_ASSOCIATED(BWORKHandle)) exit Body
-      call C_F_POINTER(BWORKHandle, &
-                       BWORK, &
-                       [Dimension])
 
       !Actual Schur decomposition.
       call ZGEESProcedure('V', &
@@ -554,6 +559,53 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                        LocalUnitaryVH, &
                        [Columns, Columns])
 
+      !Workspace query. Initialize the query buffers so that a callback
+      !which fails to fill WORK(1) is detected by the validation below.
+      !LRWORK and LIWORK are derived only after the query, so a failing
+      !query is reported even when their arithmetic would overflow.
+      QueryWORK  = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
+      QueryRWORK = 0.0_REAL64
+      QueryIWORK = 0_INT32
+
+      call ZGESDDProcedure('A', &
+                           IntRows, &
+                           IntColumns, &
+                           MatrixCopy, &
+                           IntRows, &
+                           Sig, &
+                           LocalUnitaryU, &
+                           IntRows, &
+                           LocalUnitaryVH, &
+                           IntColumns, &
+                           QueryWORK, &
+                           -1_INT32, &
+                           QueryRWORK, &
+                           QueryIWORK, &
+                           WorkspaceQueryStatus)
+
+      if (WorkspaceQueryStatus /= 0_C_INT) then
+        Info = int(WorkspaceQueryStatus, C_INT)
+        exit Body
+      endif
+
+      !From here on Info stays at the failure sentinel until the
+      !computational call succeeds.
+      Info = int(huge(1_INT32), C_INT)
+
+      !The queried LWORK must be a usable buffer length. A callback which
+      !leaves WORK(1) untouched reports zero and is rejected below.
+      if (.not.IEEE_IS_FINITE(real(QueryWORK(1), REAL64)) .or. &
+          real(QueryWORK(1), REAL64) < 0.0_REAL64 .or. &
+          real(QueryWORK(1), REAL64) > real(huge(1_INT32), REAL64)) exit Body
+
+      LWORK = int(nint(real(QueryWORK(1), REAL64)), INT32)
+
+      !LWORK must reach max(1, 2*min(M, N)), the same floor enforced by every
+      !LDW driver. ZGESDD documents a larger minimum, so a conforming query
+      !is never rejected.
+      if (int(LWORK, C_SIZE_T) < max(1_C_SIZE_T, &
+                                     2_C_SIZE_T * int(MinMN, C_SIZE_T))) exit Body
+
       !LRWORK calculation. ZGESDD has no RWORK length argument, so the
       !wrapper provides the largest requirement of the reference
       !implementation: max(5*mn*mn + 5*mn, 2*mx*mn + 2*mn*mn + mn).
@@ -609,51 +661,6 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                                      Res = BufferASize))) exit Body
       if (BufferASize > int(huge(1_INT32), C_SIZE_T)) exit Body
       LIWORK = int(BufferASize, INT32)
-
-      !Workspace query. Initialize the query buffers so that a callback
-      !which fails to fill WORK(1) is detected by the validation below.
-      QueryWORK  = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
-      QueryRWORK = 0.0_REAL64
-      QueryIWORK = 0_INT32
-
-      call ZGESDDProcedure('A', &
-                           IntRows, &
-                           IntColumns, &
-                           MatrixCopy, &
-                           IntRows, &
-                           Sig, &
-                           LocalUnitaryU, &
-                           IntRows, &
-                           LocalUnitaryVH, &
-                           IntColumns, &
-                           QueryWORK, &
-                           -1_INT32, &
-                           QueryRWORK, &
-                           QueryIWORK, &
-                           WorkspaceQueryStatus)
-
-      if (WorkspaceQueryStatus /= 0_C_INT) then
-        Info = int(WorkspaceQueryStatus, C_INT)
-        exit Body
-      endif
-
-      !From here on Info stays at the failure sentinel until the
-      !computational call succeeds.
-      Info = int(huge(1_INT32), C_INT)
-
-      !The queried LWORK must be a usable buffer length. A callback which
-      !leaves WORK(1) untouched reports zero and is rejected below.
-      if (.not.IEEE_IS_FINITE(real(QueryWORK(1), REAL64)) .or. &
-          real(QueryWORK(1), REAL64) < 0.0_REAL64 .or. &
-          real(QueryWORK(1), REAL64) > real(huge(1_INT32), REAL64)) exit Body
-
-      LWORK = int(nint(real(QueryWORK(1), REAL64)), INT32)
-
-      !LWORK must reach max(1, 2*min(M, N)), the same floor enforced by every
-      !LDW driver. ZGESDD documents a larger minimum, so a conforming query
-      !is never rejected.
-      if (int(LWORK, C_SIZE_T) < max(1_C_SIZE_T, &
-                                     2_C_SIZE_T * int(MinMN, C_SIZE_T))) exit Body
 
       !Complex workspace.
       if (logical(FortranMulOverflow(A   = int(C_SIZEOF(cmplx(1.0_REAL64, 1.0_REAL64, REAL64)), C_SIZE_T), &
@@ -781,8 +788,6 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                    BWORKHandle
 
     complex(REAL64)    :: QueryWORK(1)
-    real(REAL64)       :: QueryRWORK(1)
-    logical(LOGICAL32) :: QueryBWORK(1)
 
     integer(INT32) :: IntDim, &
                       SDim
@@ -900,11 +905,40 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
 
       IntDim = int(Dimension, INT32)
 
-      !Workspace query. Initialize the query buffers so that a callback
+      !Real workspace. ZGGES requires 8*N elements, and the query is handed
+      !the buffer the computation uses, not a shorter stand-in.
+      if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1.0_REAL64), C_SIZE_T), &
+                                     B   = Dimension, &
+                                     Res = BufferSize))) exit Body
+      BufferCopy = BufferSize
+      if (logical(FortranMulOverflow(A   = BufferCopy, &
+                                     B   = 8_C_SIZE_T, &
+                                     Res = BufferSize))) exit Body
+
+      RWORKHandle = FortranMalloc(BufferSize)
+      if (.not.C_ASSOCIATED(RWORKHandle)) exit Body
+      call C_F_POINTER(RWORKHandle, &
+                       RWORK, &
+                       [8*Dimension])
+
+      !Logical workspace. LOGICAL32 is not a C interoperable kind, so the
+      !element size comes from STORAGE_SIZE rather than C_SIZEOF.
+      if (logical(FortranMulOverflow(A   = int(storage_size(.false._LOGICAL32) / 8, C_SIZE_T), &
+                                     B   = Dimension, &
+                                     Res = BufferSize))) exit Body
+
+      !Ex profeso Fortran standard extension: BWORK is not C interoperable.
+      BWORKHandle = FortranMalloc(BufferSize)
+      if (.not.C_ASSOCIATED(BWORKHandle)) exit Body
+      call C_F_POINTER(BWORKHandle, &
+                       BWORK, &
+                       [Dimension])
+
+      !Workspace query. Initialize the workspace buffers so that a callback
       !which fails to fill them is detected by the validation below.
-      QueryWORK  = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
-      QueryRWORK = 0.0_REAL64
-      QueryBWORK = .false._LOGICAL32
+      QueryWORK = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
+      RWORK     = 0.0_REAL64
+      BWORK     = .false._LOGICAL32
 
       call ZGGESProcedure('V', &
                           'V', &
@@ -924,8 +958,8 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
                           IntDim, &
                           QueryWORK, &
                           -1_INT32, &
-                          QueryRWORK, &
-                          QueryBWORK, &
+                          RWORK, &
+                          BWORK, &
                           WorkspaceQueryStatus)
 
       if (WorkspaceQueryStatus /= 0_C_INT) then
@@ -958,34 +992,6 @@ submodule (LapackDeferredWrappers) LDW_F_Implementation
       call C_F_POINTER(WORKHandle, &
                        WORK, &
                        [LWORK])
-
-      !Real workspace. ZGGES requires 8*N elements.
-      if (logical(FortranMulOverflow(A   = int(C_SIZEOF(1.0_REAL64), C_SIZE_T), &
-                                     B   = Dimension, &
-                                     Res = BufferSize))) exit Body
-      BufferCopy = BufferSize
-      if (logical(FortranMulOverflow(A   = BufferCopy, &
-                                     B   = 8_C_SIZE_T, &
-                                     Res = BufferSize))) exit Body
-
-      RWORKHandle = FortranMalloc(BufferSize)
-      if (.not.C_ASSOCIATED(RWORKHandle)) exit Body
-      call C_F_POINTER(RWORKHandle, &
-                       RWORK, &
-                       [8*Dimension])
-
-      !Logical workspace. LOGICAL32 is not a C interoperable kind, so the
-      !element size comes from STORAGE_SIZE rather than C_SIZEOF.
-      if (logical(FortranMulOverflow(A   = int(storage_size(.false._LOGICAL32) / 8, C_SIZE_T), &
-                                     B   = Dimension, &
-                                     Res = BufferSize))) exit Body
-
-      !Ex profeso Fortran standard extension: BWORK is not C interoperable.
-      BWORKHandle = FortranMalloc(BufferSize)
-      if (.not.C_ASSOCIATED(BWORKHandle)) exit Body
-      call C_F_POINTER(BWORKHandle, &
-                       BWORK, &
-                       [Dimension])
 
       !Actual generalized Schur decomposition.
       call ZGGESProcedure('V', &
