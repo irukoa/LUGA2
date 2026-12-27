@@ -182,3 +182,53 @@ END_TEST_E
 TEST_SUITE(MACFortranLayoutSpecificationSuite,
            MACFortranLayoutSpecification);
 #endif
+
+TEST_E(MACFortranNewRejectionEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use MultidimensionalArrayContainers
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(MAC)         :: Container
+  integer(C_SIZE_T) :: ShapeVector(2)
+  integer(C_SIZE_T) :: NegativeExtent(2)
+  integer(C_SIZE_T) :: ZeroShape(1)
+  integer(C_SIZE_T) :: EmptyShape(0)
+
+  ShapeVector    = int([2, 3], C_SIZE_T)
+  NegativeExtent = [-1_C_SIZE_T, 2_C_SIZE_T]
+  ZeroShape      = int([0], C_SIZE_T)
+
+  call Container%New(Shape = ShapeVector)
+  ASSERT_X(Container%Initialized())
+  ASSERT(Container%ElementCount() == 6)
+
+  !A negative extent stands for a size_t above HUGE(0_C_SIZE_T) and is
+  !refused, leaving the container it already held as it was.
+  call Container%New(Shape = NegativeExtent)
+  ASSERT(Container%Initialized())
+  ASSERT(all(Container%Shape() == ShapeVector))
+  ASSERT(Container%ElementCount() == 6)
+
+  !An empty Shape has rank zero and is refused the same way.
+  call Container%New(Shape = EmptyShape)
+  ASSERT(Container%Initialized())
+  ASSERT(all(Container%Shape() == ShapeVector))
+  ASSERT(Container%ElementCount() == 6)
+
+  !A zero extent is a valid dimension and yields an element count of 0.
+  call Container%New(Shape = ZeroShape)
+  ASSERT_X(Container%Initialized())
+  ASSERT(all(Container%Shape() == ZeroShape))
+  ASSERT(Container%ElementCount() == 0)
+
+  call Container%Free()
+  ASSERT(.not.Container%Initialized())
+#endif
+END_TEST_E
+
+#ifdef TSD_KERNEL
+TEST_SUITE(MACFortranEdgeCaseSuite,
+           MACFortranNewRejectionEdgeCase);
+#endif

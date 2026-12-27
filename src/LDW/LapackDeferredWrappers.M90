@@ -279,7 +279,7 @@ module LapackDeferredWrappers
   !< with column j of UnitaryU and row j of UnitaryVH; the remaining columns
   !< of U and V complete the orthonormal bases.
   !<
-  !< The working set is O(Rows * Columns).
+  !< The working set is O(Rows^2 + Columns^2).
   !<
   !< -------------------------------------------------------------------------
   !< DEFERRED LAPACK BINDING AND ABI CONTRACT
@@ -295,7 +295,8 @@ module LapackDeferredWrappers
   !< Status code returned by LAPACK. 0 on success. A nonzero status from the
   !< workspace query or from the computational call is propagated unchanged.
   !< If either dimension exceeds huge(1_INT32), Info is set to huge(1_INT32).
-  !< If either dimension is 0, Info is 0.
+  !< If either dimension is 0, Info is 0, even when the other one exceeds
+  !< huge(1_INT32).
   !<
   !< -------------------------------------------------------------------------
   !< NOTES

@@ -122,7 +122,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     real(C_DOUBLE)    :: a(size(LeftPivot, KIND = C_SIZE_T)), &
                          b(size(LeftPivot, KIND = C_SIZE_T))
     real(C_DOUBLE)    :: fa, fb, aT, bT, t
-    real(C_DOUBLE)    :: Width, Scale, lo, hi
+    real(C_DOUBLE)    :: Width, HalfScale, lo, hi
     logical           :: Exhausted
     integer(C_SIZE_T) :: i
 
@@ -148,22 +148,17 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     if (any(.not.IEEE_IS_FINITE(LeftPivot))) return
     if (any(.not.IEEE_IS_FINITE(RightPivot))) return
 
-    !Halving keeps the length of a segment wider than the range of the type
-    !measurable. Doubling it back is the only operation which can overflow.
-    Scale = maxval(abs(LeftPivot / 2.0_C_DOUBLE - &
-                       RightPivot / 2.0_C_DOUBLE))
-
-    if (Scale > huge(Scale) / 2.0_C_DOUBLE) then
-      Scale = huge(Scale)
-    else
-      Scale = Scale * 2.0_C_DOUBLE
-    endif
+    !Half of the length: halving the ends keeps a segment wider than the range
+    !of the type measurable, and the stopping tests compare the width with
+    !Tolerance through this half instead of doubling it back.
+    HalfScale = maxval(abs(LeftPivot / 2.0_C_DOUBLE - &
+                           RightPivot / 2.0_C_DOUBLE))
 
     lo    = 0.0_C_DOUBLE
     hi    = 1.0_C_DOUBLE
     Width = 1.0_C_DOUBLE
 
-    Exhausted = (Width * Scale <= Tolerance)
+    Exhausted = (Width * HalfScale <= Tolerance / 2.0_C_DOUBLE)
 
     if (.not.Exhausted) then
       aT = hi - InvGoldenRatio * Width
@@ -196,7 +191,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       endif
 
       Width = hi - lo
-      if (Width * Scale <= Tolerance) then
+      if (Width * HalfScale <= Tolerance / 2.0_C_DOUBLE) then
         Converged = .true.
         exit
       endif
@@ -449,9 +444,9 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
                          Trial(size(LeftPivot, KIND = C_SIZE_T))
     real(C_DOUBLE)    :: fu, fv, fw, fx
     real(C_DOUBLE)    :: Center, d, e, etemp, lo, hi, p, q, r
-    real(C_DOUBLE)    :: Scale, ToleranceT, u, v, w, Width, x
+    real(C_DOUBLE)    :: HalfScale, ToleranceT, u, v, w, Width, x
     integer(C_SIZE_T) :: i
-    logical           :: Exhausted
+    logical           :: Exhausted, Parabolic
 
     Result    = IEEE_VALUE(0.0_C_DOUBLE, IEEE_QUIET_NAN)
     Converged = .false.
@@ -475,16 +470,11 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     if (any(.not.IEEE_IS_FINITE(LeftPivot))) return
     if (any(.not.IEEE_IS_FINITE(RightPivot))) return
 
-    !Halving keeps the length of a segment wider than the range of the type
-    !measurable. Doubling it back is the only operation which can overflow.
-    Scale = maxval(abs(LeftPivot / 2.0_C_DOUBLE - &
-                       RightPivot / 2.0_C_DOUBLE))
-
-    if (Scale > huge(Scale) / 2.0_C_DOUBLE) then
-      Scale = huge(Scale)
-    else
-      Scale = Scale * 2.0_C_DOUBLE
-    endif
+    !Half of the length: halving the ends keeps a segment wider than the range
+    !of the type measurable, and the stopping tests compare the width with
+    !Tolerance through this half instead of doubling it back.
+    HalfScale = maxval(abs(LeftPivot / 2.0_C_DOUBLE - &
+                           RightPivot / 2.0_C_DOUBLE))
 
     lo    = 0.0_C_DOUBLE
     hi    = 1.0_C_DOUBLE
@@ -497,7 +487,7 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     w = x
     v = x
 
-    Exhausted = (Width * Scale <= 2.0_C_DOUBLE * Tolerance)
+    Exhausted = (Width * HalfScale <= Tolerance)
 
     if (.not.Exhausted) then
       a = (1.0_C_DOUBLE - x) * LeftPivot + x * RightPivot
@@ -515,10 +505,10 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
     endif
 
     !The tolerance in the parameter of the segment. A call which reaches this
-    !point has a segment longer than twice the tolerance, so the quotient is a
-    !number of [0, 0.5) and cannot overflow.
+    !point has a half-length above the tolerance, so half the tolerance over
+    !it is a number of [0, 0.5) and cannot overflow.
     ToleranceT = 0.0_C_DOUBLE
-    if (.not.Exhausted) ToleranceT = Tolerance / Scale
+    if (.not.Exhausted) ToleranceT = Tolerance / 2.0_C_DOUBLE / HalfScale
 
     d = 0.0_C_DOUBLE
     e = 0.0_C_DOUBLE
@@ -532,15 +522,18 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
       Center = (lo + hi) / 2.0_C_DOUBLE
       Width  = hi - lo
 
-      if (Width * Scale <= 2.0_C_DOUBLE * Tolerance) then
+      if (Width * HalfScale <= Tolerance) then
         Converged = .true.
         exit
       endif
 
       !The step is the vertex of the parabola through (x, fx), (w, fw) and
       !(v, fv) when that vertex lies inside the bracket and is closer to x
-      !than the step which produced w; otherwise it is the golden-section step
-      !towards the larger part of the bracket.
+      !than the step which produced w; a vertex on an end of the bracket or on
+      !x itself is rejected like one outside it. Otherwise it is the
+      !golden-section step towards the larger part of the bracket.
+      Parabolic = .false.
+
       if (abs(e) > ToleranceT) then
         r     = (x - w) * (fx - fv)
         q     = (x - v) * (fx - fw)
@@ -551,19 +544,13 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         etemp = e
         e     = d
 
-        if (IEEE_IS_NAN(p) .or. IEEE_IS_NAN(q) .or. &
-            abs(p) >= abs(0.5_C_DOUBLE * q * etemp) .or. &
-            p <= q * (lo - x) .or. &
-            p >= q * (hi - x)) then
-          if (x >= Center) then
-            e = lo - x
-          else
-            e = hi - x
-          endif
-          d = CGolden * e
-        else
-          d = p / q
-          u = x + d
+        if (.not.(IEEE_IS_NAN(p) .or. IEEE_IS_NAN(q) .or. &
+                  abs(p) >= abs(0.5_C_DOUBLE * q * etemp) .or. &
+                  p <= q * (lo - x) .or. &
+                  p >= q * (hi - x))) then
+          Parabolic = .true.
+          d         = p / q
+          u         = x + d
 
           !A parabolic step which lands next to an end of the bracket is
           !replaced by the smallest step worth taking, away from that end.
@@ -572,7 +559,9 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
             d = sign(ToleranceT, Center - x)
           endif
         endif
-      else
+      endif
+
+      if (.not.Parabolic) then
         if (x >= Center) then
           e = lo - x
         else
@@ -587,16 +576,45 @@ submodule (FunctionalOptimizationAlgorithms) FOA_F_Implementation
         u = x + sign(ToleranceT, d)
       endif
 
-      !The step cannot move the estimate: the bracket is at the resolution of
-      !the type and the last estimate is the answer.
-      if (abs(u - x) <= 0.0_C_DOUBLE) then
-        Converged = .true.
-        exit
+      !A parabolic step which still lands on an end of the bracket, or does
+      !not move the estimate, is rejected like one outside it: a golden-section
+      !step can move while the bracket is wider than the resolution of x.
+      if (Parabolic .and. (u - lo <= 0.0_C_DOUBLE .or. &
+                           hi - u <= 0.0_C_DOUBLE .or. &
+                           abs(u - x) <= 0.0_C_DOUBLE)) then
+        if (x >= Center) then
+          e = lo - x
+        else
+          e = hi - x
+        endif
+        d = CGolden * e
+
+        if (abs(d) >= ToleranceT) then
+          u = x + d
+        else
+          u = x + sign(ToleranceT, d)
+        endif
       endif
 
-      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) then
-        Converged = .true.
-        exit
+      !A golden-section step can land on an end of the bracket or on the
+      !estimate while the bracket still holds an interior representable point.
+      !Clamp it to the nearest interior point; only a bracket whose only
+      !interior point is x is at the resolution of the type, and then the
+      !search has converged. The estimate is strictly inside the bracket, so
+      !when it is left of the midpoint its successor is still inside it.
+      if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE .or. &
+          abs(u - x) <= 0.0_C_DOUBLE) then
+        if (x >= Center) then
+          u = nearest(x, -1.0_C_DOUBLE)
+          if (u - lo <= 0.0_C_DOUBLE) u = nearest(x, 1.0_C_DOUBLE)
+        else
+          u = nearest(x, 1.0_C_DOUBLE)
+        endif
+
+        if (u - lo <= 0.0_C_DOUBLE .or. hi - u <= 0.0_C_DOUBLE) then
+          Converged = .true.
+          exit
+        endif
       endif
 
       Trial = (1.0_C_DOUBLE - u) * LeftPivot + u * RightPivot

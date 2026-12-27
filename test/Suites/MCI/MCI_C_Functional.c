@@ -1028,3 +1028,31 @@ TEST(MCIRoundTrip_BothLayouts) {
 
 TEST_SUITE(MCIRoundTripFunctionalSuite,
            MCIRoundTrip_BothLayouts);
+
+TEST(MCIMaxFieldBitSize62Nominal) {
+  MCICompiledFormat *CompiledFormat;
+  uint8_t            Message[8] = {0};
+  size_t             Value      = 0;
+  const size_t       Maximum    = (((size_t)1) << 62) - 1;
+
+  CompiledFormat = CompileMCIFormat("62", 62);
+  ASSERT_X(CompiledFormat);
+  ASSERT(GetMCIMessageFieldCount(CompiledFormat) == 1);
+  ASSERT(GetMCIMessageBitSize(CompiledFormat) == 62);
+  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 8);
+
+  ASSERT(EncodeMCIMessage(CompiledFormat, sizeof(Message), Message, 0,
+                          MSB_FIRST, Maximum));
+  ASSERT(DecodeMCIMessage(CompiledFormat, sizeof(Message), Message, 0,
+                          MSB_FIRST, &Value));
+  ASSERT(Value == Maximum);
+
+  // One past the field width does not fit and is rejected.
+  ASSERT(!EncodeMCIMessage(CompiledFormat, sizeof(Message), Message, 0,
+                           MSB_FIRST, Maximum + 1));
+
+  FreeMCIFormat(&CompiledFormat);
+}
+
+TEST_SUITE(MCIFunctionalLimitSuite,
+           MCIMaxFieldBitSize62Nominal);

@@ -4,6 +4,11 @@ CP    := cp
 MV    := mv
 RM    := rm -rf
 
+# Recipe shell. pipefail makes a failure anywhere in a pipeline fail the
+# recipe, as a failure anywhere in an && chain already does.
+SHELL       := /bin/bash
+.SHELLFLAGS := -o pipefail -c
+
 # Profile.
 PROFILE := debug
 
@@ -20,6 +25,9 @@ endef
 # Rules
 .PHONY: main clean
 .DEFAULT_GOAL := main
+# A failed recipe removes the target it was writing, so a later make cannot
+# mistake a truncated file for an up-to-date one.
+.DELETE_ON_ERROR:
 ifeq ($(MAKECMDGOALS), )
 override MAKECMDGOALS := main
 endif
@@ -84,6 +92,14 @@ TESTGOALS := test runtest coverage clean
 ifneq ($(filter $(TESTGOALS), $(MAKECMDGOALS)), )
 include buildsystem/Test.mk
 endif
+else
+# The test battery is a property of the debug profile. Without this rule the
+# existing test/ directory would answer for the goal and make would report it
+# as done, while nothing was built or run.
+.PHONY: test runtest coverage
+test runtest coverage:
+		@echo "Error: the '$@' goal requires PROFILE=debug." >&2
+		@exit 1
 endif
 
 $(OBJ) $(BIN) $(DSC):

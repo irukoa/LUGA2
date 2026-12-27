@@ -760,6 +760,11 @@ TEST_E(GRTPFortranWorkspaceNominal)
   ASSERT(.not.GraphDijkstra(Workspace, Support, Source(:0)))
   ASSERT(.not.GraphDijkstra(Workspace, Support, [5_C_SIZE_T]))
 
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+  ASSERT(abs(Distance(4) - 2.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(Parent(4) == 2_C_SIZE_T)
+
   !A disassociated weight function falls back to the unit weights.
   Weight => null()
   ASSERT_X(GraphDijkstra(Workspace, Support, Source, WeightFunction = Weight))
@@ -2062,7 +2067,7 @@ END_TEST_E
 TEST_E(GRTPFortranBellmanFordRejected)
 #ifdef TSD_FORTRAN_IMPL
   use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
-                            GraphBellmanFord, C_SIZE_T
+                            GraphBellmanFord, C_SIZE_T, C_DOUBLE
 
   implicit none
   TSD_TEST_E_INTERFACES
@@ -2071,6 +2076,7 @@ TEST_E(GRTPFortranBellmanFordRejected)
   type(GraphSupport)        :: Support
   type(GraphWorkspace)      :: Workspace, Empty
   integer(C_SIZE_T)         :: NoSource(0)
+  real(C_DOUBLE)            :: Distance(4)
   logical                   :: HasNegativeCycles, Success
 
   !0 -> 1 over four vertices.
@@ -2082,6 +2088,10 @@ TEST_E(GRTPFortranBellmanFordRejected)
   ASSERT_X(Support%Initialized())
   call Workspace%New(4_C_SIZE_T)
   ASSERT_X(Workspace%Initialized())
+
+  !A valid run fills the workspace, and the rejected calls below must leave it
+  !as it was.
+  ASSERT_X(GraphBellmanFord(Workspace, Support, [0_C_SIZE_T]))
 
   !The detection report is only assigned on success: every rejected call must
   !leave the caller value alone.
@@ -2110,6 +2120,10 @@ TEST_E(GRTPFortranBellmanFordRejected)
                              NegativeCycles = HasNegativeCycles)
   ASSERT(.not.Success)
   ASSERT(HasNegativeCycles)
+
+  call Workspace%Distance(Distance)
+  ASSERT(abs(Distance(1) - 0.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) - 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
 
   call Workspace%Free()
   ASSERT(.not.Workspace%Initialized())

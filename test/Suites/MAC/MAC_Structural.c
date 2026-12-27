@@ -1,7 +1,9 @@
 #include "src/Core/Core.h"
+#include "src/Core/OverrideAllocators.h"
 #include "src/MAC/MultidimensionalArrayContainers.h"
 #include "test/CoreSupport/CoreSupport.h"
 #include "test/TSD/TSD.h"
+#include <stdint.h>
 
 CONTEXT_FN(StructuralSetup) {
   (void)ContextData;
@@ -173,3 +175,38 @@ TEST_SUITE(MACStructuralFunctionReturnSuite,
            MACNullFunctionReturn_Nominal,
            MACFlatToMultidimensionalReturn_Nominal,
            MACMultidimensionalToFlatReturn_Nominal);
+
+TEST(NewMAC_OverrideNominal) {
+  static _Alignas(LUGA2MemAlignment) uint8_t Buffer[512];
+  MAC                                       *Container = NULL;
+  const size_t                              *Shape;
+  uintptr_t                                  Base = (uintptr_t)Buffer;
+  uintptr_t                                  Address;
+
+  ASSERT_X(LUGA2AllocatorOverrideSet(Buffer, sizeof(Buffer)));
+
+  Container = NewMAC(2, (size_t[]){2, 3}, COLUMN_MAJOR);
+  ASSERT_X(Container);
+  ASSERT((uintptr_t)Container >= Base);
+  ASSERT(((uintptr_t)Container - Base) < sizeof(Buffer));
+  ASSERT(((uintptr_t)Container % LUGA2MemAlignment) == 0);
+
+  Shape = MACGetShape(Container);
+  ASSERT_X(Shape);
+  Address = (uintptr_t)Shape;
+  ASSERT(Address >= Base);
+  ASSERT((Address - Base) < sizeof(Buffer));
+  ASSERT(Address % LUGA2MemAlignment == 0);
+  ASSERT(Shape[0] == 2);
+  ASSERT(Shape[1] == 3);
+  ASSERT(MACGetElementCount(Container) == 6);
+  ASSERT(MACGetLayout(Container) == COLUMN_MAJOR);
+
+  FreeMAC(&Container);
+  ASSERT(!Container);
+
+  LUGA2AllocatorReset();
+}
+
+TEST_SUITE(MACStructuralOverrideSuite,
+           NewMAC_OverrideNominal);

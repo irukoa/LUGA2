@@ -26,7 +26,7 @@ and the public headers and Fortran interface modules of those modules
 into \${DESTDIR}\${INCDIR}.
 
 Requires GNU Make, GNU Binutils (ar, nm, objcopy), a GCC-compatible C and
-Fortran toolchain (e.g. GCC/GFortran), a POSIX shell, and standard
+Fortran toolchain (e.g. GCC/GFortran), Bash, nproc, and standard
 utilities (mkdir, cp, mv, rm, printf, sed, awk). Dependency generation
 invokes gcc directly.
 
@@ -47,9 +47,10 @@ Values containing spaces must be quoted, e.g.:
   ./Install.sh 'CFLAGS=-O2 -g -Werror'
   ./Install.sh MODULES="MAC FOA"
 
-The flags the build requires (-std=gnu23 and -fPIC for C, -fPIC and -funsigned
-for Fortran) are appended to any CFLAGS or FFLAGS given here, so a value adds
-to the profile's flags instead of replacing them.
+A CFLAGS or FFLAGS given here replaces the flags of the release profile; the
+flags the build requires (-std=gnu23 and -fPIC for C, -fPIC and -funsigned for
+Fortran) are appended to it, so they cannot be dropped. The same variables in
+the environment are ignored: only the argument is forwarded.
 
 The library holds only the selected modules; installing a different
 selection over the same PREFIX replaces it.
@@ -87,6 +88,12 @@ command -v make >/dev/null 2>&1 || {
 	echo "Error: 'make' not found." >&2
 	exit 1
 }
+# The build is sized by nproc; without it the argument would expand to nothing
+# and make -j would have no limit.
+command -v nproc >/dev/null 2>&1 || {
+	echo "Error: 'nproc' not found." >&2
+	exit 1
+}
 if [ -n "$CC" ] && ! command -v "${CC%% *}" >/dev/null 2>&1; then
 	echo "Error: compiler '$CC' not found." >&2
 	exit 1
@@ -112,6 +119,7 @@ InterfaceModule() {
 # Resolve the module selection: reject unknown codes, drop repeats, and add MAC
 # when TBCI is selected because TBCI calls the MAC container routines.
 SELECTED=""
+set -f
 for Module in $MODULES; do
 	case " $KNOWNMODULES " in
 	*" $Module "*) ;;
@@ -132,6 +140,7 @@ for Module in $MODULES; do
 		esac
 	fi
 done
+set +f
 if [ -z "$SELECTED" ]; then
 	echo "Error: no module selected." >&2
 	echo "Known modules: $KNOWNMODULES." >&2

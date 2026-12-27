@@ -3,6 +3,9 @@
 #include <limits.h>
 #include <string.h>
 
+_Static_assert(CHAR_BIT == 8,
+               "MCI assumes 8-bit bytes");
+
 struct MCICompiledFormat {
   char   *FormatCopy;
   size_t  NumFields;
@@ -571,7 +574,9 @@ static bool MeasureFormatSequence(const char  *Cursor,
 
 // Resolves one group at the current format level, descending into a repetition
 // copy when Components[0] selects it. BaseFlatIndex is the flat index of the
-// first field in Cursor.
+// first field in Cursor. FormatCopy has already passed ValidateFormatCopy, so
+// field syntax, repetition counts, nesting, and field totals are known valid;
+// this function only walks the selected path.
 static bool ResolveSemanticSequence(const char  *Cursor,
                                     const size_t Components[],
                                     size_t       ComponentCount,
@@ -594,25 +599,12 @@ static bool ResolveSemanticSequence(const char  *Cursor,
     while (('0' <= *Cursor) && (*Cursor <= '9')) {
       Cursor++;
     }
-    if (Cursor == FieldStart) {
-      return false;
-    }
     FieldLength = (size_t)(Cursor - FieldStart);
 
     if (*Cursor == 'R') {
-      if (Cursor[1] != '(') {
-        return false;
-      }
-      if (!ParseRepetitionCount(FieldStart, FieldLength, &Count)) {
-        return false;
-      }
-      if (!MeasureFormatSequence(Cursor + 2, &InnerCount, &InnerEnd,
-                                 NestingDepth + 1)) {
-        return false;
-      }
-      if (*InnerEnd != ')') {
-        return false;
-      }
+      (void)ParseRepetitionCount(FieldStart, FieldLength, &Count);
+      (void)MeasureFormatSequence(Cursor + 2, &InnerCount, &InnerEnd,
+                                  NestingDepth + 1);
 
       CopyOffset = 0;
       for (CopyIndex = 0; CopyIndex < Count; CopyIndex++) {
@@ -620,44 +612,26 @@ static bool ResolveSemanticSequence(const char  *Cursor,
           if (ComponentCount < 2) {
             return false;
           }
-          if (Core_AddOverflow(BaseFlatIndex, Offset, &Candidate)) {
-            return false;
-          }
-          if (Core_AddOverflow(Candidate, CopyOffset, &Candidate)) {
-            return false;
-          }
-          if (ResolveSemanticSequence(Cursor + 2, Components + 1,
-                                      ComponentCount - 1, Candidate, FieldId,
-                                      NestingDepth + 1)) {
-            return true;
-          }
-          return false;
+          Candidate = BaseFlatIndex + Offset + CopyOffset;
+          return ResolveSemanticSequence(Cursor + 2, Components + 1,
+                                         ComponentCount - 1, Candidate, FieldId,
+                                         NestingDepth + 1);
         }
         GroupIndex++;
-        if (Core_AddOverflow(CopyOffset, InnerCount, &CopyOffset)) {
-          return false;
-        }
+        CopyOffset += InnerCount;
       }
-      if (Core_AddOverflow(Offset, CopyOffset, &Offset)) {
-        return false;
-      }
+      Offset += CopyOffset;
       Cursor = InnerEnd + 1;
-    } else if ((*Cursor == '\0') || (*Cursor == ')') || (*Cursor == '|')) {
+    } else {
       if (GroupIndex == Components[0]) {
         if (ComponentCount != 1) {
           return false;
         }
-        if (Core_AddOverflow(BaseFlatIndex, Offset, FieldId)) {
-          return false;
-        }
+        *FieldId = BaseFlatIndex + Offset;
         return true;
       }
       GroupIndex++;
-      if (Core_AddOverflow(Offset, 1, &Offset)) {
-        return false;
-      }
-    } else {
-      return false;
+      Offset++;
     }
 
     if (*Cursor == '|') {
@@ -669,9 +643,8 @@ static bool ResolveSemanticSequence(const char  *Cursor,
 }
 
 // Rejects a retained format that does not describe exactly NumFields fields.
-// This completes the prefix-only validation performed by
-// ResolveSemanticSequence so the inverse lookup never accepts a malformed
-// structural record.
+// Both semantic-id lookups call this before walking FormatCopy, so the
+// resolvers may assume a complete, well-formed sequence.
 static bool ValidateFormatCopy(const MCICompiledFormat *CompiledFormat) {
   const char *End;
   size_t      FieldCount;
@@ -793,14 +766,14 @@ size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
   if (!CompiledFormat->FormatCopy) {
     return SIZE_MAX;
   }
+  if (!ValidateFormatCopy(CompiledFormat)) {
+    return SIZE_MAX;
+  }
   if (!ParseSemanticId(SemanticId, Components, &ComponentCount)) {
     return SIZE_MAX;
   }
   if (!ResolveSemanticSequence(CompiledFormat->FormatCopy, Components,
                                ComponentCount, 0, &FieldId, 0)) {
-    return SIZE_MAX;
-  }
-  if (FieldId >= CompiledFormat->NumFields) {
     return SIZE_MAX;
   }
   return FieldId;

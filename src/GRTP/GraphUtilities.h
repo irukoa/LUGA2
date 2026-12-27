@@ -163,7 +163,8 @@ size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
  *
  * @return
  *     Pointer to the neighbor identifiers of Vertex, owned by Builder, or NULL
- *     when Builder is NULL or Vertex is outside the graph.
+ *     when Builder is NULL, Vertex is outside the graph, or Vertex has no
+ *     outgoing neighbors.
  *
  * @note
  * The array is lent: the caller must not modify or free it, it is not sorted,
@@ -314,7 +315,8 @@ size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
  *
  * @return
  *     Pointer to the neighbor identifiers of Vertex, owned by Support, or NULL
- *     when Support is NULL or Vertex is outside the graph.
+ *     when Support is NULL, Vertex is outside the graph, or Vertex has no
+ *     outgoing neighbors.
  *
  * @note
  * The array is lent and read-only: the caller must not modify or free it, and
@@ -452,8 +454,11 @@ typedef double GraphWeightFunction(const GraphSupport *Support,
  * one computation, which the next computation on it overwrites.
  *
  * @note
- * The layout is hidden and the object owns its memory; the arrays it reports
- * are lent to the caller, not given.
+ * - The layout is hidden and the object owns its memory; the arrays it reports
+ *   are lent to the caller, not given.
+ * - The module keeps no global state, but a workspace is the storage of one
+ *   call: concurrent calls are safe provided each call has its own workspace
+ *   and the weight function is thread-safe.
  */
 typedef struct GraphWorkspace GraphWorkspace;
 
@@ -516,7 +521,8 @@ const double *GraphWorkspaceGetDistance(const GraphWorkspace *Workspace);
  *
  * @note
  * The array of a fresh workspace is uninitialized, a vertex the search did not
- * reach holds UnreachableVertex, and so does every source.
+ * reach holds UnreachableVertex, and so does every source, except a source
+ * that a multi-origin GraphBellmanFord relaxes through another source.
  *
  * @see GraphWorkspaceGetDistance
  */
@@ -543,7 +549,7 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * heap at its final distance, the edges leaving it are relaxed once, and a
  * successful relaxation lowers the neighbour's key in place. Sources start at
  * zero and every other vertex at UnreachableDistance, and the search ends when
- * the heap empties.
+ * the smallest key is UnreachableDistance.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -585,13 +591,14 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  *     weight.
  *
  * @note
- * - A weight is read when the search expands the vertex it leaves, so a
- *   finite negative one stops the run there: the call returns false, and the
+ * - A call rejected before the search starts leaves the workspace untouched. A
+ *   weight is read when the search expands the vertex it leaves, so a finite
+ *   negative one stops the run there: the call returns false, and the
  *   workspace keeps a partial tree which the next computation overwrites.
  * - Several shortest-path trees may be optimal, and the one reported is the one
  *   the relaxations built.
  * - The module keeps no global state. Concurrent calls are safe provided
- *   WeightFunction is thread-safe, and each call owns its workspace.
+ *   WeightFunction is thread-safe and each call has its own workspace.
  *
  * @see GraphBellmanFord
  */
@@ -699,13 +706,15 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * - WeightFunction is always called with Support and with the endpoints of a
  *   forward edge, never with TransposeSupport, so a callback may price an edge
  *   by querying the graph it was written for.
- * - A weight is read when a search expands the vertex the forward edge leaves,
- *   so a finite negative one stops the run: the call returns false, and
- *   both workspaces keep a partial tree which the next computation overwrites.
+ * - A call rejected before the searches start leaves both workspaces
+ *   untouched. A weight is read when a search expands the vertex the forward
+ *   edge leaves, so a finite negative one stops the run: the call returns
+ *   false, and both workspaces keep a partial tree which the next computation
+ *   overwrites.
  * - Several shortest paths may be optimal, and a tie between two meetings of
  *   equal length keeps the one the searches reached first.
  * - The module keeps no global state. Concurrent calls are safe provided
- *   WeightFunction is thread-safe, and each call owns its workspaces.
+ *   WeightFunction is thread-safe and each call has its own workspaces.
  *
  * @see GraphDijkstra
  */
@@ -792,6 +801,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  *     the graph, or a workspace narrower than the graph.
  *
  * @note
+ * - A rejected call leaves the workspace untouched.
  * - A reachable negative-weight cycle is an answer, not a failure: the call
  *   returns true with NegativeCycles set, and the distances it reported are
  *   then not shortest-path lengths.
@@ -803,7 +813,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  *   like a NaN, does not become a distance, and does not signal a negative
  *   cycle.
  * - The module keeps no global state. Concurrent calls are safe provided
- *   WeightFunction is thread-safe, and each call owns its workspace.
+ *   WeightFunction is thread-safe and each call has its own workspace.
  *
  * @see GraphDijkstra
  */

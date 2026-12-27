@@ -1908,8 +1908,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Sixth multiplication: WORK bytes (16 * LWORK), after the query.
-  call SetFallibleMulOverflow(6_C_SIZE_T)
+  !Eighth multiplication: WORK bytes (16 * LWORK), after the query.
+  call SetFallibleMulOverflow(8_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -1930,8 +1930,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESRWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Seventh multiplication: RWORK bytes (8 * Dimension), after the query.
-  call SetFallibleMulOverflow(7_C_SIZE_T)
+  !Sixth multiplication: RWORK bytes (8 * Dimension), before the query.
+  call SetFallibleMulOverflow(6_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -1952,8 +1952,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESBWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Eighth multiplication: BWORK bytes (4 * Dimension), after the query.
-  call SetFallibleMulOverflow(8_C_SIZE_T)
+  !Seventh multiplication: BWORK bytes (4 * Dimension), before the query.
+  call SetFallibleMulOverflow(7_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2040,8 +2040,9 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Fourth allocation: the complex workspace.
-  call SetFallibleMalloc(4_C_SIZE_T)
+  !Sixth allocation: the complex workspace. All previously allocated buffers
+  !must be released on this path (checked by the valgrind run).
+  call SetFallibleMalloc(6_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2062,8 +2063,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESRWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Fifth allocation: the real workspace.
-  call SetFallibleMalloc(5_C_SIZE_T)
+  !Fourth allocation: the real workspace, before the query.
+  call SetFallibleMalloc(4_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2084,9 +2085,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGEESBWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Sixth allocation: the logical workspace. All previously allocated
-  !buffers must be released on this path (checked by the valgrind run).
-  call SetFallibleMalloc(6_C_SIZE_T)
+  !Fifth allocation: the logical workspace, before the query.
+  call SetFallibleMalloc(5_C_SIZE_T)
   call RunSchurDecomposition(ZGEESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2651,8 +2651,9 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Eleventh multiplication: complex workspace bytes (16 * LWORK).
-  call SetFallibleMulOverflow(11_C_SIZE_T)
+  !Fourteenth multiplication: complex workspace bytes (16 * LWORK), after the
+  !query.
+  call SetFallibleMulOverflow(14_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2674,8 +2675,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESRWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Twelfth multiplication: one real element per matrix entry (8 * Dimension).
-  call SetFallibleMulOverflow(12_C_SIZE_T)
+  !Eleventh multiplication: one real element per matrix entry (8 * Dimension).
+  call SetFallibleMulOverflow(11_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2697,9 +2698,9 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESRWorkEightBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Thirteenth multiplication: ZGGES needs 8*N real elements, so the query
-  !buffer size (8 * Dimension) is multiplied by eight.
-  call SetFallibleMulOverflow(13_C_SIZE_T)
+  !Twelfth multiplication: ZGGES needs 8*N real elements, so the real
+  !workspace size (8 * Dimension) is multiplied by eight.
+  call SetFallibleMulOverflow(12_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2721,8 +2722,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESBWorkBytesMulOverflow)
 
   CCtx = ContextData !Unused.
 
-  !Fourteenth multiplication: logical workspace bytes (4 * Dimension).
-  call SetFallibleMulOverflow(14_C_SIZE_T)
+  !Thirteenth multiplication: logical workspace bytes (4 * Dimension).
+  call SetFallibleMulOverflow(13_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2882,8 +2883,9 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Seventh allocation: the complex workspace.
-  call SetFallibleMalloc(7_C_SIZE_T)
+  !Ninth allocation: the complex workspace. All previously allocated buffers
+  !must be released on this path (checked by the valgrind run).
+  call SetFallibleMalloc(9_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2905,8 +2907,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESRWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Eighth allocation: the real workspace.
-  call SetFallibleMalloc(8_C_SIZE_T)
+  !Seventh allocation: the real workspace, before the query.
+  call SetFallibleMalloc(7_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -2928,9 +2930,8 @@ TEST_EF(StructuralCtx, LDWStructuralZGGESBWorkAllocFail)
 
   CCtx = ContextData !Unused.
 
-  !Ninth allocation: the logical workspace. All previously allocated buffers
-  !must be released on this path (checked by the valgrind run).
-  call SetFallibleMalloc(9_C_SIZE_T)
+  !Eighth allocation: the logical workspace, before the query.
+  call SetFallibleMalloc(8_C_SIZE_T)
   call RunGeneralizedSchurDecomposition(ZGGESNominal, Info)
 
   ASSERT(Info == int(huge(1_INT32), C_INT))
@@ -3320,6 +3321,35 @@ TEST_EF(StructuralCtx, LDWStructuralZGESDDZeroColumns)
 
   !A single zero dimension is enough for the empty decomposition.
   call RunSVDecompositionAtDimensions(3_C_SIZE_T, 0_C_SIZE_T, Info)
+
+  ASSERT(Info == 0_C_INT)
+#endif
+END_TEST_EF
+
+TEST_EF(StructuralCtx, LDWStructuralZGESDDZeroDimensionPrecedence)
+#ifdef TSD_FORTRAN_IMPL
+  use LapackDeferredWrappers, only: C_INT, C_SIZE_T
+  use LDWStructuralZGESDDStubs, only: RunSVDecompositionAtDimensions
+
+  implicit none
+  TSD_TEST_EF_INTERFACES
+
+  integer(C_INT) :: Info
+  type(C_PTR)    :: CCtx
+
+  CCtx = ContextData !Unused.
+
+  !A zero dimension decides the answer on its own: the other dimension is not
+  !range-checked, so an oversized one still leaves Info at 0.
+  call RunSVDecompositionAtDimensions(0_C_SIZE_T, &
+                                      int(huge(1_INT32), C_SIZE_T) + 1_C_SIZE_T, &
+                                      Info)
+
+  ASSERT(Info == 0_C_INT)
+
+  call RunSVDecompositionAtDimensions(int(huge(1_INT32), C_SIZE_T) + 1_C_SIZE_T, &
+                                      0_C_SIZE_T, &
+                                      Info)
 
   ASSERT(Info == 0_C_INT)
 #endif
@@ -4434,6 +4464,7 @@ TEST_SUITE(LDWStructuralSuite,
            LDWStructuralZGGESNominalEigenvaluesB,
            LDWStructuralZGESDDZeroDimension,
            LDWStructuralZGESDDZeroColumns,
+           LDWStructuralZGESDDZeroDimensionPrecedence,
            LDWStructuralZGESDDTooLargeDimension,
            LDWStructuralZGESDDTooLargeColumns,
            LDWStructuralZGESDDMatrixCopyColumnBytesMulOverflow,

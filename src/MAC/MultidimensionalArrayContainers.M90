@@ -40,7 +40,7 @@ module MultidimensionalArrayContainers
     final                              :: FortranFreeMAC_Final
   end type MAC
 
-  !< A copy must not outlive its original.
+  !< A copy must not outlive its original. Only use scalar assignement.
   interface
     module subroutine FortranCopyMAC(Copy, Original)
       class(MAC), intent(inout) :: Copy
@@ -49,19 +49,19 @@ module MultidimensionalArrayContainers
   end interface
 
   interface
-    pure module subroutine FortranFreeMAC(Container)
+    module subroutine FortranFreeMAC(Container)
       class(MAC), intent(inout) :: Container
     end subroutine FortranFreeMAC
   end interface
 
   interface
-    pure module subroutine FortranFreeMAC_Final(Container)
+    module subroutine FortranFreeMAC_Final(Container)
       type(MAC), intent(inout) :: Container
     end subroutine FortranFreeMAC_Final
   end interface
 
   interface
-    pure module subroutine FortranNewMAC(Container, Shape, Layout)
+    module subroutine FortranNewMAC(Container, Shape, Layout)
       class(MAC),        intent(inout) :: Container
       integer(C_SIZE_T), intent(in)    :: Shape(:)
 

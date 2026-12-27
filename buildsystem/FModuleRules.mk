@@ -8,4 +8,4 @@ $(OBJ)/%.o: $(DIR)/%.F90 $(FMODDEFS) | $(OBJ) $(DSC)
 		$(OBJCOPY) $(WEAKEN_SYMBOLS) $@
 
 $(OBJ)/%.d: $(DIR)/%.F90 | $(OBJ)
-		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(OBJ) > $@ || $(RM) $@
+		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(OBJ) > $@

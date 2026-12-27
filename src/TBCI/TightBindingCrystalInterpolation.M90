@@ -68,7 +68,7 @@ module TightBindingCrystalInterpolation
     final                            :: FortranFreeTBCrystal_Final
   end type TBCrystal
 
-  !< A copy must not outlive its original.
+  !< A copy must not outlive its original. Only use scalar assignement.
   interface
     module subroutine FortranCopyTBCrystal(Copy, Original)
       class(TBCrystal), intent(inout) :: Copy
@@ -77,13 +77,13 @@ module TightBindingCrystalInterpolation
   end interface
 
   interface
-    pure module subroutine FortranFreeTBCrystal(Crystal)
+    module subroutine FortranFreeTBCrystal(Crystal)
       class(TBCrystal), intent(inout) :: Crystal
     end subroutine FortranFreeTBCrystal
   end interface
 
   interface
-    pure module subroutine FortranFreeTBCrystal_Final(Crystal)
+    module subroutine FortranFreeTBCrystal_Final(Crystal)
       type(TBCrystal), intent(inout) :: Crystal
     end subroutine FortranFreeTBCrystal_Final
   end interface
@@ -96,10 +96,10 @@ module TightBindingCrystalInterpolation
   !< a rejected construction leaves the crystal uninitialized.
   !<
   interface
-    pure module subroutine FortranNewTBCrystal(Crystal, &
-                                               Dimensionality, &
-                                               SiteCount, &
-                                               BandCount)
+    module subroutine FortranNewTBCrystal(Crystal, &
+                                          Dimensionality, &
+                                          SiteCount, &
+                                          BandCount)
       class(TBCrystal),  intent(inout) :: Crystal
       integer(C_SIZE_T), intent(in)    :: Dimensionality
       integer(C_SIZE_T), intent(in)    :: SiteCount
@@ -345,8 +345,8 @@ module TightBindingCrystalInterpolation
   !<
   !< so KPoint holds the dimensionless coordinates of k in the reciprocal
   !< lattice basis. KPoint is conventionally restricted to [-0.5, 0.5] in every
-  !< direction (reduced zone); any real value whose phase is representable is
-  !< accepted, since the phase is periodic in every KPoint(j) with period 1.
+  !< direction (reduced zone); any real value is accepted, since the exact
+  !< phase is periodic in every KPoint(j) with period 1.
   !<
   !< Derivative is optional and defaults to 0, which reduces the expression to
   !< H(k) itself.
@@ -374,7 +374,9 @@ module TightBindingCrystalInterpolation
   !<
   !< - The routine performs no Brillouin-zone folding, no hermitization and no
   !<   symmetrization of the supplied blocks.
-  !< - The cost is O(BandCount^2 * Dimensionality^Derivative * SiteCount).
+  !< - The cost is O(BandCount^2 * Dimensionality^Derivative * SiteCount *
+  !<   (Derivative + 1)): each element multiplies Derivative Cartesian offsets
+  !<   per site.
   !< - Working storage is O(SiteCount * (Dimensionality + 2) + Derivative + 2)
   !<   on the heap, allocated per call and released before it returns.
   !<   A failed allocation is reported through the result.
@@ -384,6 +386,9 @@ module TightBindingCrystalInterpolation
   !<   successful return does not certify a finite result: the caller supplies
   !<   finite inputs whose phases, products and sums are representable. A
   !<   finite KPoint can still overflow its phase.
+  !< - A degenerate direct lattice is not detected: the phases come from the
+  !<   coefficients of KPoint, so distinct KPoint may describe the same
+  !<   Cartesian k.
   !<
   interface
     module function FortranTBCrystalHamiltonian(Crystal, &
@@ -419,8 +424,8 @@ module TightBindingCrystalInterpolation
   !<
   !< so KPoint holds the dimensionless coordinates of k in the reciprocal
   !< lattice basis. KPoint is conventionally restricted to [-0.5, 0.5] in every
-  !< direction (reduced zone); any real value whose phase is representable is
-  !< accepted, since the phase is periodic in every KPoint(j) with period 1.
+  !< direction (reduced zone); any real value is accepted, since the exact
+  !< phase is periodic in every KPoint(j) with period 1.
   !<
   !< Derivative is optional and defaults to 0, which reduces the expression to
   !< the Berry connection A_c(k) itself.
@@ -449,7 +454,9 @@ module TightBindingCrystalInterpolation
   !<
   !< - The routine performs no Brillouin-zone folding, no hermitization and no
   !<   symmetrization of the supplied blocks.
-  !< - The cost is O(BandCount^2 * Dimensionality^(Derivative + 1) * SiteCount).
+  !< - The cost is O(BandCount^2 * Dimensionality^(Derivative + 1) *
+  !<   SiteCount * (Derivative + 1)): each element multiplies Derivative
+  !<   Cartesian offsets per site.
   !< - Working storage is O(SiteCount * (Dimensionality + 2) + Derivative + 3)
   !<   on the heap, allocated per call and released before it returns.
   !<   A failed allocation is reported through the result.
@@ -459,6 +466,9 @@ module TightBindingCrystalInterpolation
   !<   successful return does not certify a finite result: the caller supplies
   !<   finite inputs whose phases, products and sums are representable. A
   !<   finite KPoint can still overflow its phase.
+  !< - A degenerate direct lattice is not detected: the phases come from the
+  !<   coefficients of KPoint, so distinct KPoint may describe the same
+  !<   Cartesian k.
   !<
   interface
     module function FortranTBCrystalPositionOperator(Crystal, &

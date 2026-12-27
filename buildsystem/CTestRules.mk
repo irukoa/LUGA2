@@ -6,4 +6,4 @@ $(TESTOBJ)/%.o: $(DIR)/%.c | $(TESTOBJ)
 		$(info $(call cls,C Test Object: $<)) $(CC) $(CFLAGS) $(INC) $(TESTINC) $(DEFS) -c $< -o $@
 
 $(TESTOBJ)/%.d: $(DIR)/%.c | $(TESTOBJ)
-		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(TESTOBJ) > $@ || $(RM) $@
+		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(TESTOBJ) > $@

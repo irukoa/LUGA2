@@ -10,7 +10,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   implicit none
 
   interface
-    pure subroutine FreeTBCrystal(OpaqueHandle) &
+    subroutine FreeTBCrystal(OpaqueHandle) &
       bind(C, name="FreeTBCrystal")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
@@ -18,7 +18,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   end interface
 
   interface
-    pure function NewTBCrystal(Dimensionality, SiteCount, BandCount) &
+    function NewTBCrystal(Dimensionality, SiteCount, BandCount) &
       result(OpaqueHandle) &
       bind(C, name="NewTBCrystal")
       import C_SIZE_T, C_PTR
