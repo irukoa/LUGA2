@@ -1,4 +1,5 @@
 #include "src/Core/Core.h"
+#include "src/Core/OverrideAllocators.h"
 #include "src/MCI/MessageCodingInterface.h"
 #include "test/CoreSupport/CoreSupport.h"
 #include "test/TSD/TSD.h"
@@ -263,6 +264,17 @@ TEST(GetMCIMessageFieldId_RejectsMalformedCompiledFormat) {
   ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(2R(3)4)";
+  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+
+  // A malformed tail is refused even when the requested identifier resolves
+  // inside the valid prefix.
+  CompiledFormat.FormatCopy = (char *)"1|2x";
+  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+
+  CompiledFormat.FormatCopy = (char *)"1R(1))";
+  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+
+  CompiledFormat.FormatCopy = (char *)"1R(1)2";
   ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   {
@@ -1089,3 +1101,49 @@ TEST_SUITE(MCIStructuralArithmeticSuite,
            CompileMCIFormat_DigitOverflow,
            CompileMCIFormat_RepetitionOverflow,
            CompileMCIFormat_MaxFieldBitSizeLimits);
+
+// True when Ptr falls inside the Size bytes that start at Buffer.
+static bool InBuffer(const void  *Ptr,
+                     const void  *Buffer,
+                     const size_t Size) {
+  uintptr_t Address = (uintptr_t)Ptr;
+  uintptr_t Base    = (uintptr_t)Buffer;
+
+  return (Address >= Base) && ((Address - Base) < Size);
+}
+
+TEST(MCIContract_OverrideNominal) {
+  static _Alignas(LUGA2MemAlignment) uint8_t Buffer[4096];
+  MCICompiledFormat                         *CompiledFormat;
+  uint8_t                                    Message[2] = {0};
+  size_t                                     Value      = 0;
+  char                                      *SemanticId;
+
+  ASSERT_X(LUGA2AllocatorOverrideSet(Buffer, sizeof(Buffer)));
+
+  CompiledFormat = CompileMCIFormat("8|8", 8);
+  ASSERT_X(CompiledFormat);
+  ASSERT(InBuffer(CompiledFormat, Buffer, sizeof(Buffer)));
+  ASSERT(InBuffer(CompiledFormat->FormatCopy, Buffer, sizeof(Buffer)));
+  ASSERT(InBuffer(CompiledFormat->BitSize, Buffer, sizeof(Buffer)));
+  ASSERT(InBuffer(CompiledFormat->BitOffset, Buffer, sizeof(Buffer)));
+
+  ASSERT(EncodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
+                          MSB_FIRST, 0x5A));
+  ASSERT(DecodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
+                          MSB_FIRST, &Value));
+  ASSERT(Value == 0x5A);
+
+  SemanticId = GetMCIMessageSemanticId(CompiledFormat, 1);
+  ASSERT_X(SemanticId);
+  ASSERT(InBuffer(SemanticId, Buffer, sizeof(Buffer)));
+  ASSERT(strcmp(SemanticId, "2") == 0);
+
+  FreeMCIFormat(&CompiledFormat);
+  ASSERT(!CompiledFormat);
+
+  LUGA2AllocatorReset();
+}
+
+TEST_SUITE(MCIStructuralOverrideSuite,
+           MCIContract_OverrideNominal);
