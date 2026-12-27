@@ -50,7 +50,7 @@ module GraphUtilities
     final                            :: FortranFreeGraphSupportBuilder_Final
   end type GraphSupportBuilder
 
-  !< A copy must not outlive its original.
+  !< A copy must not outlive its original. Only use scalar assignement.
   interface
     module subroutine FortranCopyGraphSupportBuilder(Copy, Original)
       class(GraphSupportBuilder), intent(inout) :: Copy
@@ -215,7 +215,7 @@ module GraphUtilities
     final                            :: FortranFreeGraphSupport_Final
   end type GraphSupport
 
-  !< A copy must not outlive its original.
+  !< A copy must not outlive its original. Only use scalar assignement.
   interface
     module subroutine FortranCopyGraphSupport(Copy, Original)
       class(GraphSupport), intent(inout) :: Copy
@@ -424,9 +424,9 @@ module GraphUtilities
   !< computation, which the next computation on it overwrites.
   !<
   !< -The arrays it reports are copies, not lent buffers.
-  !< -The module keeps no global state: a workspace is the storage of one
-  !<  call, and concurrent calls are safe provided the weight function is
-  !<  thread-safe.
+  !< -The module keeps no global state, but a workspace is the storage of one
+  !<  call: concurrent calls are safe provided each call has its own workspace
+  !<  and the weight function is thread-safe.
   !<
   type, public :: GraphWorkspace
     private
@@ -445,7 +445,7 @@ module GraphUtilities
     final                              :: FortranFreeGraphWorkspace_Final
   end type GraphWorkspace
 
-  !< A copy must not outlive its original.
+  !< A copy must not outlive its original. Only use scalar assignement.
   interface
     module subroutine FortranCopyGraphWorkspace(Copy, Original)
       class(GraphWorkspace), intent(inout) :: Copy
@@ -508,7 +508,8 @@ module GraphUtilities
     !Note: The workspace must have been the target of an algorithm of the
     !      module; the array of a fresh workspace is uninitialized.
     !Note: A vertex the search did not reach holds UnreachableVertex, and so
-    !      does every source.
+    !      does every source, except a source that a multi-origin
+    !      GraphBellmanFord relaxes through another source.
     module subroutine FortranGraphWorkspaceParent(Workspace, Parent)
       class(GraphWorkspace), intent(in)  :: Workspace
       integer(C_SIZE_T),     intent(out) :: Parent(Workspace%VertexCount)
@@ -534,7 +535,7 @@ module GraphUtilities
   !< heap at its final distance, the edges leaving it are relaxed once, and a
   !< successful relaxation lowers the key of the neighbour in place. Sources
   !< start at zero and every other vertex at UnreachableDistance, and the
-  !< search ends when the heap empties.
+  !< search ends when the smallest key is UnreachableDistance.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
@@ -549,14 +550,16 @@ module GraphUtilities
   !< relaxes; a candidate which goes out of range is discarded.
   !<
   interface
-    !Note: A weight is read only when the search expands the vertex it leaves,
-    !      so a finite negative one stops the search there: the function
-    !      returns .FALSE., and the workspace keeps a partial tree which the
-    !      next computation overwrites.
+    !Note: A call rejected before the search starts leaves the workspace
+    !      untouched. A weight is read only when the search expands the vertex
+    !      it leaves, so a finite negative one stops the search there: the
+    !      function returns .FALSE., and the workspace keeps a partial tree
+    !      which the next computation overwrites.
     !Note: Several shortest-path trees may be optimal, and the one reported is
     !      the one the relaxations built.
     !Note: The module keeps no global state: concurrent calls are safe provided
-    !      the weight function is thread-safe, and each call owns its workspace.
+    !      the weight function is thread-safe, and each call has its own
+    !      workspace.
     !Note: The function returns .FALSE. when Workspace or Support is not
     !      initialized, when Workspace holds fewer vertices than Support, when
     !      size(Source) is zero, when a source is not a vertex of the support,
@@ -630,10 +633,11 @@ module GraphUtilities
     !      Support and with the endpoints of a forward edge, never with
     !      TransposeSupport: a callback may price an edge by querying the graph
     !      it was written for.
-    !Note: A weight is read only when a search expands the vertex the forward
-    !      edge leaves, so a finite negative one stops the run: the function
-    !      returns .FALSE., and both workspaces keep a partial tree which the
-    !      next computation overwrites.
+    !Note: A call rejected before the searches start leaves both workspaces
+    !      untouched. A weight is read only when a search expands the vertex the
+    !      forward edge leaves, so a finite negative one stops the run: the
+    !      function returns .FALSE., and both workspaces keep a partial tree
+    !      which the next computation overwrites.
     !Note: Several shortest paths may be optimal, and a tie between two
     !      meetings of equal length keeps the one the searches reached first.
     !Note: The outputs are assigned only when the function returns .TRUE., and
@@ -642,7 +646,7 @@ module GraphUtilities
     !      success reporting a zero vertex count and UnreachableDistance, and
     !      then no entry of the path is written.
     !Note: The module keeps no global state: concurrent calls are safe provided
-    !      the weight function is thread-safe, and each call owns both
+    !      the weight function is thread-safe, and each call has its own two
     !      workspaces.
     !Note: The function returns .FALSE. when either workspace or either support
     !      is not initialized, when the two workspaces are the same object, when
@@ -722,6 +726,7 @@ module GraphUtilities
   !< undetected.
   !<
   interface
+    !Note: A rejected call leaves the workspace untouched.
     !Note: NegativeCycles is assigned only when the function returns .TRUE.,
     !      and a true value is an answer and not a failure: it reports a
     !      reachable negative-weight cycle, and then no shortest-path tree
@@ -734,7 +739,8 @@ module GraphUtilities
     !      skipped like a NaN, does not become a distance, and does not signal a
     !      negative cycle.
     !Note: The module keeps no global state: concurrent calls are safe provided
-    !      the weight function is thread-safe, and each call owns its workspace.
+    !      the weight function is thread-safe, and each call has its own
+    !      workspace.
     !Note: The function returns .FALSE. when Workspace or Support is not
     !      initialized, when Workspace holds fewer vertices than Support, when
     !      size(Source) is zero, or when a source is not a vertex of the graph.

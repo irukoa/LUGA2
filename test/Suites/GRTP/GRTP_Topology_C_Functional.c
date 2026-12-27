@@ -354,8 +354,9 @@ TEST(GRTPSupport_GetNeighborCount) {
 }
 
 TEST(GRTPSupport_GetNeighbors) {
-  GraphSupport *Support   = NULL;
-  const size_t *Neighbors = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  const size_t        *Neighbors = NULL;
 
   CreateExampleGraph(&Support);
   Neighbors = (const size_t *)GraphSupportGetNeighbors(Support, 0);
@@ -368,6 +369,27 @@ TEST(GRTPSupport_GetNeighbors) {
   ASSERT(Neighbors[1] == 1);
   Neighbors = (const size_t *)GraphSupportGetNeighbors(Support, 3);
   ASSERT(!Neighbors);
+  FreeGraphSupport(&Support);
+  ASSERT(!Support);
+
+  // One edge 1 -> 2 in four vertices: vertex 0 is an empty row before a
+  // populated one and vertex 3 is an empty trailing row. Neither may return
+  // the neighbors of another vertex or a pointer past the flat buffer.
+  Builder = NewGraphSupportBuilder(4);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT(!Builder);
+
+  ASSERT(!GraphSupportGetNeighbors(Support, 0));
+  Neighbors = GraphSupportGetNeighbors(Support, 1);
+  ASSERT(Neighbors);
+  ASSERT(Neighbors[0] == 2);
+  ASSERT(!GraphSupportGetNeighbors(Support, 2));
+  ASSERT(!GraphSupportGetNeighbors(Support, 3));
+
   FreeGraphSupport(&Support);
   ASSERT(!Support);
 }

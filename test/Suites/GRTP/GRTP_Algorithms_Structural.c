@@ -264,6 +264,88 @@ TEST(GraphBellmanFord_BadInput) {
   ASSERT_X(!Support);
 }
 
+TEST(GraphDijkstra_RejectedSourceLeavesWorkspace) {
+  GraphWorkspace      *Workspace        = NULL;
+  GraphSupport        *Support          = NULL;
+  GraphSupportBuilder *Builder          = NULL;
+  size_t               ValidSource[1]   = {0};
+  size_t               InvalidSource[1] = {2};
+  const double        *Distance         = NULL;
+  const size_t        *Parent           = NULL;
+
+  // Two vertices, one edge: a valid run fills the workspace with 0 and 1.
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Workspace = NewGraphWorkspace(2);
+  ASSERT_X(Workspace);
+  ASSERT_X(GraphDijkstra(Workspace, Support, 1, ValidSource, NULL, NULL));
+
+  // A source outside the graph is rejected before the workspace is touched.
+  ASSERT(!GraphDijkstra(Workspace, Support, 1, InvalidSource, NULL, NULL));
+
+  Distance = (const double *)GraphWorkspaceGetDistance(Workspace);
+  ASSERT_X(Distance);
+  ASSERT(Distance[0] == 0.0);
+  ASSERT(Distance[1] == 1.0);
+  Parent = (const size_t *)GraphWorkspaceGetParent(Workspace);
+  ASSERT_X(Parent);
+  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[1] == 0);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
+TEST(GraphBellmanFord_RejectedSourceLeavesWorkspace) {
+  GraphWorkspace      *Workspace        = NULL;
+  GraphSupport        *Support          = NULL;
+  GraphSupportBuilder *Builder          = NULL;
+  size_t               ValidSource[1]   = {0};
+  size_t               InvalidSource[1] = {2};
+  const double        *Distance         = NULL;
+  const size_t        *Parent           = NULL;
+
+  // Two vertices, one edge: a valid run fills the workspace with 0 and 1.
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Workspace = NewGraphWorkspace(2);
+  ASSERT_X(Workspace);
+  ASSERT_X(
+      GraphBellmanFord(Workspace, Support, 1, ValidSource, NULL, NULL, NULL));
+
+  // A source outside the graph is rejected before the workspace is touched.
+  ASSERT(!GraphBellmanFord(Workspace, Support, 1, InvalidSource, NULL, NULL,
+                           NULL));
+
+  Distance = (const double *)GraphWorkspaceGetDistance(Workspace);
+  ASSERT_X(Distance);
+  ASSERT(Distance[0] == 0.0);
+  ASSERT(Distance[1] == 1.0);
+  Parent = (const size_t *)GraphWorkspaceGetParent(Workspace);
+  ASSERT_X(Parent);
+  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[1] == 0);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST(GraphDijkstra_WorkspaceTooSmall) {
   GraphWorkspace      *Workspace = NULL;
   GraphSupport        *Support   = NULL;
@@ -390,10 +472,12 @@ TEST_SUITE(GraphWorkspaceContractSuite,
            GraphWorkspaceGetDistance_BadInput,
            GraphWorkspaceGetParent_BadInput,
            GraphDijkstra_BadInput,
+           GraphDijkstra_RejectedSourceLeavesWorkspace,
            GraphDijkstra_WorkspaceTooSmall,
            GraphBidirectionalDijkstra_BadInput,
            GraphBidirectionalDijkstra_WorkspaceTooSmall,
            GraphBellmanFord_BadInput,
+           GraphBellmanFord_RejectedSourceLeavesWorkspace,
            GraphBellmanFord_WorkspaceTooSmall);
 
 TEST_SUITE(GraphWorkspaceAllocationSuite,
