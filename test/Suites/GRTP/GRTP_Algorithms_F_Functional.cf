@@ -1967,6 +1967,85 @@ TEST_E(GRTPFortranDijkstraSaturatingWeights)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranBellmanFordMultiOriginNegativeEdge)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphBellmanFord, GraphWeightFunction, &
+                            C_SIZE_T, C_DOUBLE, UnreachableVertex
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support
+  type(GraphWorkspace)      :: Workspace
+  procedure(GraphWeightFunction), pointer :: Weight
+  integer(C_SIZE_T)         :: Parent(2), EdgeIndex
+  real(C_DOUBLE)            :: Distance(2), EdgeWeights(1)
+  logical                   :: Success
+
+  !A --(-1)--> B with both ends as sources: the negative edge relaxes B
+  !through A, so B is a source whose predecessor is the other source rather
+  !than UnreachableVertex.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  ASSERT_X(Support%EdgeIndex(0_C_SIZE_T, 1_C_SIZE_T, EdgeIndex))
+
+  call Workspace%New(2_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  Weight => EdgeTableWeight
+
+  EdgeWeights                         =  1.0_C_DOUBLE
+  EdgeWeights(EdgeIndex + 1_C_SIZE_T) = -1.0_C_DOUBLE
+
+  Success = GraphBellmanFord(Workspace, Support, &
+                             [0_C_SIZE_T, 1_C_SIZE_T], Weight)
+  ASSERT_X(Success)
+
+  call Workspace%Distance(Distance)
+  call Workspace%Parent(Parent)
+
+  ASSERT(abs(Distance(1)) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(abs(Distance(2) + 1.0_C_DOUBLE) < 10 * epsilon(1.0_C_DOUBLE))
+  ASSERT(Parent(1) == UnreachableVertex)
+  ASSERT(Parent(2) == 0_C_SIZE_T)
+
+  Weight => null()
+
+  call Workspace%Free()
+  ASSERT(.not.Workspace%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+
+  contains
+
+    function EdgeTableWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      integer(C_SIZE_T) :: LocalEdgeIndex
+
+      WeightValue = 1.0_C_DOUBLE
+      if (Support%EdgeIndex(Origin, Destination, LocalEdgeIndex)) then
+        WeightValue = EdgeWeights(LocalEdgeIndex + 1_C_SIZE_T)
+      endif
+    end function EdgeTableWeight
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranDijkstraSuite,
            GRTPFortranDijkstraIsolatedVertices,
@@ -1996,5 +2075,6 @@ TEST_SUITE(GRTPFortranBellmanFordSuite,
            GRTPFortranBellmanFordDirectedDisjointComponents,
            GRTPFortranBellmanFordNegativeCycleDetected,
            GRTPFortranBellmanFordNonFiniteWeights,
-           GRTPFortranBellmanFordSaturatingWeights);
+           GRTPFortranBellmanFordSaturatingWeights,
+           GRTPFortranBellmanFordMultiOriginNegativeEdge);
 #endif

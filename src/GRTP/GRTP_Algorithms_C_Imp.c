@@ -163,15 +163,17 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
   FrontierOutcome Outcome = FrontierExpanded;
 
   VertexCount = GraphSupportGetVertexCount(Support);
+  for (i = 0; i < SourceCount; i++) {
+    if (Source[i] >= VertexCount) {
+      return false;
+    }
+  }
   IndexedMinBinaryHeapInitialize(Heap);
   for (i = 0; i < VertexCount; i++) {
     Distance[i] = UnreachableDistance;
     Parent[i]   = UnreachableVertex;
   }
   for (i = 0; i < SourceCount; i++) {
-    if (Source[i] >= VertexCount) {
-      return false;
-    }
     Distance[Source[i]] = (double)0.0;
     IndexedMinBinaryHeapDecreaseKey(Heap, Source[i], (double)0.0);
   }
@@ -395,14 +397,16 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
 
   VertexCount = GraphSupportGetVertexCount(Support);
   EdgeCount   = GraphSupportGetEdgeCount(Support);
+  for (i = 0; i < SourceCount; i++) {
+    if (Source[i] >= VertexCount) {
+      return false;
+    }
+  }
   for (i = 0; i < VertexCount; i++) {
     Distance[i] = UnreachableDistance;
     Parent[i]   = UnreachableVertex;
   }
   for (i = 0; i < SourceCount; i++) {
-    if (Source[i] >= VertexCount) {
-      return false;
-    }
     Distance[Source[i]] = (double)0.0;
   }
   for (i = 0; i < VertexCount - 1; i++) {

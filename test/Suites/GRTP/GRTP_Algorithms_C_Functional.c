@@ -2069,10 +2069,60 @@ TEST(GRTPBellmanFordSaturatingWeights) {
   ASSERT_X(!Support);
 }
 
+TEST(GRTPBellmanFordMultiOriginNegativeEdge) {
+  GraphWorkspace      *Workspace = NULL;
+  GraphSupport        *Support   = NULL;
+  GraphSupportBuilder *Builder   = NULL;
+  CustomContext        Context   = {0};
+  size_t               EdgeIndex;
+  const double        *Distance = NULL;
+  const size_t        *Parent   = NULL;
+
+  /*
+   *  A --(-1)--> B
+   */
+
+  Builder = NewGraphSupportBuilder(2);
+  ASSERT_X(Builder);
+  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+
+  Support = NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  Context.Weights[EdgeIndex] = (double)-1.0;
+
+  Workspace = NewGraphWorkspace(2);
+  ASSERT_X(Workspace);
+
+  // Both ends are sources, and the negative edge between them relaxes B
+  // through A: B is a source whose predecessor is the other source instead
+  // of UnreachableVertex.
+  ASSERT(GraphBellmanFord(Workspace, Support, 2, (const size_t[]){0, 1},
+                          WeightFunction, (void *)&Context, NULL));
+  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+
+  ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
+  ASSERT(fabs(Distance[1] - (double)-1.0) < 10 * DBL_EPSILON);
+  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[1] == 0);
+
+  FreeGraphWorkspace(&Workspace);
+  ASSERT_X(!Workspace);
+  FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBellmanFordSuite,
            GRTPBellmanFordIsolatedVertices,
            GRTPBellmanFordUnitWeightsCycle,
            GRTPBellmanFordDirectedDisjointComponents,
            GRTPBellmanFordNegativeCycle,
            GRTPBellmanFordNonFiniteWeights,
-           GRTPBellmanFordSaturatingWeights);
+           GRTPBellmanFordSaturatingWeights,
+           GRTPBellmanFordMultiOriginNegativeEdge);

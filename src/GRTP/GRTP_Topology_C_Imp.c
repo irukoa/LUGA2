@@ -306,8 +306,10 @@ GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder) {
           Builder->VertexConnectivity[i][j];
       Counter++;
     }
-    qsort(&(Support->FlatVertexConnectivity[Support->VertexOffsets[i]]),
-          Builder->VertexEdgeCount[i], sizeof(size_t), CompareSizeT);
+    if (Builder->VertexEdgeCount[i] > 1) {
+      qsort(&(Support->FlatVertexConnectivity[Support->VertexOffsets[i]]),
+            Builder->VertexEdgeCount[i], sizeof(size_t), CompareSizeT);
+    }
   }
   return Support;
 cleanup:
