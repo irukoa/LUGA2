@@ -23,6 +23,7 @@ module FunctionalOptimizationAlgorithms
   !< -UserContext is forwarded verbatim.
   !< -A NaN marks a point without a defined value: the algorithms stop and
   !<  report the absence of an answer.
+  !< -An infinite value is not a rejection.
   !< -A null procedure is rejected without being evaluated.
   !<
   abstract interface
@@ -95,6 +96,8 @@ module FunctionalOptimizationAlgorithms
     !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
     !      non-finite pivot, and pivots on the same side of zero. A zero-length
     !      space is not a rejection: it reports Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function BisectionRootFinding(LeftPivot, &
                                                    RightPivot, &
                                                    ObjectiveFunction, &
@@ -171,6 +174,8 @@ module FunctionalOptimizationAlgorithms
     !      objective, a negative or NaN Tolerance, a zero MaxIterations, and a
     !      non-finite pivot. A zero-length space is not a rejection: it reports
     !      Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function GoldenSectionMinimization(LeftPivot, &
                                                         RightPivot, &
                                                         ObjectiveFunction, &
@@ -243,6 +248,8 @@ module FunctionalOptimizationAlgorithms
     !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
     !      non-finite pivot, and pivots on the same side of zero. A zero-length
     !      space is not a rejection: it reports Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function BrentRootFinding(LeftPivot, &
                                                RightPivot, &
                                                ObjectiveFunction, &
@@ -279,13 +286,14 @@ module FunctionalOptimizationAlgorithms
   !< -------------------------------------------------------------------------
   !<
   !< The Brent method: the parabola through the best point x and the two which
-  !< precede it, w and v, whose vertex is evaluated when it lies inside the
-  !< bracket and is nearer to x than the step which produced w, and otherwise
-  !< the golden-section step d = c * e, with c = (3 - sqrt(5)) / 2, towards the
-  !< larger part of the bracket. The parabola is replaced by another as soon
-  !< as the objective departs from it. A point of the segment is the convex
-  !< combination (1 - t) * LeftPivot + t * RightPivot, so neither the points
-  !< nor the width can overflow.
+  !< precede it, w and v, whose vertex is evaluated when it lies strictly inside
+  !< the bracket and is nearer to x than the step which produced w, and
+  !< otherwise the golden-section step d = c * e, with c = (3 - sqrt(5)) / 2,
+  !< towards the larger part of the bracket. A vertex on an end of the bracket
+  !< or on x is rejected like one outside it. The parabola is replaced by
+  !< another as soon as the objective departs from it. A point of the segment
+  !< is the convex combination (1 - t) * LeftPivot + t * RightPivot, so neither
+  !< the points nor the width can overflow.
   !<
   !< -------------------------------------------------------------------------
   !< ACCURACY
@@ -295,11 +303,12 @@ module FunctionalOptimizationAlgorithms
   !< width, exactly as in GoldenSectionMinimization, so the worst case is that
   !< of that search up to a small factor, while a smooth objective converges
   !< superlinearly. The search stops at the first of a bracket within twice
-  !< Tolerance, a NaN value, a step which cannot move the estimate, and
-  !< MaxIterations, and in the first case the point lies within twice Tolerance
-  !< of a minimizer, because no step shorter than Tolerance is taken. Converged
-  !< separates the first three from the last, and Tolerance bounds the width of
-  !< the bracket, not the value.
+  !< Tolerance, a NaN value, a bracket reduced to the resolution of the type
+  !< around the estimate, where no representable point lies between it and
+  !< either end, and MaxIterations, and in the first case the point lies within
+  !< twice Tolerance of a minimizer, because no step shorter than Tolerance is
+  !< taken. Converged separates the first three from the last, and Tolerance
+  !< bounds the width of the bracket, not the value.
   !<
   interface
     !Note: UserContext is valid only for the duration of the call;
@@ -316,6 +325,8 @@ module FunctionalOptimizationAlgorithms
     !      objective, a negative or NaN Tolerance, a zero MaxIterations, and a
     !      non-finite pivot. A zero-length space is not a rejection: it reports
     !      Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function BrentMinimization(LeftPivot, &
                                                 RightPivot, &
                                                 ObjectiveFunction, &
@@ -432,6 +443,8 @@ module FunctionalOptimizationAlgorithms
     !      MaxIterations or MinimizerMaxIterations, a non-finite bound, and
     !      bounds in the wrong order. A zero-length space is not a rejection:
     !      it reports Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function PowellMinimization(LowerBounds, &
                                                  UpperBounds, &
                                                  ObjectiveFunction, &
@@ -510,6 +523,8 @@ module FunctionalOptimizationAlgorithms
     !      objective, a negative or NaN Tolerance, a zero MaxIterations, a
     !      non-finite bound, and bounds in the wrong order. A zero-length space
     !      is not a rejection: it reports Converged with an empty result.
+    !      An infinite Tolerance is accepted: the first stopping test is
+    !      satisfied the first time it is reached.
     recursive module function MadsMinimization(LowerBounds, &
                                                UpperBounds, &
                                                ObjectiveFunction, &

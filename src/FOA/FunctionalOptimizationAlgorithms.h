@@ -27,6 +27,7 @@
  *   NULL included.
  * - A NaN value marks a point without a defined objective value: the
  *   algorithms stop and report the absence of an answer.
+ * - An infinite value is not a rejection.
  *
  * @param[in] Dimension
  *     Number of components of the point, as passed by the algorithm which
@@ -79,7 +80,8 @@ ObjectiveFunctionInterface(const size_t Dimension,
  * @param[in] Tolerance
  *     Non-negative bound on the stopping quantity of the search, the residual
  *     |f(Result)| for the root finders of the module. A negative or NaN value
- *     is a rejection.
+ *     is a rejection. An infinite Tolerance is accepted: the first stopping
+ *     test is satisfied the first time it is reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -135,7 +137,8 @@ RootFindingProcedureInterface(const size_t               Dimension,
  * @param[in] Tolerance
  *     Non-negative bound on the stopping quantity of the search, the width of
  *     the bracket for the segment minimizers of the module. A negative or NaN
- *     value is a rejection.
+ *     value is a rejection. An infinite Tolerance is accepted: the first
+ *     stopping test is satisfied the first time it is reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -221,7 +224,9 @@ MinimizationProcedureInterface(const size_t               Dimension,
  *
  * @param[in] Tolerance
  *     Non-negative bound on the residual |f(Result)|, checked at every
- *     midpoint. A negative or NaN value is a rejection.
+ *     midpoint. A negative or NaN value is a rejection. An infinite Tolerance
+ *     is accepted: the first stopping test is satisfied the first time it is
+ *     reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -310,7 +315,8 @@ RootFindingProcedureInterface BisectionRootFinding;
  *
  * @param[in] Tolerance
  *     Non-negative bound on the width of the bracket. A negative or NaN value
- *     is a rejection.
+ *     is a rejection. An infinite Tolerance is accepted: the first
+ *     stopping test is satisfied the first time it is reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -394,7 +400,9 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  *
  * @param[in] Tolerance
  *     Non-negative bound on the residual |f(Result)|, checked at every
- *     estimate. A negative or NaN value is a rejection.
+ *     estimate. A negative or NaN value is a rejection. An infinite Tolerance
+ *     is accepted: the first stopping test is satisfied the first time it is
+ *     reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -441,13 +449,14 @@ RootFindingProcedureInterface BrentRootFinding;
  * -------------------------------------------------------------------------
  *
  * The Brent method: the parabola through the best point x and the two which
- * precede it, w and v, whose vertex is evaluated when it lies inside the
- * bracket and is nearer to x than the step which produced w, and otherwise the
- * golden-section step d = c * e, with c = (3 - sqrt(5)) / 2, towards the
- * larger part of the bracket. The parabola is replaced by another as soon as
- * the objective departs from it. A point of the segment is the convex
- * combination (1 - t) * LeftPivot + t * RightPivot, so neither the points nor
- * the width can overflow.
+ * precede it, w and v, whose vertex is evaluated when it lies strictly inside
+ * the bracket and is nearer to x than the step which produced w, and
+ * otherwise the golden-section step d = c * e, with c = (3 - sqrt(5)) / 2,
+ * towards the larger part of the bracket. A vertex on an end of the bracket
+ * or on x is rejected like one outside it. The parabola is replaced by
+ * another as soon as the objective departs from it. A point of the segment is
+ * the convex combination (1 - t) * LeftPivot + t * RightPivot, so neither the
+ * points nor the width can overflow.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -457,11 +466,12 @@ RootFindingProcedureInterface BrentRootFinding;
  * width, exactly as in GoldenSectionMinimization, so the worst case is that of
  * that search up to a small factor, while a smooth objective converges
  * superlinearly. The search stops at the first of a bracket within twice
- * Tolerance, a NaN value, a step which cannot move the estimate, and
- * MaxIterations, and in the first case the point lies within twice Tolerance
- * of a minimizer, because no step shorter than Tolerance is taken. The return
- * value separates the first three from the last, and Tolerance bounds the
- * width of the bracket, not the value.
+ * Tolerance, a NaN value, a bracket reduced to the resolution of the type
+ * around the estimate, where no representable point lies between it and either
+ * end, and MaxIterations, and in the first case the point lies within twice
+ * Tolerance of a minimizer, because no step shorter than Tolerance is taken.
+ * The return value separates the first three from the last, and Tolerance
+ * bounds the width of the bracket, not the value.
  *
  * @param[in] Dimension
  *     Number of components of the pivots and of Result. 0 is a valid no-op.
@@ -480,7 +490,8 @@ RootFindingProcedureInterface BrentRootFinding;
  *
  * @param[in] Tolerance
  *     Non-negative bound on the width of the bracket. A negative or NaN value
- *     is a rejection.
+ *     is a rejection. An infinite Tolerance is accepted: the first
+ *     stopping test is satisfied the first time it is reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be
@@ -570,7 +581,8 @@ MinimizationProcedureInterface BrentMinimization;
  *
  * @param[in] Tolerance
  *     Non-negative bound on the norm of the displacement of a sweep. A
- *     negative or NaN value is a rejection.
+ *     negative or NaN value is a rejection. An infinite Tolerance is accepted:
+ *     the first stopping test is satisfied the first time it is reached.
  *
  * @param[in] MinimizationProcedure
  *     Segment minimizer which performs the line searches, such as
@@ -678,7 +690,8 @@ bool PowellMinimization(const size_t                   Dimension,
  *
  * @param[in] Tolerance
  *     Non-negative bound on the poll size. A negative or NaN value is a
- *     rejection.
+ *     rejection. An infinite Tolerance is accepted: the first stopping test is
+ *     satisfied the first time it is reached.
  *
  * @param[out] Result
  *     Pointer to the Dimension doubles which receive the result. Must not be

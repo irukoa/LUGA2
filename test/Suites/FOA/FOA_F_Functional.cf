@@ -7,6 +7,8 @@ module TestObjectives
   use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
                                          C_SIZE_T
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, &
+                                           IEEE_NEGATIVE_INF, &
+                                           IEEE_POSITIVE_INF, &
                                            IEEE_QUIET_NAN, &
                                            IEEE_VALUE
   use FunctionalOptimizationAlgorithms, only: BisectionRootFinding, &
@@ -46,6 +48,7 @@ module TestObjectives
   public :: SumObjective
   public :: OffsetObjective
   public :: StepObjective
+  public :: InfiniteStepObjective
   public :: HugeStepObjective
   public :: TinyStepObjective
   public :: UlpStepObjective
@@ -53,6 +56,9 @@ module TestObjectives
   public :: PartialNaNObjective
   public :: LowEdgeNaNObjective
   public :: RecordObjective
+  public :: RecordedVObjective
+  public :: AsymmetricVObjective
+  public :: SlopedVObjective
   public :: NullContextObjective
   public :: NestedObjective
   public :: SquareObjective
@@ -196,6 +202,21 @@ module TestObjectives
     if (EvaluationPoint(1) < 2.0_C_DOUBLE) Value = -1.0_C_DOUBLE
   end function StepObjective
 
+  !-Inf below 2, +Inf at and above 2: the same sign change as StepObjective,
+  !with infinite values which no arithmetic may turn into NaN.
+  function InfiniteStepObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    Value = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
+
+    if (EvaluationPoint(1) < 2.0_C_DOUBLE) &
+      Value = IEEE_VALUE(0.0_C_DOUBLE, IEEE_NEGATIVE_INF)
+  end function InfiniteStepObjective
+
   !Same sign change as StepObjective, with values whose product overflows.
   function HugeStepObjective(EvaluationPoint, UserContext) &
     result(Value)
@@ -309,6 +330,58 @@ module TestObjectives
 
     Value = EvaluationPoint(1) - 2.0_C_DOUBLE
   end function RecordObjective
+
+  !|x / huge - 0.9|, memorizing its argument like RecordObjective: a V-shaped
+  !objective over the whole range of the type, with its minimum at nine
+  !tenths of the largest value and no intermediate quantity which overflows.
+  function RecordedVObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    RecordedCount = RecordedCount + 1
+    if (RecordedCount <= RecordLimit) then
+      RecordedPoints(RecordedCount) = EvaluationPoint(1)
+    endif
+
+    Value = abs(EvaluationPoint(1) / huge(1.0_C_DOUBLE) - 0.9_C_DOUBLE)
+  end function RecordedVObjective
+
+  !A strictly unimodal V with its minimum at 0.8, slope 1 on the left and 6.7
+  !on the right: the parabola through three points proposes an end of the
+  !bracket while the bracket is still wide.
+  function AsymmetricVObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    if (EvaluationPoint(1) <= 0.8_C_DOUBLE) then
+      Value = 0.8_C_DOUBLE - EvaluationPoint(1)
+    else
+      Value = 6.7_C_DOUBLE * (EvaluationPoint(1) - 0.8_C_DOUBLE)
+    endif
+  end function AsymmetricVObjective
+
+  !A strictly unimodal V with its minimum at 0.4, slope 1 on the left and 4 on
+  !the right: the parabola through three points has its vertex on the estimate
+  !while the bracket is still wide.
+  function SlopedVObjective(EvaluationPoint, UserContext) &
+    result(Value)
+    real(C_DOUBLE),  intent(in)                       :: EvaluationPoint(:)
+    class(*),        intent(inout), optional, pointer :: UserContext
+
+    real(C_DOUBLE) :: Value
+
+    if (EvaluationPoint(1) <= 0.4_C_DOUBLE) then
+      Value = 0.4_C_DOUBLE - EvaluationPoint(1)
+    else
+      Value = 4.0_C_DOUBLE * (EvaluationPoint(1) - 0.4_C_DOUBLE)
+    endif
+  end function SlopedVObjective
 
   !Notices whether the context reached it.
   function NullContextObjective(EvaluationPoint, UserContext) &
@@ -2995,6 +3068,202 @@ TEST_E(FOAFortranMinimumOverflowEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(FOAFortranMinimumHugeBracketEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_GET_FLAG, &
+                                           IEEE_OVERFLOW, &
+                                           IEEE_SET_FLAG
+  use TestObjectives, only: RecordedCount, &
+                            RecordedVObjective, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: GoldenSectionMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Minimum(1), Tolerance, &
+                       Minimizer
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Overflow
+  logical           :: Converged
+
+  !The segment spans twice the range of the type, so its length is only
+  !measurable as half of it, and a tolerance equal to the largest value of the
+  !type covers that half: the midpoint of the segment is nine tenths of a
+  !value away from the minimum, so the search cannot stop before it evaluates.
+  LeftPivot     = -huge(1.0_C_DOUBLE)
+  RightPivot    =  huge(1.0_C_DOUBLE)
+  Tolerance     =  huge(1.0_C_DOUBLE)
+  Minimizer     =  0.9_C_DOUBLE * huge(1.0_C_DOUBLE)
+  MaxIterations = 200_C_SIZE_T
+
+  call ResetRecords()
+  call IEEE_SET_FLAG(IEEE_OVERFLOW, .false.)
+
+  Minimum = GoldenSectionMinimization(LeftPivot         = LeftPivot, &
+                                      RightPivot        = RightPivot, &
+                                      ObjectiveFunction = RecordedVObjective, &
+                                      MaxIterations     = MaxIterations, &
+                                      Tolerance         = Tolerance, &
+                                      Converged         = Converged)
+  ASSERT(Converged)
+
+  call IEEE_GET_FLAG(IEEE_OVERFLOW, Overflow)
+
+  ASSERT(.not.Overflow)
+  ASSERT(RecordedCount > 0)
+  ASSERT(abs(Minimum(1) - Minimizer) <= Tolerance / 2.0_C_DOUBLE)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranBisectionInfiniteValueEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_GET_FLAG, &
+                                           IEEE_INVALID, &
+                                           IEEE_IS_NAN, &
+                                           IEEE_SET_FLAG
+  use TestObjectives, only: InfiniteStepObjective
+  use FunctionalOptimizationAlgorithms, only: BisectionRootFinding, &
+                                              BrentRootFinding
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Root(1), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Invalid
+  logical           :: Converged
+
+  !The objective changes sign at 2 between -Inf and +Inf: both searches read
+  !the sign of the pair like the sign of any other, and neither the bisection
+  !nor the interpolation turns the infinities into NaN.
+  LeftPivot     = 0.0_C_DOUBLE
+  RightPivot    = 4.0_C_DOUBLE
+  MaxIterations = 200_C_SIZE_T
+  Tolerance     = 0.0_C_DOUBLE
+
+  call IEEE_SET_FLAG(IEEE_INVALID, .false.)
+
+  Root = BisectionRootFinding(LeftPivot         = LeftPivot, &
+                              RightPivot        = RightPivot, &
+                              ObjectiveFunction = InfiniteStepObjective, &
+                              MaxIterations     = MaxIterations, &
+                              Tolerance         = Tolerance, &
+                              Converged         = Converged)
+  ASSERT(Converged)
+  ASSERT(.not.IEEE_IS_NAN(Root(1)))
+  ASSERT(abs(Root(1) - 2.0_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+
+  Root = BrentRootFinding(LeftPivot         = LeftPivot, &
+                          RightPivot        = RightPivot, &
+                          ObjectiveFunction = InfiniteStepObjective, &
+                          MaxIterations     = MaxIterations, &
+                          Tolerance         = Tolerance, &
+                          Converged         = Converged)
+  ASSERT(Converged)
+  ASSERT(.not.IEEE_IS_NAN(Root(1)))
+  ASSERT(abs(Root(1) - 2.0_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+
+  call IEEE_GET_FLAG(IEEE_INVALID, Invalid)
+
+  ASSERT(.not.Invalid)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranBisectionInfiniteToleranceEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_POSITIVE_INF, &
+                                           IEEE_VALUE
+  use TestObjectives, only: RecordObjective, &
+                            RecordedCount, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: BisectionRootFinding
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Root(1), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Converged
+
+  !An infinite tolerance is accepted, and the residual test it feeds is
+  !satisfied at the first midpoint: the two pivots are the only other points
+  !the search evaluates before it stops.
+  LeftPivot     = 0.0_C_DOUBLE
+  RightPivot    = 4.0_C_DOUBLE
+  Tolerance     = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
+  MaxIterations = 200_C_SIZE_T
+
+  call ResetRecords()
+
+  Root = BisectionRootFinding(LeftPivot         = LeftPivot, &
+                              RightPivot        = RightPivot, &
+                              ObjectiveFunction = RecordObjective, &
+                              MaxIterations     = MaxIterations, &
+                              Tolerance         = Tolerance, &
+                              Converged         = Converged)
+  ASSERT(Converged)
+
+  ASSERT(abs(Root(1) - 2.0_C_DOUBLE) <= 0.0_C_DOUBLE)
+  ASSERT(RecordedCount == 3)
+
+#endif
+END_TEST_E
+
+TEST_E(FOAFortranGoldenSectionInfiniteToleranceEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_POSITIVE_INF, &
+                                           IEEE_VALUE
+  use TestObjectives, only: RecordedCount, &
+                            RecordedSquareObjective, &
+                            ResetRecords
+  use FunctionalOptimizationAlgorithms, only: GoldenSectionMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Minimum(1), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Converged
+
+  !An infinite tolerance is accepted, and the bracket test it feeds is
+  !satisfied before the first evaluation: the midpoint of the segment is the
+  !answer, and no point of the segment is evaluated.
+  LeftPivot     = 0.0_C_DOUBLE
+  RightPivot    = 4.0_C_DOUBLE
+  Tolerance     = IEEE_VALUE(0.0_C_DOUBLE, IEEE_POSITIVE_INF)
+  MaxIterations = 200_C_SIZE_T
+
+  call ResetRecords()
+
+  Minimum = GoldenSectionMinimization(LeftPivot         = LeftPivot, &
+                                      RightPivot        = RightPivot, &
+                                      ObjectiveFunction = RecordedSquareObjective, &
+                                      MaxIterations     = MaxIterations, &
+                                      Tolerance         = Tolerance, &
+                                      Converged         = Converged)
+  ASSERT(Converged)
+
+  ASSERT(abs(Minimum(1) - 2.0_C_DOUBLE) <= 0.0_C_DOUBLE)
+  ASSERT(RecordedCount == 0)
+
+#endif
+END_TEST_E
+
 TEST_E(FOAFortranBisectionOverflowEdgeCase)
 #ifdef TSD_FORTRAN_IMPL
 
@@ -3455,6 +3724,52 @@ TEST_E(FOAFortranBrentNonUnimodalEdgeCase)
 END_TEST_E
 
 
+
+TEST_E(FOAFortranBrentAsymmetricVEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+
+  use, intrinsic :: ISO_C_BINDING, only: C_DOUBLE, &
+                                         C_SIZE_T
+  use TestObjectives, only: AsymmetricVObjective, &
+                            SlopedVObjective
+  use FunctionalOptimizationAlgorithms, only: BrentMinimization
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  real(C_DOUBLE)    :: LeftPivot(1), RightPivot(1), Minimum(1), Tolerance
+  integer(C_SIZE_T) :: MaxIterations
+  logical           :: Converged
+
+  !The parabola proposes an end of the bracket, and the guard must not take it
+  !for convergence: a golden-section step still moves towards the minimum.
+  LeftPivot     = 0.0_C_DOUBLE
+  RightPivot    = 1.0_C_DOUBLE
+  MaxIterations = 200_C_SIZE_T
+  Tolerance     = 0.0_C_DOUBLE
+
+  Minimum = BrentMinimization(LeftPivot         = LeftPivot, &
+                              RightPivot        = RightPivot, &
+                              ObjectiveFunction = AsymmetricVObjective, &
+                              MaxIterations     = MaxIterations, &
+                              Tolerance         = Tolerance, &
+                              Converged         = Converged)
+  ASSERT(Converged)
+  ASSERT(abs(Minimum(1) - 0.8_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+
+  !The vertex of the parabola falls on the estimate itself, which is likewise
+  !not a resolution of the bracket.
+  Minimum = BrentMinimization(LeftPivot         = LeftPivot, &
+                              RightPivot        = RightPivot, &
+                              ObjectiveFunction = SlopedVObjective, &
+                              MaxIterations     = MaxIterations, &
+                              Tolerance         = Tolerance, &
+                              Converged         = Converged)
+  ASSERT(Converged)
+  ASSERT(abs(Minimum(1) - 0.4_C_DOUBLE) <= 1.0E-12_C_DOUBLE)
+
+#endif
+END_TEST_E
 
 TEST_E(FOAFortranBrentEmptySpaceEdgeCase)
 #ifdef TSD_FORTRAN_IMPL
@@ -5990,6 +6305,10 @@ TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranMinimumIterationCapAccuracyEdgeCase,
            FOAFortranExtremePivotEdgeCase,
            FOAFortranMinimumOverflowEdgeCase,
+           FOAFortranMinimumHugeBracketEdgeCase,
+           FOAFortranBisectionInfiniteValueEdgeCase,
+           FOAFortranBisectionInfiniteToleranceEdgeCase,
+           FOAFortranGoldenSectionInfiniteToleranceEdgeCase,
            FOAFortranBisectionOverflowEdgeCase,
            FOAFortranMinimumCollapsedBracketEdgeCase,
            FOAFortranNonUnimodalEdgeCase,
@@ -6006,6 +6325,7 @@ TEST_SUITE(FOAFortranFunctionalEdgeCaseSuite,
            FOAFortranBrentNaNEncounteredEdgeCase,
            FOAFortranBrentFlatObjectiveEdgeCase,
            FOAFortranBrentNonUnimodalEdgeCase,
+           FOAFortranBrentAsymmetricVEdgeCase,
            FOAFortranBrentOverflowEdgeCase,
            FOAFortranPowellCreaseAccuracyEdgeCase,
            FOAFortranMadsCreaseAccuracyEdgeCase,

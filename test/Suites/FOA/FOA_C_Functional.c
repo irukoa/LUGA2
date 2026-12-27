@@ -39,6 +39,56 @@ static double RecordingObjective(const size_t Dimension,
   return EvaluationPoint[0] - (double)2.0;
 }
 
+// |x / DBL_MAX - 0.9|, recording its argument like RecordingObjective: a
+// V-shaped objective over the whole range of the type, with its minimum at
+// nine tenths of the largest value and no intermediate quantity which
+// overflows.
+static double RecordedVObjective(const size_t Dimension,
+                                 const double EvaluationPoint[Dimension],
+                                 void        *UserContext) {
+  (void)Dimension;
+  (void)UserContext;
+
+  if (RecordedCount < FOA_RecordLimit) {
+    RecordedPoints[RecordedCount] = EvaluationPoint[0];
+  }
+  RecordedCount++;
+
+  return fabs(EvaluationPoint[0] / DBL_MAX - (double)0.9);
+}
+
+// A strictly unimodal V with its minimum at 0.8, slope 1 on the left and 6.7
+// on the right: the parabola through three points proposes an end of the
+// bracket while the bracket is still wide.
+static double AsymmetricVObjective(const size_t Dimension,
+                                   const double EvaluationPoint[Dimension],
+                                   void        *UserContext) {
+  (void)Dimension;
+  (void)UserContext;
+
+  if (EvaluationPoint[0] <= (double)0.8) {
+    return (double)0.8 - EvaluationPoint[0];
+  }
+
+  return (double)6.7 * (EvaluationPoint[0] - (double)0.8);
+}
+
+// A strictly unimodal V with its minimum at 0.4, slope 1 on the left and 4 on
+// the right: the parabola through three points has its vertex on the estimate
+// while the bracket is still wide.
+static double SlopedVObjective(const size_t Dimension,
+                               const double EvaluationPoint[Dimension],
+                               void        *UserContext) {
+  (void)Dimension;
+  (void)UserContext;
+
+  if (EvaluationPoint[0] <= (double)0.4) {
+    return (double)0.4 - EvaluationPoint[0];
+  }
+
+  return (double)4.0 * (EvaluationPoint[0] - (double)0.4);
+}
+
 // x^2 - 1, whose zeros are -1 and 1.
 static double QuadraticObjective(const size_t Dimension,
                                  const double EvaluationPoint[Dimension],
@@ -101,6 +151,18 @@ static double StepObjective(const size_t Dimension,
   (void)UserContext;
 
   return EvaluationPoint[0] < (double)2.0 ? (double)-1.0 : (double)1.0;
+}
+
+// -Inf below 2, +Inf at and above 2: the same sign change as StepObjective,
+// with infinite values which no arithmetic may turn into NaN.
+static double InfiniteStepObjective(const size_t Dimension,
+                                    const double EvaluationPoint[Dimension],
+                                    void        *UserContext) {
+  (void)Dimension;
+  (void)UserContext;
+
+  return EvaluationPoint[0] < (double)2.0 ? (double)-INFINITY
+                                          : (double)INFINITY;
 }
 
 // Same sign change as StepObjective, with values whose product overflows.
@@ -1078,6 +1140,94 @@ TEST(FOAMinimumOverflowEdgeCase) {
   ASSERT(fabs(Minimum[0]) <= DBL_EPSILON * DBL_MAX);
 }
 
+// The segment spans twice the range of the type: a tolerance equal to the
+// largest value of the type covers half of it, and the midpoint of the segment
+// is nine tenths of a value away from the minimum, so the search cannot stop
+// before it evaluates.
+TEST(FOAMinimumHugeBracketEdgeCase) {
+  double       A[1] = {(double)-DBL_MAX}, B[1] = {(double)DBL_MAX};
+  double       Minimum[1];
+  const double Minimizer     = (double)0.9 * DBL_MAX;
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)DBL_MAX;
+  bool         Converged;
+
+  ResetRecording();
+  feclearexcept(FE_OVERFLOW);
+
+  Converged = GoldenSectionMinimization(
+      1, A, B, RecordedVObjective, MaxIterations, Tolerance, Minimum, NULL);
+  ASSERT(Converged);
+
+  ASSERT(fetestexcept(FE_OVERFLOW) == 0);
+  ASSERT(RecordedCount > 0);
+  ASSERT(fabs(Minimum[0] - Minimizer) <= Tolerance / (double)2.0);
+}
+
+// The objective changes sign at 2 between -Inf and +Inf: the search reads the
+// sign of the pair like the sign of any other, and it forms no NaN from the
+// infinities.
+TEST(FOABisectionInfiniteValueEdgeCase) {
+  double       A[1] = {(double)0.0}, B[1] = {(double)4.0}, Root[1];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)0.0;
+  bool         Converged;
+
+  feclearexcept(FE_INVALID);
+
+  Converged = BisectionRootFinding(1, A, B, InfiniteStepObjective,
+                                   MaxIterations, Tolerance, Root, NULL);
+  ASSERT(Converged);
+  ASSERT(!isnan(Root[0]));
+  ASSERT(fabs(Root[0] - (double)2.0) <= 1.0E-12);
+
+  Converged = BrentRootFinding(1, A, B, InfiniteStepObjective, MaxIterations,
+                               Tolerance, Root, NULL);
+  ASSERT(Converged);
+  ASSERT(!isnan(Root[0]));
+  ASSERT(fabs(Root[0] - (double)2.0) <= 1.0E-12);
+
+  ASSERT(fetestexcept(FE_INVALID) == 0);
+}
+
+// An infinite tolerance is accepted, and the residual test it feeds is
+// satisfied at the first midpoint: the two pivots are the only other points
+// the search evaluates before it stops.
+TEST(FOABisectionInfiniteToleranceEdgeCase) {
+  double       A[1] = {(double)0.0}, B[1] = {(double)4.0}, Root[1];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)INFINITY;
+  bool         Converged;
+
+  ResetRecording();
+
+  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                   Tolerance, Root, NULL);
+  ASSERT(Converged);
+
+  ASSERT(Root[0] == (double)2.0);
+  ASSERT(RecordedCount == 3);
+}
+
+// An infinite tolerance is accepted, and the bracket test it feeds is
+// satisfied before the first evaluation: the midpoint of the segment is the
+// answer, and no point of the segment is evaluated.
+TEST(FOAGoldenSectionInfiniteToleranceEdgeCase) {
+  double       A[1] = {(double)0.0}, B[1] = {(double)4.0}, Minimum[1];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)INFINITY;
+  bool         Converged;
+
+  ResetRecording();
+
+  Converged = GoldenSectionMinimization(
+      1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
+  ASSERT(Converged);
+
+  ASSERT(Minimum[0] == (double)2.0);
+  ASSERT(RecordedCount == 0);
+}
+
 // Two pivots of enormous size with the same sign: their sum overflows, so the
 // midpoint must be formed from their halves. The zero of the objective is that
 // midpoint, which the search returns at once.
@@ -1958,8 +2108,10 @@ TEST(FOABrentMinimumIterationCapAccuracyEdgeCase) {
   ASSERT(Minimum[0] == (double)2.0);
 }
 
-// A parabola is fitted exactly by the three estimates, so the search stops as
-// soon as the step can no longer move the estimate, well inside the cap.
+// A parabola is fitted exactly by the three estimates, so the search reaches
+// the minimum itself in four evaluations. A zero parabolic step is not a
+// reason to stop while the bracket is wide, so the search narrows the bracket
+// to the resolution of the type and keeps the exact minimum.
 TEST(FOABrentMinimumParabolicConvergenceEdgeCase) {
   double       A[1] = {(double)0.0}, B[1] = {(double)4.0}, Minimum[1];
   const size_t MaxIterations = 200;
@@ -1972,7 +2124,8 @@ TEST(FOABrentMinimumParabolicConvergenceEdgeCase) {
                                 MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
-  ASSERT(RecordedCount == 4);
+  ASSERT(RecordedCount > (size_t)4);
+  ASSERT(RecordedCount < MaxIterations);
   ASSERT(Minimum[0] == (double)1.0);
 }
 
@@ -2115,6 +2268,27 @@ TEST(FOABrentMinimumNonUnimodalEdgeCase) {
 
   ASSERT(fabs(Minimum[0] - (double)2.5) <= (double)1.0E-6);
   ASSERT(DeceptiveObjective(1, &Minimum[0], NULL) > (double)-1.0E-3);
+}
+
+// Strictly unimodal V objectives whose parabola proposes an end of the bracket
+// or the estimate itself while the bracket is wide: the search falls back to
+// golden-section steps and reaches the minimum instead of reporting false
+// convergence.
+TEST(FOABrentMinimumAsymmetricVEdgeCase) {
+  double       A[1] = {(double)0.0}, B[1] = {(double)1.0}, Minimum[1];
+  const size_t MaxIterations = 200;
+  const double Tolerance     = (double)0.0;
+  bool         Converged;
+
+  Converged = BrentMinimization(1, A, B, AsymmetricVObjective, MaxIterations,
+                                Tolerance, Minimum, NULL);
+  ASSERT(Converged);
+  ASSERT(fabs(Minimum[0] - (double)0.8) <= (double)1.0E-12);
+
+  Converged = BrentMinimization(1, A, B, SlopedVObjective, MaxIterations,
+                                Tolerance, Minimum, NULL);
+  ASSERT(Converged);
+  ASSERT(fabs(Minimum[0] - (double)0.4) <= (double)1.0E-12);
 }
 
 // Pivots of enormous size and opposite sign: the points of the segment are
@@ -2289,6 +2463,10 @@ TEST_SUITE(FOACFunctionalEdgeCaseSuite,
            FOAMinimumIterationCapAccuracyEdgeCase,
            FOAExtremePivotEdgeCase,
            FOAMinimumOverflowEdgeCase,
+           FOAMinimumHugeBracketEdgeCase,
+           FOABisectionInfiniteValueEdgeCase,
+           FOABisectionInfiniteToleranceEdgeCase,
+           FOAGoldenSectionInfiniteToleranceEdgeCase,
            FOARootOverflowEdgeCase,
            FOAMinimumCollapsedBracketEdgeCase,
            FOANonUnimodalEdgeCase,
@@ -2311,6 +2489,7 @@ TEST_SUITE(FOACFunctionalEdgeCaseSuite,
            FOABrentMinimumFlatObjectiveEdgeCase,
            FOABrentMinimumAtPivotEdgeCase,
            FOABrentMinimumNonUnimodalEdgeCase,
+           FOABrentMinimumAsymmetricVEdgeCase,
            FOABrentMinimumExtremePivotEdgeCase,
            FOABrentMinimumOverflowEdgeCase,
            FOABrentMinimumNaNObjectiveEdgeCase,
