@@ -6,4 +6,4 @@ $(OBJ)/%.o: $(DIR)/%.c | $(OBJ)
 		$(info $(call cls,C Object: $<)) $(CC) $(CFLAGS) $(INC) $(DEFS) -c $< -o $@
 
 $(OBJ)/%.d: $(DIR)/%.c | $(OBJ)
-		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(OBJ) > $@ || $(RM) $@
+		$(info $(call cls,Dependency: $<)) $(DEPSCRIPT) $< $(OBJ) > $@

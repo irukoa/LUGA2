@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 File="$1"
 Dir="$2"
 shift 2
