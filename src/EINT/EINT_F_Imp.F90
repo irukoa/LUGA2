@@ -75,8 +75,12 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     endif
 
     if (present(Base)) then
-      if (IsPrime(Base)) then
-        LocalBase = Base
+      if ((Base >= 2_sk) .and. (Base <= ArraySize - 1_sk)) then
+        if (IsPrime(Base)) then
+          LocalBase = Base
+        else
+          LocalBase = 2_sk
+        endif
       else
         LocalBase = 2_sk
       endif
@@ -132,8 +136,12 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     endif
 
     if (present(Base)) then
-      if (IsPrime(Base)) then
-        LocalBase = Base
+      if ((Base >= 2_sk) .and. (Base <= ArraySize - 1_sk)) then
+        if (IsPrime(Base)) then
+          LocalBase = Base
+        else
+          LocalBase = 2_sk
+        endif
       else
         LocalBase = 2_sk
       endif
@@ -174,7 +182,6 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
     real(rk)    :: Beta
     real(rk)    :: BetaPower
     real(rk)    :: Entry
-    real(rk)    :: Work(size(Approximations, kind = sk))
     integer(sk) :: i, j
 
     ExtrapolationDriver = 0.0_rk
@@ -199,45 +206,56 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
 
     if (any(.not.IEEE_IS_FINITE(Approximations))) return
 
-    Work = Approximations
-    do i = 2_sk, ApproximationCount
-      BetaPower = Beta**(i - 1_sk)
-      !A power out of range leaves the answer NaN, like a rejection.
-      if (.not.IEEE_IS_FINITE(BetaPower)) return
-      if (BetaPower <= 0.0_rk) return
+    block
+      real(rk) :: Work(ApproximationCount)
 
-      do j = 1_sk, ApproximationCount - i + 1_sk
-        Entry = Work(j)
-        !The middle form is stable near BetaPower = 1; if it overflows, the
-        !direct or scaled form recovers a finite exact entry.
-        if (BetaPower < 0.5_rk) then
-          Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
-            (1.0_rk - BetaPower)
-        elseif (BetaPower <= 2.0_rk) then
-          Work(j) = Work(j + 1_sk) + &
-            (Entry - Work(j + 1_sk)) / (1.0_rk - BetaPower)
-          if (.not.IEEE_IS_FINITE(Work(j))) then
-            if (BetaPower < 1.0_rk) then
-              Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
-                (1.0_rk - BetaPower)
-            else
-              Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
-                (1.0_rk / BetaPower - 1.0_rk)
-            endif
+      Work = Approximations
+      do i = 2_sk, ApproximationCount
+        BetaPower = Beta**(i - 1_sk)
+        !A power out of range leaves the answer NaN, like a rejection.
+        if (.not.IEEE_IS_FINITE(BetaPower)) return
+        if (BetaPower <= 0.0_rk) return
+
+        do j = 1_sk, ApproximationCount - i + 1_sk
+          Entry = Work(j)
+          !Equal neighbours extrapolate to themselves: the formula would
+          !round a constant sequence, and near HUGE it saturates.
+          if ((Entry <= Work(j + 1_sk)) .and. &
+              (Entry >= Work(j + 1_sk))) then
+            Work(j) = Entry
+            cycle
           endif
-        else
-          Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
-            (1.0_rk / BetaPower - 1.0_rk)
-        endif
-        !A non-finite table entry is returned as it is.
-        if (.not.IEEE_IS_FINITE(Work(j))) then
-          ExtrapolationDriver = Work(j)
-          return
-        endif
+          !The middle form is stable near BetaPower = 1; if it overflows, the
+          !direct or scaled form recovers a finite exact entry.
+          if (BetaPower < 0.5_rk) then
+            Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
+              (1.0_rk - BetaPower)
+          elseif (BetaPower <= 2.0_rk) then
+            Work(j) = Work(j + 1_sk) + &
+              (Entry - Work(j + 1_sk)) / (1.0_rk - BetaPower)
+            if (.not.IEEE_IS_FINITE(Work(j))) then
+              if (BetaPower < 1.0_rk) then
+                Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
+                  (1.0_rk - BetaPower)
+              else
+                Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
+                  (1.0_rk / BetaPower - 1.0_rk)
+              endif
+            endif
+          else
+            Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
+              (1.0_rk / BetaPower - 1.0_rk)
+          endif
+          !A non-finite table entry is returned as it is.
+          if (.not.IEEE_IS_FINITE(Work(j))) then
+            ExtrapolationDriver = Work(j)
+            return
+          endif
+        enddo
       enddo
-    enddo
 
-    ExtrapolationDriver = Work(1_sk)
+      ExtrapolationDriver = Work(1_sk)
+    end block
   end procedure ExtrapolationDriver
 
 end submodule EINT_F_Implementation

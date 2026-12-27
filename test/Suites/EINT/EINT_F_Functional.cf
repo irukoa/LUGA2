@@ -948,3 +948,102 @@ TEST_SUITE(EINTFortranExtrapolationDriverStructuralSuite,
            EINTFortranExtrapolationDriverNearUnityBetaStructural,
            EINTFortranExtrapolationDriverSaturatingBetaStructural);
 #endif
+
+TEST_E(EINTFortranConstantLargeBaseAccuracy)
+#ifdef TSD_FORTRAN_IMPL
+  use ExtrapolationIntegration, only: EINT, EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(7), Expected, Serial, Parallel
+
+  !A constant sequence of large samples with Beta = 9 (Base = 3, outside
+  ![0.5, 2]): the extrapolated answer is the constant itself, not a rounded
+  !value near HUGE.
+  Expected = huge(1.0_rk) / 8.0_rk
+  Array    = Expected
+
+  Serial   = EINT(Array = Array, Base = 3_sk)
+  Parallel = EINT_P(Array = Array, Base = 3_sk)
+
+  ASSERT(abs(Serial - Expected) <= 0.0_rk)
+  ASSERT(abs(Parallel - Expected) <= 0.0_rk)
+#endif
+END_TEST_E
+
+TEST_E(EINTFortranSampledNaNEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_NAN, IEEE_QUIET_NAN, &
+                                           IEEE_VALUE
+  use ExtrapolationIntegration, only: EINT, EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: Array(5), Single(1), Result
+
+  Array       = [1.0_rk, 2.0_rk, 3.0_rk, 4.0_rk, 5.0_rk]
+  Array(3)    = IEEE_VALUE(0.0_rk, IEEE_QUIET_NAN)
+  Single(1)   = IEEE_VALUE(0.0_rk, IEEE_QUIET_NAN)
+
+  !A sampled NaN makes its level NaN, and that NaN is the answer.
+  Result = EINT(Array = Array, Base = 2_sk)
+  ASSERT(IEEE_IS_NAN(Result))
+
+  Result = EINT_P(Array = Array, Base = 2_sk)
+  ASSERT(IEEE_IS_NAN(Result))
+
+  !A single NaN sample is returned as it is.
+  Result = EINT(Array = Single)
+  ASSERT(IEEE_IS_NAN(Result))
+
+  Result = EINT_P(Array = Single)
+  ASSERT(IEEE_IS_NAN(Result))
+#endif
+END_TEST_E
+
+TEST_E(EINTFortranHugeBaseEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use ExtrapolationIntegration, only: EINT, EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk    = C_DOUBLE
+  integer, parameter :: sk    = C_SIZE_T
+  integer, parameter :: Count = 9
+
+  real(rk)            :: Array(Count), Reference, Result
+  real(rk), parameter :: Tolerance = epsilon(1.0_rk) * 10
+  integer(sk)         :: i
+
+  do i = 1, Count
+    Array(i) = (real(i - 1_sk, rk) / real(Count - 1_sk, rk))**4
+  enddo
+  Reference = EINT(Array = Array, Base = 2_sk)
+
+  !A Base larger than N - 1 cannot divide N - 1: it is invalid, replaced by 2
+  !without a primality walk to its root.
+  Result = EINT(Array = Array, Base = huge(0_C_SIZE_T))
+  ASSERT(abs(Result - Reference) <= Tolerance)
+
+  Result = EINT_P(Array = Array, Base = huge(0_C_SIZE_T))
+  ASSERT(abs(Result - Reference) <= Tolerance)
+#endif
+END_TEST_E
+
+#ifdef TSD_KERNEL
+TEST_SUITE(EINTFortranEdgeCaseSuite,
+           EINTFortranSampledNaNEdgeCase,
+           EINTFortranHugeBaseEdgeCase);
+
+TEST_SUITE(EINTFortranAccuracySuite,
+           EINTFortranConstantLargeBaseAccuracy);
+#endif

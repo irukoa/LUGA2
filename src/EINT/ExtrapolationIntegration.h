@@ -37,7 +37,8 @@
  * The argument Base controls the extrapolation structure:
  *
  * - Base = p, where p is a prime number.
- * - If Base is not provided or invalid, Base = 2 is used.
+ * - If Base is not provided or invalid, Base = 2 is used. A Base larger than
+ *   N - 1 cannot divide N - 1 and is invalid.
  *
  * The convergence behavior depends on the factorization of (N - 1):
  *
@@ -54,7 +55,8 @@
  *
  *     O(h^(2 * (n_p + 1))),
  *
- * where n_p is the highest exponent of Base dividing (N - 1).
+ * where n_p is the highest exponent of the base actually used (Base, or 2
+ * when Base is invalid) dividing (N - 1).
  *
  * The arithmetic is that of the type. The endpoint average is formed from
  * the halves of its ends and cannot overflow, and every trapezoidal level
@@ -76,8 +78,8 @@
  *     Number of samples in Array. It must not exceed HUGE(0_C_SIZE_T).
  *
  * @param[in] Array
- *     Function values f(x_i) sampled on a uniform grid.
- *     Must contain Count elements.
+ *     Function values f(x_i) sampled on a uniform grid. Must not be NULL and
+ *     must contain Count elements; may be NULL when Count is zero.
  *
  * @param[in] Base
  *     Extrapolation base. Must be a prime number.
@@ -113,8 +115,8 @@ double EINT(const size_t Count,
  *     Number of samples in Array. It must not exceed HUGE(0_C_SIZE_T).
  *
  * @param[in] Array
- *     Function values f(x_i) sampled on a uniform grid.
- *     Must contain Count elements.
+ *     Function values f(x_i) sampled on a uniform grid. Must not be NULL and
+ *     must contain Count elements; may be NULL when Count is zero.
  *
  * @param[in] Base
  *     Extrapolation base. Must be a prime number.
