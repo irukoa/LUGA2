@@ -8,7 +8,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
   implicit none
 
   interface
-    pure subroutine FreeMAC(OpaqueHandle) &
+    subroutine FreeMAC(OpaqueHandle) &
       bind(C, name="FreeMAC")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
@@ -16,7 +16,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
   end interface
 
   interface
-    pure function NewMAC(Rank, Shape, Layout) result(OpaqueHandle) &
+    function NewMAC(Rank, Shape, Layout) result(OpaqueHandle) &
       bind(C, name="NewMAC")
       import C_SIZE_T, C_PTR, MACLayout
       integer(C_SIZE_T),  intent(in), value :: Rank
