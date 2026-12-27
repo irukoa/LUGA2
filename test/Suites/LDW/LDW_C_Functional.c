@@ -226,6 +226,23 @@ TEST(LDWSVDZeroColumnCount) {
   ASSERT(Info == 0);
 }
 
+TEST(LDWSVDZeroDimensionPrecedence) {
+  double complex Matrix[1], UnitaryU[1], UnitaryVH[1];
+  double         SingularValues[1];
+  int            Info = 1;
+  Matrix[0]           = 0.0;
+  // A zero dimension decides the answer on its own: the other dimension is
+  // not range-checked, so an oversized one still leaves Info at 0.
+  SVDecomposition((size_t)0, (size_t)(INT_MAX) + (size_t)1, Matrix, UnitaryU,
+                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  ASSERT(Info == 0);
+
+  Info = 1;
+  SVDecomposition((size_t)(INT_MAX) + (size_t)1, (size_t)0, Matrix, UnitaryU,
+                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  ASSERT(Info == 0);
+}
+
 TEST(LDWSVDNullMatrix) {
   double complex UnitaryU[1], UnitaryVH[1];
   double         SingularValues[1];
@@ -343,6 +360,7 @@ TEST(LDWSVDWrappedColumnCount) {
 TEST_SUITE(LDWSVDEdgeCaseSuite,
            LDWSVDZeroCount,
            LDWSVDZeroColumnCount,
+           LDWSVDZeroDimensionPrecedence,
            LDWSVDNullMatrix,
            LDWSVDNullUnitaryU,
            LDWSVDNullSingularValues,
@@ -1483,6 +1501,54 @@ TEST(LDWGeneralizedSchurOptionalEigenvalues) {
   ASSERT(Info == 0);
 }
 
+// SingularValues is optional: omitting it must not change the two unitary
+// factors or the status. A scaled identity has both singular values equal, so
+// the factors satisfy U * (2I) * VH = Matrix whatever order the values come in.
+TEST(LDWSVDOptionalSingularValues) {
+  const size_t Dimension = 2;
+  const double Tolerance = 100.0 * DBL_EPSILON;
+
+  double complex Matrix[Dimension * Dimension], Original[Dimension * Dimension];
+  double complex UnitaryU[Dimension * Dimension],
+      UnitaryVH[Dimension * Dimension];
+  double complex Sigma[Dimension * Dimension], Scaled[Dimension * Dimension],
+      Product[Dimension * Dimension];
+  int    Info;
+  size_t i;
+
+  Matrix[0] = 2.0; // (1, 1)
+  Matrix[1] = 0.0; // (2, 1)
+  Matrix[2] = 0.0; // (1, 2)
+  Matrix[3] = 2.0; // (2, 2)
+
+  for (i = 0; i < Dimension * Dimension; i++) {
+    Original[i] = Matrix[i];
+    Sigma[i]    = (i == 0 || i == 3) ? 2.0 : 0.0;
+  }
+
+  SVDecomposition(Dimension, Dimension, Matrix, UnitaryU, NULL, UnitaryVH,
+                  zgesdd_, &Info);
+  ASSERT(Info == 0);
+  if (Info != 0) {
+    return;
+  }
+
+  // Matrix is an input-only argument and must not be overwritten.
+  for (i = 0; i < Dimension * Dimension; i++) {
+    ASSERT(cabs(Matrix[i] - Original[i]) <= 0.0);
+  }
+
+  MultiplyMatricesGeneral(Dimension, Dimension, Dimension, UnitaryU, Sigma,
+                          Scaled);
+  MultiplyMatricesGeneral(Dimension, Dimension, Dimension, Scaled, UnitaryVH,
+                          Product);
+
+  // Congruence: Matrix = U * diag(2, 2) * VH.
+  for (i = 0; i < Dimension * Dimension; i++) {
+    ASSERT(cabs(Product[i] - Original[i]) < Tolerance);
+  }
+}
+
 TEST(LDWDegeneracyGroupingReference) {
   double E[9] = {0.0, 0.2, 0.5, 0.9, 0.95, 1.1, 1.2, 7.1, 7.2};
   size_t D[9], i;
@@ -1503,4 +1569,5 @@ TEST_SUITE(LDWNominalSuite,
            LDWGeneralizedSchurOptionalEigenvalues,
            LDWSVDReference,
            LDWSVDCongruenceTall,
+           LDWSVDOptionalSingularValues,
            LDWDegeneracyGroupingReference);
