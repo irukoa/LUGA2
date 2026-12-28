@@ -37,6 +37,7 @@ A module added later follows section 4 and changes no text in this file: it is r
 ```text
 Makefile                  build, test and clean targets (section 5)
 Install.sh                staged installation of libraries, headers, interfaces
+CONTRACT.md               the degraded and boundary cases outside the nominal API (section 8)
 buildsystem/              the make fragments, the dependency script, the runner
 ModuleConfiguration/      build-time configuration (MCI.cfg)
 src/Core/                 allocator and checked-arithmetic shims, TESTABLE macros
@@ -213,7 +214,7 @@ The habits that are graded:
 - `!` for an implementation comment with no space (`!Fast return.`), `!<` for documentation with a space, `!Note:` for a behavioural note whose continuation is indented under its text. Comments end with a period.
 - 80 columns is a soft target: a comment or a call may exceed it, and a line that is already readable is not re-broken to please the column.
 
-For Markdown the rule is the opposite, and it is the one `README.md` and this file follow: one paragraph is one line, however long, and one list item is one line. A paragraph is never hard-wrapped to a column, so adding a sentence is one line of diff and reflowing a paragraph is an edit a reviewer can see.
+For Markdown the rule is the opposite, and it is the one `README.md`, `CONTRACT.md` and this file follow: one paragraph is one line, however long, and one list item is one line. A paragraph is never hard-wrapped to a column, so adding a sentence is one line of diff and reflowing a paragraph is an edit a reviewer can see.
 
 Never reformat code you did not otherwise touch: a diff that mixes a change with a restyling is a diff a reviewer cannot check.
 
@@ -234,6 +235,8 @@ A `NOTES` banner and `!Note:` lines (section 7) hold the same content at two len
 Bullets inside a block are `!< -Item...`, continuing with `!<  ...` aligned under the text. The block of a routine states the contract of the *Fortran* call; the `_C` twin opens with "Same contract as the Fortran function, with the C conventions: ..." and lists only the differences (sizes as `integer(C_SIZE_T)`, `type(C_PTR)` for arrays and callbacks, the context as an address).
 
 The header repeats the same content in Doxygen form, and the mapping is mechanical: `@brief` is the summary (one or two sentences), `@details` the rest, with the same section banners as `@details` sub-blocks; then `@param`, `@return`/`@retval`, `@note`, `@see`, in that order. `@brief` for a routine implemented elsewhere at run time says so. `README.md` carries one paragraph per module in the voice of the module: what it computes, the formula if it has one, and the caveats — a change that alters what a module computes usually changes that paragraph too.
+
+`CONTRACT.md` is the annex to that documentation: one bullet per case where the code does something an interface block does not promise — saturation, subnormal widths, wrapped dimensions, allocation-failure side effects, a build-system corner — grouped by module, each stating the case, the behaviour and what the caller should do about it. A behaviour outside the stated hypotheses that is known and accepted gets a bullet there, or a sentence in the interface documentation when it belongs beside the declaration; a change that alters such a behaviour updates the bullet in the same commit.
 
 ## 9. Cross-cutting contracts
 

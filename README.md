@@ -202,3 +202,5 @@ The limit is normally theoretical rather than practical. An actual array must fi
 When using the Fortran interface, it is recommended that the library and application are built using the same compiler toolchain and compatible compilation settings.
 
 The public interface files are designed to remain stable and separate from the implementation. Applications should depend only on the distributed headers and Fortran interface modules and should not rely on internal implementation details.
+
+The interface documentation states the contract for the nominal path. What the library does outside it — saturation, subnormal widths, wrapped dimensions, allocation-failure side effects, and the corners of the build and installation scripts — is catalogued case by case in `CONTRACT.md`.
