@@ -2,6 +2,7 @@
 #include "test/TSD/TSD.h"
 #include <float.h>
 #include <math.h>
+#include <pthread.h>
 
 TEST(GRTPDijkstraIsolatedVertices) {
   LUGA2_GraphWorkspace      *Workspace = NULL;
@@ -822,6 +823,93 @@ TEST(GRTPDijkstraSaturatingWeights) {
   ASSERT_X(!Support);
 }
 
+typedef struct _ConcurrentSearch {
+  const LUGA2_GraphSupport *Support;
+  const double             *Expected;
+  size_t                    VertexCount;
+  int                       Iterations;
+  bool                      Failed;
+} ConcurrentSearch;
+
+static void *ConcurrentSearchBody(void *Argument) {
+  ConcurrentSearch     *Work = (ConcurrentSearch *)Argument;
+  LUGA2_GraphWorkspace *Workspace;
+  const double         *Distance;
+  size_t                Source = 0;
+  size_t                i;
+  int                   Iteration;
+
+  Workspace = LUGA2_NewGraphWorkspace(Work->VertexCount);
+  if (!Workspace) {
+    Work->Failed = true;
+    return NULL;
+  }
+  for (Iteration = 0; Iteration < Work->Iterations; Iteration++) {
+    if (!LUGA2_GraphDijkstra(Workspace, Work->Support, 1, &Source, NULL,
+                             NULL)) {
+      Work->Failed = true;
+      break;
+    }
+    Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace);
+    for (i = 0; i < Work->VertexCount; i++) {
+      if (fabs(Distance[i] - Work->Expected[i]) >= 1.0e-12) {
+        Work->Failed = true;
+        break;
+      }
+    }
+    if (Work->Failed) {
+      break;
+    }
+  }
+  LUGA2_FreeGraphWorkspace(&Workspace);
+  return NULL;
+}
+
+TEST(GRTPDijkstraConcurrentCalls) {
+  LUGA2_GraphSupport        *Support     = NULL;
+  LUGA2_GraphSupportBuilder *Builder     = NULL;
+  const double               Expected[4] = {0.0, 1.0, 2.0, 3.0};
+  enum {
+    WorkerCount = 4
+  };
+  ConcurrentSearch Work[WorkerCount];
+  pthread_t        Workers[WorkerCount];
+  int              i;
+
+  // The undirected chain 0 - 1 - 2 - 3, read-only for every worker: each call
+  // has its own workspace, so concurrent searches agree on the distances.
+  Builder = LUGA2_NewGraphSupportBuilder(4);
+  ASSERT_X(Builder);
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
+
+  Support = LUGA2_NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  for (i = 0; i < WorkerCount; i++) {
+    Work[i] = (ConcurrentSearch){.Support     = Support,
+                                 .Expected    = Expected,
+                                 .VertexCount = 4,
+                                 .Iterations  = 256,
+                                 .Failed      = false};
+    ASSERT_X(
+        pthread_create(&Workers[i], NULL, ConcurrentSearchBody, &Work[i]) == 0);
+  }
+  for (i = 0; i < WorkerCount; i++) {
+    ASSERT(pthread_join(Workers[i], NULL) == 0);
+    ASSERT(!Work[i].Failed);
+  }
+
+  LUGA2_FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraIsolatedVertices,
            GRTPDijkstraUnitWeightsCycle,
@@ -833,7 +921,8 @@ TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraNonFiniteWeights,
            GRTPDijkstraAndBellmanFordOnNegativeWeight,
            GRTPDijkstraReusesLargerWorkspace,
-           GRTPDijkstraSaturatingWeights);
+           GRTPDijkstraSaturatingWeights,
+           GRTPDijkstraConcurrentCalls);
 
 TEST(GRTPBidirectionalIsolatedVertices) {
   LUGA2_GraphWorkspace      *WorkspaceA = NULL;

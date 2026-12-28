@@ -1,6 +1,7 @@
 #include "src/TBCI/TightBindingCrystalInterpolation.h"
 #include "test/TSD/TSD.h"
 #include <math.h>
+#include <pthread.h>
 #include <stdint.h>
 
 TEST(TBCrystalCounts_Nominal) {
@@ -958,13 +959,99 @@ TEST(TBCrystalBlochHamiltonian_BadInput) {
   ASSERT(!Crystal);
 }
 
+typedef struct _ConcurrentEvaluation {
+  const LUGA2_TBCrystal *Crystal;
+  const double          *ReducedPoints;
+  size_t                 PointCount;
+  double                 Hop;
+  double                 Onsite;
+  int                    Iterations;
+  bool                   Failed;
+} ConcurrentEvaluation;
+
+static void *ConcurrentEvaluate(void *Argument) {
+  ConcurrentEvaluation *Work      = (ConcurrentEvaluation *)Argument;
+  const double          Pi        = acos(-1.0);
+  const double          Tolerance = 1.0e-12;
+  double                KPoint[1];
+  double complex        Array[1];
+  double complex        Reference;
+  size_t                ArrayShape[2];
+  size_t                i;
+  int                   Iteration;
+
+  for (Iteration = 0; Iteration < Work->Iterations; Iteration++) {
+    for (i = 0; i < Work->PointCount; i++) {
+      KPoint[0]     = Work->ReducedPoints[i];
+      ArrayShape[0] = 0;
+      ArrayShape[1] = 0;
+      if (!LUGA2_TBCrystalHamiltonian(Work->Crystal, 1, KPoint, 0, 1, Array, 2,
+                                      ArrayShape)) {
+        Work->Failed = true;
+        return NULL;
+      }
+      Reference = Work->Onsite + 2.0 * Work->Hop * cos(2.0 * Pi * KPoint[0]);
+      if ((ArrayShape[0] != 1) || (ArrayShape[1] != 1) ||
+          (cabs(Array[0] - Reference) >= Tolerance)) {
+        Work->Failed = true;
+        return NULL;
+      }
+    }
+  }
+  return NULL;
+}
+
+TEST(TBCrystalBlochHamiltonian_ConcurrentCalls) {
+  LUGA2_TBCrystal *Crystal          = NULL;
+  const double     ReducedPoints[3] = {0.125, 1.0 / 3.0, 0.5};
+  enum {
+    WorkerCount = 4
+  };
+  ConcurrentEvaluation Work[WorkerCount];
+  pthread_t            Workers[WorkerCount];
+  int                  i;
+
+  // A one-dimensional, one-band chain, read-only for every worker: the
+  // routine keeps no state, so concurrent evaluations on the same crystal
+  // agree with the analytic dispersion.
+  Crystal = LUGA2_NewTBCrystal(1, 3, 1);
+  ASSERT(Crystal);
+  ASSERT(LUGA2_TBCrystalSetDirectLatticeVal(Crystal, 0, 0, 2.0));
+  ASSERT(LUGA2_TBCrystalSetSiteVal(Crystal, 0, 0, -1));
+  ASSERT(LUGA2_TBCrystalSetSiteVal(Crystal, 1, 0, 0));
+  ASSERT(LUGA2_TBCrystalSetSiteVal(Crystal, 2, 0, 1));
+  ASSERT(LUGA2_TBCrystalSetTBHamiltonian(Crystal, 0, 0, 0, -1.25));
+  ASSERT(LUGA2_TBCrystalSetTBHamiltonian(Crystal, 0, 0, 1, 0.5));
+  ASSERT(LUGA2_TBCrystalSetTBHamiltonian(Crystal, 0, 0, 2, -1.25));
+
+  for (i = 0; i < WorkerCount; i++) {
+    Work[i] = (ConcurrentEvaluation){.Crystal       = Crystal,
+                                     .ReducedPoints = ReducedPoints,
+                                     .PointCount    = 3,
+                                     .Hop           = -1.25,
+                                     .Onsite        = 0.5,
+                                     .Iterations    = 256,
+                                     .Failed        = false};
+    ASSERT_X(pthread_create(&Workers[i], NULL, ConcurrentEvaluate, &Work[i]) ==
+             0);
+  }
+  for (i = 0; i < WorkerCount; i++) {
+    ASSERT(pthread_join(Workers[i], NULL) == 0);
+    ASSERT(!Work[i].Failed);
+  }
+
+  LUGA2_FreeTBCrystal(&Crystal);
+  ASSERT(!Crystal);
+}
+
 TEST_SUITE(TBCIFunctionalBlochHamiltonianSuite,
            TBCrystalBlochHamiltonian_ChainDispersion,
            TBCrystalBlochHamiltonian_ChainDerivatives,
            TBCrystalBlochHamiltonian_Layout,
            TBCrystalBlochHamiltonian_StridedLayout,
            TBCrystalBlochHamiltonian_TwoOrbitalChain,
-           TBCrystalBlochHamiltonian_BadInput);
+           TBCrystalBlochHamiltonian_BadInput,
+           TBCrystalBlochHamiltonian_ConcurrentCalls);
 
 // LUGA2_TBCrystalPositionOperator evaluates the Derivative-th Cartesian
 // k-derivative of the Bloch Berry connection,

@@ -2,6 +2,7 @@
 #include "test/TSD/TSD.h"
 
 #include <limits.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1066,8 +1067,79 @@ TEST(MCIRoundTrip_BothLayouts) {
   }
 }
 
+typedef struct _ConcurrentCodec {
+  const LUGA2_MCICompiledFormat *CompiledFormat;
+  int                            Iterations;
+  bool                           Failed;
+} ConcurrentCodec;
+
+static void *ConcurrentCodecBody(void *Argument) {
+  ConcurrentCodec     *Work = (ConcurrentCodec *)Argument;
+  uint8_t              Message[2];
+  size_t               Value;
+  LUGA2_EncodingLayout Layout;
+  int                  Iteration;
+
+  for (Iteration = 0; Iteration < Work->Iterations; Iteration++) {
+    Layout     = ((Iteration % 2) == 0) ? LUGA2_MSB_FIRST : LUGA2_LSB_FIRST;
+    Message[0] = 0;
+    Message[1] = 0;
+    if (!LUGA2_EncodeMCIMessage(Work->CompiledFormat, sizeof(Message), Message,
+                                0, Layout, (size_t)Iteration & 0xFF) ||
+        !LUGA2_EncodeMCIMessage(Work->CompiledFormat, sizeof(Message), Message,
+                                1, Layout, (size_t)(Iteration + 1) & 0xFF)) {
+      Work->Failed = true;
+      return NULL;
+    }
+    Value = 0;
+    if (!LUGA2_DecodeMCIMessage(Work->CompiledFormat, sizeof(Message), Message,
+                                0, Layout, &Value) ||
+        (Value != ((size_t)Iteration & 0xFF))) {
+      Work->Failed = true;
+      return NULL;
+    }
+    Value = 0;
+    if (!LUGA2_DecodeMCIMessage(Work->CompiledFormat, sizeof(Message), Message,
+                                1, Layout, &Value) ||
+        (Value != ((size_t)(Iteration + 1) & 0xFF))) {
+      Work->Failed = true;
+      return NULL;
+    }
+  }
+  return NULL;
+}
+
+TEST(MCIRoundTrip_ConcurrentBuffers) {
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  enum {
+    WorkerCount = 4
+  };
+  ConcurrentCodec Work[WorkerCount];
+  pthread_t       Workers[WorkerCount];
+  int             i;
+
+  CompiledFormat = LUGA2_CompileMCIFormat("8|8", 8);
+  ASSERT_X(CompiledFormat);
+
+  for (i = 0; i < WorkerCount; i++) {
+    Work[i] = (ConcurrentCodec){.CompiledFormat = CompiledFormat,
+                                .Iterations     = 512,
+                                .Failed         = false};
+    ASSERT_X(pthread_create(&Workers[i], NULL, ConcurrentCodecBody, &Work[i]) ==
+             0);
+  }
+  for (i = 0; i < WorkerCount; i++) {
+    ASSERT(pthread_join(Workers[i], NULL) == 0);
+    ASSERT(!Work[i].Failed);
+  }
+
+  LUGA2_FreeMCIFormat(&CompiledFormat);
+  ASSERT(!CompiledFormat);
+}
+
 TEST_SUITE(MCIRoundTripFunctionalSuite,
-           MCIRoundTrip_BothLayouts);
+           MCIRoundTrip_BothLayouts,
+           MCIRoundTrip_ConcurrentBuffers);
 
 TEST(MCIMaxFieldBitSize62Nominal) {
   LUGA2_MCICompiledFormat *CompiledFormat;
