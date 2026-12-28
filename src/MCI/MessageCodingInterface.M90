@@ -1,5 +1,5 @@
-#ifndef MessageCodingInterface_FH
-#define MessageCodingInterface_FH
+#ifndef LUGA2_MessageCodingInterface_FH
+#define LUGA2_MessageCodingInterface_FH
 
 module MessageCodingInterface
 

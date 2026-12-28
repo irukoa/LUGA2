@@ -1,5 +1,5 @@
-#ifndef GraphUtilities_FH
-#define GraphUtilities_FH
+#ifndef LUGA2_GraphUtilities_FH
+#define LUGA2_GraphUtilities_FH
 
 module GraphUtilities
 
@@ -15,12 +15,12 @@ module GraphUtilities
 
   !< Absence of a predecessor, in the parent array of a workspace: a source
   !< and a vertex no source reaches hold it.
-  !< The value comes from the C implementation, which exports it as C_SIZE_MAX.
-  integer(C_SIZE_T), protected, bind(C, name="C_SIZE_MAX"), public :: UnreachableVertex
+  !< The value comes from the C implementation, which exports it as LUGA2_C_SIZE_MAX.
+  integer(C_SIZE_T), protected, bind(C, name="LUGA2_C_SIZE_MAX"), public :: UnreachableVertex
 
   !< Distance to a vertex no source reaches: positive infinity.
-  !< The value comes from the C implementation, which exports it as C_INFINITY.
-  real(C_DOUBLE), protected, bind(C, name="C_INFINITY"), public :: UnreachableDistance
+  !< The value comes from the C implementation, which exports it as LUGA2_C_INFINITY.
+  real(C_DOUBLE), protected, bind(C, name="LUGA2_C_INFINITY"), public :: UnreachableDistance
 
   !< GRAPH TOPOLOGY.
 

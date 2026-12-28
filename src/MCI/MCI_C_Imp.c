@@ -6,7 +6,7 @@
 _Static_assert(CHAR_BIT == 8,
                "MCI assumes 8-bit bytes");
 
-struct MCICompiledFormat {
+struct LUGA2_MCICompiledFormat {
   char   *FormatCopy;
   size_t  NumFields;
   size_t *BitSize;
@@ -32,15 +32,15 @@ enum {
   MCISemanticIdMaxComponents = MCIExpansionDepthLimit + 1
 };
 
-void FreeMCIFormat(MCICompiledFormat **CompiledFormatReference) {
+void LUGA2_FreeMCIFormat(LUGA2_MCICompiledFormat **CompiledFormatReference) {
   if (!CompiledFormatReference) {
     return;
   }
   if (*CompiledFormatReference) {
-    Core_Free((*CompiledFormatReference)->FormatCopy);
-    Core_Free((*CompiledFormatReference)->BitSize);
-    Core_Free((*CompiledFormatReference)->BitOffset);
-    Core_Free(*CompiledFormatReference);
+    LUGA2_Core_Free((*CompiledFormatReference)->FormatCopy);
+    LUGA2_Core_Free((*CompiledFormatReference)->BitSize);
+    LUGA2_Core_Free((*CompiledFormatReference)->BitOffset);
+    LUGA2_Core_Free(*CompiledFormatReference);
     *CompiledFormatReference = NULL;
   }
 }
@@ -53,7 +53,8 @@ typedef struct {
 
 static bool AddExpansionLength(MCIExpansion *Expansion,
                                const size_t  Amount) {
-  return !Core_AddOverflow(Expansion->Length, Amount, &(Expansion->Length));
+  return !LUGA2_Core_AddOverflow(Expansion->Length, Amount,
+                                 &(Expansion->Length));
 }
 
 static bool AppendExpansionCharacter(MCIExpansion *Expansion,
@@ -90,10 +91,10 @@ static bool ParseRepetitionCount(const char  *Digits,
 
   for (i = 0; i < DigitCount; i++) {
     Digit = (size_t)(Digits[i] - '0');
-    if (Core_MulOverflow(Value, 10, &Value)) {
+    if (LUGA2_Core_MulOverflow(Value, 10, &Value)) {
       return false;
     }
-    if (Core_AddOverflow(Value, Digit, &Value)) {
+    if (LUGA2_Core_AddOverflow(Value, Digit, &Value)) {
       return false;
     }
   }
@@ -177,10 +178,10 @@ static const char *ExpandFormatSequence(const char   *Cursor,
           return NULL;
         }
         Expansion->FieldCount += FieldContribution;
-        if (Core_MulOverflow(Count, InnerExpansion.Length, &Product)) {
+        if (LUGA2_Core_MulOverflow(Count, InnerExpansion.Length, &Product)) {
           return NULL;
         }
-        if (Core_AddOverflow(Product, Count - 1, &Contribution)) {
+        if (LUGA2_Core_AddOverflow(Product, Count - 1, &Contribution)) {
           return NULL;
         }
         if (!AddExpansionLength(Expansion, Contribution)) {
@@ -252,10 +253,10 @@ static char *ExpandFormat(const char Format[]) {
     return NULL;
   }
 
-  if (Core_AddOverflow(Measure.Length, 1, &AllocationSize)) {
+  if (LUGA2_Core_AddOverflow(Measure.Length, 1, &AllocationSize)) {
     return NULL;
   }
-  Expanded = (char *)Core_Malloc(AllocationSize);
+  Expanded = (char *)LUGA2_Core_Malloc(AllocationSize);
   if (!Expanded) {
     return NULL;
   }
@@ -267,7 +268,7 @@ static char *ExpandFormat(const char Format[]) {
   End              = ExpandFormatSequence(Format, &Write, 0);
   // The measuring pass has already validated the terminating NUL.
   if (!End) {
-    Core_Free(Expanded);
+    LUGA2_Core_Free(Expanded);
     return NULL;
   }
   Expanded[Write.Length] = '\0';
@@ -279,13 +280,13 @@ static size_t ipow(size_t Base,
   size_t Result = 1;
   while (Exp > 0) {
     if (Exp & 1) {
-      if (Core_MulOverflow(Result, Base, &Result)) {
+      if (LUGA2_Core_MulOverflow(Result, Base, &Result)) {
         return 0;
       }
     }
     Exp >>= 1;
     if (Exp > 0) {
-      if (Core_MulOverflow(Base, Base, &Base)) {
+      if (LUGA2_Core_MulOverflow(Base, Base, &Base)) {
         return 0;
       }
     }
@@ -293,16 +294,16 @@ static size_t ipow(size_t Base,
   return Result;
 }
 
-MCICompiledFormat *CompileMCIFormat(const char   Format[],
-                                    const size_t MaxFieldBitSize) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             NumFields;
-  size_t             AllocSize = 0;
-  size_t             BitSize;
-  size_t             FormatLength;
-  void              *TmpAlloc = NULL;
-  size_t             i;
-  size_t             MaxRepresentable;
+LUGA2_MCICompiledFormat *LUGA2_CompileMCIFormat(const char   Format[],
+                                                const size_t MaxFieldBitSize) {
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   NumFields;
+  size_t                   AllocSize = 0;
+  size_t                   BitSize;
+  size_t                   FormatLength;
+  void                    *TmpAlloc = NULL;
+  size_t                   i;
+  size_t                   MaxRepresentable;
 
   char *ExpandedFormat = NULL;
   char *Saveptr        = NULL;
@@ -336,7 +337,8 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
   Token = strtok_r(ExpandedFormat, "|", &Saveptr);
 
   // Allocate the compiled format.
-  CompiledFormat = (MCICompiledFormat *)Core_Malloc(sizeof(MCICompiledFormat));
+  CompiledFormat = (LUGA2_MCICompiledFormat *)LUGA2_Core_Malloc(
+      sizeof(LUGA2_MCICompiledFormat));
   if (!CompiledFormat) {
     goto cleanup;
   }
@@ -357,15 +359,15 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
     }
 
     // Get NumFields and AllocSize.
-    if (Core_AddOverflow(NumFields, 1, &NumFields)) {
+    if (LUGA2_Core_AddOverflow(NumFields, 1, &NumFields)) {
       goto cleanup;
     }
-    if (Core_MulOverflow(NumFields, sizeof(size_t), &AllocSize)) {
+    if (LUGA2_Core_MulOverflow(NumFields, sizeof(size_t), &AllocSize)) {
       goto cleanup;
     }
 
     // Reallocate bit sizes.
-    TmpAlloc = Core_Realloc(CompiledFormat->BitSize, AllocSize);
+    TmpAlloc = LUGA2_Core_Realloc(CompiledFormat->BitSize, AllocSize);
     if (!TmpAlloc) {
       goto cleanup;
     }
@@ -377,11 +379,11 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
     // Get next token.
     Token = strtok_r(NULL, "|", &Saveptr);
   }
-  Core_Free(ExpandedFormat);
+  LUGA2_Core_Free(ExpandedFormat);
   AllocatedExpandedFormat = false;
 
   // Allocate bit offsets.
-  CompiledFormat->BitOffset = Core_Malloc(AllocSize);
+  CompiledFormat->BitOffset = LUGA2_Core_Malloc(AllocSize);
   if (!CompiledFormat->BitOffset) {
     goto cleanup;
   }
@@ -389,26 +391,27 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
   CompiledFormat->TotalBits = 0;
   for (i = 0; i < NumFields; i++) {
     CompiledFormat->BitOffset[i] = CompiledFormat->TotalBits;
-    if (Core_AddOverflow(CompiledFormat->TotalBits, CompiledFormat->BitSize[i],
-                         &(CompiledFormat->TotalBits))) {
+    if (LUGA2_Core_AddOverflow(CompiledFormat->TotalBits,
+                               CompiledFormat->BitSize[i],
+                               &(CompiledFormat->TotalBits))) {
       goto cleanup;
     }
   }
   CompiledFormat->NumFields = NumFields;
-  if (Core_AddOverflow(CompiledFormat->TotalBits, 7,
-                       &(CompiledFormat->TotalBytes))) {
+  if (LUGA2_Core_AddOverflow(CompiledFormat->TotalBits, 7,
+                             &(CompiledFormat->TotalBytes))) {
     goto cleanup;
   }
   CompiledFormat->TotalBytes = CompiledFormat->TotalBytes / 8;
 
   FormatLength = strlen(Format);
-  if (Core_AddOverflow(FormatLength, 1, &FormatLength)) {
+  if (LUGA2_Core_AddOverflow(FormatLength, 1, &FormatLength)) {
     goto cleanup;
   }
-  if (Core_MulOverflow(FormatLength, sizeof(char), &AllocSize)) {
+  if (LUGA2_Core_MulOverflow(FormatLength, sizeof(char), &AllocSize)) {
     goto cleanup;
   }
-  CompiledFormat->FormatCopy = (char *)Core_Malloc(AllocSize);
+  CompiledFormat->FormatCopy = (char *)LUGA2_Core_Malloc(AllocSize);
   if (!CompiledFormat->FormatCopy) {
     goto cleanup;
   }
@@ -417,31 +420,34 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
   return CompiledFormat;
 cleanup:
   if (AllocatedCompiledFormat) {
-    Core_Free(CompiledFormat->FormatCopy);
-    Core_Free(CompiledFormat->BitOffset);
-    Core_Free(CompiledFormat->BitSize);
-    Core_Free(CompiledFormat);
+    LUGA2_Core_Free(CompiledFormat->FormatCopy);
+    LUGA2_Core_Free(CompiledFormat->BitOffset);
+    LUGA2_Core_Free(CompiledFormat->BitSize);
+    LUGA2_Core_Free(CompiledFormat);
   }
   if (AllocatedExpandedFormat)
-    Core_Free(ExpandedFormat);
+    LUGA2_Core_Free(ExpandedFormat);
   return NULL;
 }
 
-size_t GetMCIMessageBitSize(const MCICompiledFormat *CompiledFormat) {
+size_t
+LUGA2_GetMCIMessageBitSize(const LUGA2_MCICompiledFormat *CompiledFormat) {
   if (!CompiledFormat) {
     return 0;
   }
   return CompiledFormat->TotalBits;
 }
 
-size_t GetMCIMessageByteSize(const MCICompiledFormat *CompiledFormat) {
+size_t
+LUGA2_GetMCIMessageByteSize(const LUGA2_MCICompiledFormat *CompiledFormat) {
   if (!CompiledFormat) {
     return 0;
   }
   return CompiledFormat->TotalBytes;
 }
 
-size_t GetMCIMessageFieldCount(const MCICompiledFormat *CompiledFormat) {
+size_t
+LUGA2_GetMCIMessageFieldCount(const LUGA2_MCICompiledFormat *CompiledFormat) {
   if (!CompiledFormat) {
     return 0;
   }
@@ -467,10 +473,10 @@ static bool ParseSemanticId(const char *SemanticId,
     Value          = 0;
     while (('0' <= *Cursor) && (*Cursor <= '9')) {
       Digit = (size_t)(*Cursor - '0');
-      if (Core_MulOverflow(Value, 10, &Value)) {
+      if (LUGA2_Core_MulOverflow(Value, 10, &Value)) {
         return false;
       }
-      if (Core_AddOverflow(Value, Digit, &Value)) {
+      if (LUGA2_Core_AddOverflow(Value, Digit, &Value)) {
         return false;
       }
       Cursor++;
@@ -544,15 +550,15 @@ static bool MeasureFormatSequence(const char  *Cursor,
       if (*InnerEnd != ')') {
         return false;
       }
-      if (Core_MulOverflow(Count, InnerCount, &Product)) {
+      if (LUGA2_Core_MulOverflow(Count, InnerCount, &Product)) {
         return false;
       }
-      if (Core_AddOverflow(Total, Product, &Total)) {
+      if (LUGA2_Core_AddOverflow(Total, Product, &Total)) {
         return false;
       }
       Cursor = InnerEnd + 1;
     } else if ((*Cursor == '\0') || (*Cursor == ')') || (*Cursor == '|')) {
-      if (Core_AddOverflow(Total, 1, &Total)) {
+      if (LUGA2_Core_AddOverflow(Total, 1, &Total)) {
         return false;
       }
     } else {
@@ -645,7 +651,7 @@ static bool ResolveSemanticSequence(const char  *Cursor,
 // Rejects a retained format that does not describe exactly NumFields fields.
 // Both semantic-id lookups call this before walking FormatCopy, so the
 // resolvers may assume a complete, well-formed sequence.
-static bool ValidateFormatCopy(const MCICompiledFormat *CompiledFormat) {
+static bool ValidateFormatCopy(const LUGA2_MCICompiledFormat *CompiledFormat) {
   const char *End;
   size_t      FieldCount;
 
@@ -690,14 +696,14 @@ static bool BuildSemanticSequence(const char *Cursor,
       if (!MeasureFormatSequence(Cursor + 2, &InnerCount, &InnerEnd, 0)) {
         return false;
       }
-      if (Core_MulOverflow(Count, InnerCount, &GroupSize)) {
+      if (LUGA2_Core_MulOverflow(Count, InnerCount, &GroupSize)) {
         return false;
       }
 
       if (Remaining < GroupSize) {
         CopyIndex   = Remaining / InnerCount;
         InnerOffset = Remaining % InnerCount;
-        if (Core_AddOverflow(GroupIndex, CopyIndex, &Next)) {
+        if (LUGA2_Core_AddOverflow(GroupIndex, CopyIndex, &Next)) {
           return false;
         }
         Components[(*ComponentCount)++] = Next;
@@ -706,7 +712,7 @@ static bool BuildSemanticSequence(const char *Cursor,
       }
 
       Remaining -= GroupSize;
-      if (Core_AddOverflow(GroupIndex, Count, &GroupIndex)) {
+      if (LUGA2_Core_AddOverflow(GroupIndex, Count, &GroupIndex)) {
         return false;
       }
       Cursor = InnerEnd + 1;
@@ -716,7 +722,7 @@ static bool BuildSemanticSequence(const char *Cursor,
         return true;
       }
       Remaining--;
-      if (Core_AddOverflow(GroupIndex, 1, &GroupIndex)) {
+      if (LUGA2_Core_AddOverflow(GroupIndex, 1, &GroupIndex)) {
         return false;
       }
     }
@@ -751,8 +757,8 @@ static void WriteDecimal(char   *Buffer,
   } while (Value > 0);
 }
 
-size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
-                            const char               SemanticId[]) {
+size_t LUGA2_GetMCIMessageFieldId(const LUGA2_MCICompiledFormat *CompiledFormat,
+                                  const char                     SemanticId[]) {
   size_t Components[MCISemanticIdMaxComponents];
   size_t ComponentCount;
   size_t FieldId;
@@ -779,8 +785,9 @@ size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
   return FieldId;
 }
 
-char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
-                              const size_t             FieldId) {
+char *
+LUGA2_GetMCIMessageSemanticId(const LUGA2_MCICompiledFormat *CompiledFormat,
+                              const size_t                   FieldId) {
   size_t Components[MCISemanticIdMaxComponents];
   size_t ComponentCount = 0;
   size_t Length         = 0;
@@ -802,23 +809,24 @@ char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
   }
 
   for (i = 0; i < ComponentCount; i++) {
-    if (Core_AddOverflow(Length, DecimalDigitCount(Components[i]), &Length)) {
+    if (LUGA2_Core_AddOverflow(Length, DecimalDigitCount(Components[i]),
+                               &Length)) {
       return NULL;
     }
-    if ((i > 0) && Core_AddOverflow(Length, 1, &Length)) {
+    if ((i > 0) && LUGA2_Core_AddOverflow(Length, 1, &Length)) {
       return NULL;
     }
   }
 
   AllocationSize = Length;
-  if (Core_AddOverflow(AllocationSize, 1, &AllocationSize)) {
+  if (LUGA2_Core_AddOverflow(AllocationSize, 1, &AllocationSize)) {
     return NULL;
   }
-  if (Core_MulOverflow(AllocationSize, sizeof(char), &AllocationSize)) {
+  if (LUGA2_Core_MulOverflow(AllocationSize, sizeof(char), &AllocationSize)) {
     return NULL;
   }
 
-  SemanticId = (char *)Core_Malloc(AllocationSize);
+  SemanticId = (char *)LUGA2_Core_Malloc(AllocationSize);
   if (!SemanticId) {
     return NULL;
   }
@@ -834,22 +842,22 @@ char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
   return SemanticId;
 }
 
-static bool IsEncodingValid(const EncodingLayout Encoding) {
-  return (Encoding == MSB_FIRST) || (Encoding == LSB_FIRST);
+static bool IsEncodingValid(const LUGA2_EncodingLayout Encoding) {
+  return (Encoding == LUGA2_MSB_FIRST) || (Encoding == LUGA2_LSB_FIRST);
 }
 
-static uint8_t MessageBitMask(const size_t         BitInByte,
-                              const EncodingLayout Encoding) {
-  if (Encoding == MSB_FIRST) {
+static uint8_t MessageBitMask(const size_t               BitInByte,
+                              const LUGA2_EncodingLayout Encoding) {
+  if (Encoding == LUGA2_MSB_FIRST) {
     return (uint8_t)(0x80u >> BitInByte);
   }
   return (uint8_t)(0x01u << BitInByte);
 }
 
-static void WriteMessageBit(uint8_t              Message[],
-                            const size_t         BitIndex,
-                            const EncodingLayout Encoding,
-                            const bool           BitValue) {
+static void WriteMessageBit(uint8_t                    Message[],
+                            const size_t               BitIndex,
+                            const LUGA2_EncodingLayout Encoding,
+                            const bool                 BitValue) {
   const size_t  ByteIndex = BitIndex / CHAR_BIT;
   const size_t  BitInByte = BitIndex % CHAR_BIT;
   const uint8_t Mask      = MessageBitMask(BitInByte, Encoding);
@@ -861,21 +869,21 @@ static void WriteMessageBit(uint8_t              Message[],
   }
 }
 
-static bool ReadMessageBit(const uint8_t        Message[],
-                           const size_t         BitIndex,
-                           const EncodingLayout Encoding) {
+static bool ReadMessageBit(const uint8_t              Message[],
+                           const size_t               BitIndex,
+                           const LUGA2_EncodingLayout Encoding) {
   const size_t ByteIndex = BitIndex / CHAR_BIT;
   const size_t BitInByte = BitIndex % CHAR_BIT;
 
   return (Message[ByteIndex] & MessageBitMask(BitInByte, Encoding)) != 0;
 }
 
-bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
-                      size_t                   MessageByteSize,
-                      uint8_t                  Message[MessageByteSize],
-                      size_t                   FieldId,
-                      EncodingLayout           Encoding,
-                      size_t                   Value) {
+bool LUGA2_EncodeMCIMessage(const LUGA2_MCICompiledFormat *CompiledFormat,
+                            size_t                         MessageByteSize,
+                            uint8_t              Message[MessageByteSize],
+                            size_t               FieldId,
+                            LUGA2_EncodingLayout Encoding,
+                            size_t               Value) {
   size_t BitOffset;
   size_t BitSize;
   size_t MaxRepresentable;
@@ -925,7 +933,7 @@ bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
   }
 
   for (i = 0; i < BitSize; i++) {
-    SourceBit = (Encoding == MSB_FIRST) ? (BitSize - 1 - i) : i;
+    SourceBit = (Encoding == LUGA2_MSB_FIRST) ? (BitSize - 1 - i) : i;
     WriteMessageBit(Message, BitOffset + i, Encoding,
                     ((Value >> SourceBit) & 1u) != 0);
   }
@@ -933,12 +941,12 @@ bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
   return true;
 }
 
-bool DecodeMCIMessage(const MCICompiledFormat *CompiledFormat,
-                      size_t                   MessageByteSize,
-                      const uint8_t            Message[MessageByteSize],
-                      size_t                   FieldId,
-                      EncodingLayout           Encoding,
-                      size_t                  *Value) {
+bool LUGA2_DecodeMCIMessage(const LUGA2_MCICompiledFormat *CompiledFormat,
+                            size_t                         MessageByteSize,
+                            const uint8_t        Message[MessageByteSize],
+                            size_t               FieldId,
+                            LUGA2_EncodingLayout Encoding,
+                            size_t              *Value) {
   size_t BitOffset;
   size_t BitSize;
   size_t Decoded = 0;
@@ -986,7 +994,7 @@ bool DecodeMCIMessage(const MCICompiledFormat *CompiledFormat,
   }
 
   for (i = 0; i < BitSize; i++) {
-    SourceBit = (Encoding == MSB_FIRST) ? (BitSize - 1 - i) : i;
+    SourceBit = (Encoding == LUGA2_MSB_FIRST) ? (BitSize - 1 - i) : i;
     if (ReadMessageBit(Message, BitOffset + i, Encoding)) {
       Decoded |= (size_t)1 << SourceBit;
     }

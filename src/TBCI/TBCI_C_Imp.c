@@ -2,14 +2,14 @@
 #include "src/MAC/MultidimensionalArrayContainers.h"
 #include "src/TBCI/TightBindingCrystalInterpolation.h"
 
-struct TBCrystal {
-  MAC            *DirectLatticeSpec;
+struct LUGA2_TBCrystal {
+  LUGA2_MAC      *DirectLatticeSpec;
   double         *DirectLattice;
-  MAC            *SiteCoordsSpec;
+  LUGA2_MAC      *SiteCoordsSpec;
   long int       *SiteCoords;
-  MAC            *HamiltonianSpec;
+  LUGA2_MAC      *HamiltonianSpec;
   double complex *Hamiltonian;
-  MAC            *PositionOpSpec;
+  LUGA2_MAC      *PositionOpSpec;
   double complex *PositionOp;
   size_t          Dimensionality;
   size_t          SiteCount;
@@ -18,52 +18,55 @@ struct TBCrystal {
 
 // Unsafe routine. Does not check Crystal for NULL. Acceptable because caller
 // verifies.
-const double *TBCI_InternalGetDirectLatticePtr(const TBCrystal *Crystal) {
+const double *
+LUGA2_TBCI_InternalGetDirectLatticePtr(const LUGA2_TBCrystal *Crystal) {
   return Crystal->DirectLattice;
 }
 
 // Unsafe routine. Does not check Crystal for NULL. Acceptable because caller
 // verifies.
-const long int *TBCI_InternalGetSiteCoordsPtr(const TBCrystal *Crystal) {
+const long int *
+LUGA2_TBCI_InternalGetSiteCoordsPtr(const LUGA2_TBCrystal *Crystal) {
   return Crystal->SiteCoords;
 }
 
 // Unsafe routine. Does not check Crystal for NULL. Acceptable because caller
 // verifies.
 const double complex *
-TBCI_InternalGetTBHamiltonianPtr(const TBCrystal *Crystal) {
+LUGA2_TBCI_InternalGetTBHamiltonianPtr(const LUGA2_TBCrystal *Crystal) {
   return Crystal->Hamiltonian;
 }
 
 // Unsafe routine. Does not check Crystal for NULL. Acceptable because caller
 // verifies.
-const double complex *TBCI_InternalGetPositionOpPtr(const TBCrystal *Crystal) {
+const double complex *
+LUGA2_TBCI_InternalGetPositionOpPtr(const LUGA2_TBCrystal *Crystal) {
   return Crystal->PositionOp;
 }
 
-void FreeTBCrystal(TBCrystal **CrystalReference) {
+void LUGA2_FreeTBCrystal(LUGA2_TBCrystal **CrystalReference) {
   if (!CrystalReference) {
     return;
   }
   if (*CrystalReference) {
-    Core_Free((*CrystalReference)->PositionOp);
-    FreeMAC(&((*CrystalReference)->PositionOpSpec));
-    Core_Free((*CrystalReference)->Hamiltonian);
-    FreeMAC(&((*CrystalReference)->HamiltonianSpec));
-    Core_Free((*CrystalReference)->SiteCoords);
-    FreeMAC(&((*CrystalReference)->SiteCoordsSpec));
-    Core_Free((*CrystalReference)->DirectLattice);
-    FreeMAC(&((*CrystalReference)->DirectLatticeSpec));
-    Core_Free((*CrystalReference));
+    LUGA2_Core_Free((*CrystalReference)->PositionOp);
+    LUGA2_FreeMAC(&((*CrystalReference)->PositionOpSpec));
+    LUGA2_Core_Free((*CrystalReference)->Hamiltonian);
+    LUGA2_FreeMAC(&((*CrystalReference)->HamiltonianSpec));
+    LUGA2_Core_Free((*CrystalReference)->SiteCoords);
+    LUGA2_FreeMAC(&((*CrystalReference)->SiteCoordsSpec));
+    LUGA2_Core_Free((*CrystalReference)->DirectLattice);
+    LUGA2_FreeMAC(&((*CrystalReference)->DirectLatticeSpec));
+    LUGA2_Core_Free((*CrystalReference));
     *CrystalReference = NULL;
   }
 }
 
-TBCrystal *NewTBCrystal(const size_t Dimensionality,
-                        const size_t SiteCount,
-                        const size_t BandCount) {
-  TBCrystal *Crystal = NULL;
-  size_t     Size, i;
+LUGA2_TBCrystal *LUGA2_NewTBCrystal(const size_t Dimensionality,
+                                    const size_t SiteCount,
+                                    const size_t BandCount) {
+  LUGA2_TBCrystal *Crystal = NULL;
+  size_t           Size, i;
 
   bool AllocatedCrystal           = false;
   bool AllocatedDirectLatticeSpec = false;
@@ -83,7 +86,7 @@ TBCrystal *NewTBCrystal(const size_t Dimensionality,
   if (SiteCount == 0) {
     return NULL;
   }
-  Crystal = (TBCrystal *)Core_Malloc(sizeof(TBCrystal));
+  Crystal = (LUGA2_TBCrystal *)LUGA2_Core_Malloc(sizeof(LUGA2_TBCrystal));
   if (!Crystal) {
     goto cleanup;
   }
@@ -99,82 +102,83 @@ TBCrystal *NewTBCrystal(const size_t Dimensionality,
   Crystal->PositionOp        = NULL;
 
   // Direct lattice.
-  Crystal->DirectLatticeSpec = (MAC *)NewMAC(
-      2, (const size_t[]){Dimensionality, Dimensionality}, COLUMN_MAJOR);
+  Crystal->DirectLatticeSpec = (LUGA2_MAC *)LUGA2_NewMAC(
+      2, (const size_t[]){Dimensionality, Dimensionality}, LUGA2_COLUMN_MAJOR);
   if (!Crystal->DirectLatticeSpec) {
     goto cleanup;
   }
   AllocatedDirectLatticeSpec = true;
-  if (Core_MulOverflow(MACGetElementCount(Crystal->DirectLatticeSpec),
-                       sizeof(double), &Size)) {
+  if (LUGA2_Core_MulOverflow(
+          LUGA2_MACGetElementCount(Crystal->DirectLatticeSpec), sizeof(double),
+          &Size)) {
     goto cleanup;
   }
-  Crystal->DirectLattice = (double *)Core_Malloc(Size);
+  Crystal->DirectLattice = (double *)LUGA2_Core_Malloc(Size);
   if (!Crystal->DirectLattice) {
     goto cleanup;
   }
   AllocatedDirectLattice = true;
-  for (i = 0; i < MACGetElementCount(Crystal->DirectLatticeSpec); i++) {
+  for (i = 0; i < LUGA2_MACGetElementCount(Crystal->DirectLatticeSpec); i++) {
     Crystal->DirectLattice[i] = 0;
   }
 
   // Site coordinates.
-  Crystal->SiteCoordsSpec = (MAC *)NewMAC(
-      2, (const size_t[]){Dimensionality, SiteCount}, COLUMN_MAJOR);
+  Crystal->SiteCoordsSpec = (LUGA2_MAC *)LUGA2_NewMAC(
+      2, (const size_t[]){Dimensionality, SiteCount}, LUGA2_COLUMN_MAJOR);
   if (!Crystal->SiteCoordsSpec) {
     goto cleanup;
   }
   AllocatedSiteCoordsSpec = true;
-  if (Core_MulOverflow(MACGetElementCount(Crystal->SiteCoordsSpec),
-                       sizeof(long int), &Size)) {
+  if (LUGA2_Core_MulOverflow(LUGA2_MACGetElementCount(Crystal->SiteCoordsSpec),
+                             sizeof(long int), &Size)) {
     goto cleanup;
   }
-  Crystal->SiteCoords = (long int *)Core_Malloc(Size);
+  Crystal->SiteCoords = (long int *)LUGA2_Core_Malloc(Size);
   if (!Crystal->SiteCoords) {
     goto cleanup;
   }
   AllocatedSiteCoords = true;
-  for (i = 0; i < MACGetElementCount(Crystal->SiteCoordsSpec); i++) {
+  for (i = 0; i < LUGA2_MACGetElementCount(Crystal->SiteCoordsSpec); i++) {
     Crystal->SiteCoords[i] = (long int)0;
   }
 
   // Hamiltonian
-  Crystal->HamiltonianSpec = (MAC *)NewMAC(
-      3, (const size_t[]){SiteCount, BandCount, BandCount}, COLUMN_MAJOR);
+  Crystal->HamiltonianSpec = (LUGA2_MAC *)LUGA2_NewMAC(
+      3, (const size_t[]){SiteCount, BandCount, BandCount}, LUGA2_COLUMN_MAJOR);
   if (!Crystal->HamiltonianSpec) {
     goto cleanup;
   }
   AllocatedHamiltonianSpec = true;
-  if (Core_MulOverflow(MACGetElementCount(Crystal->HamiltonianSpec),
-                       sizeof(double complex), &Size)) {
+  if (LUGA2_Core_MulOverflow(LUGA2_MACGetElementCount(Crystal->HamiltonianSpec),
+                             sizeof(double complex), &Size)) {
     goto cleanup;
   }
-  Crystal->Hamiltonian = (double complex *)Core_Malloc(Size);
+  Crystal->Hamiltonian = (double complex *)LUGA2_Core_Malloc(Size);
   if (!Crystal->Hamiltonian) {
     goto cleanup;
   }
   AllocatedHamiltonian = true;
-  for (i = 0; i < MACGetElementCount(Crystal->HamiltonianSpec); i++) {
+  for (i = 0; i < LUGA2_MACGetElementCount(Crystal->HamiltonianSpec); i++) {
     Crystal->Hamiltonian[i] = (double complex)0;
   }
 
   // Berry connection.
-  Crystal->PositionOpSpec = (MAC *)NewMAC(
+  Crystal->PositionOpSpec = (LUGA2_MAC *)LUGA2_NewMAC(
       4, (const size_t[]){SiteCount, BandCount, BandCount, Dimensionality},
-      COLUMN_MAJOR);
+      LUGA2_COLUMN_MAJOR);
   if (!Crystal->PositionOpSpec) {
     goto cleanup;
   }
   AllocatedPositionOpSpec = true;
-  if (Core_MulOverflow(MACGetElementCount(Crystal->PositionOpSpec),
-                       sizeof(double complex), &Size)) {
+  if (LUGA2_Core_MulOverflow(LUGA2_MACGetElementCount(Crystal->PositionOpSpec),
+                             sizeof(double complex), &Size)) {
     goto cleanup;
   }
-  Crystal->PositionOp = (double complex *)Core_Malloc(Size);
+  Crystal->PositionOp = (double complex *)LUGA2_Core_Malloc(Size);
   if (!Crystal->PositionOp) {
     goto cleanup;
   }
-  for (i = 0; i < MACGetElementCount(Crystal->PositionOpSpec); i++) {
+  for (i = 0; i < LUGA2_MACGetElementCount(Crystal->PositionOpSpec); i++) {
     Crystal->PositionOp[i] = (double complex)0;
   }
 
@@ -187,49 +191,49 @@ TBCrystal *NewTBCrystal(const size_t Dimensionality,
 
 cleanup:
   if (AllocatedPositionOpSpec)
-    FreeMAC(&(Crystal->PositionOpSpec));
+    LUGA2_FreeMAC(&(Crystal->PositionOpSpec));
   if (AllocatedHamiltonian)
-    Core_Free(Crystal->Hamiltonian);
+    LUGA2_Core_Free(Crystal->Hamiltonian);
   if (AllocatedHamiltonianSpec)
-    FreeMAC(&(Crystal->HamiltonianSpec));
+    LUGA2_FreeMAC(&(Crystal->HamiltonianSpec));
   if (AllocatedSiteCoords)
-    Core_Free(Crystal->SiteCoords);
+    LUGA2_Core_Free(Crystal->SiteCoords);
   if (AllocatedSiteCoordsSpec)
-    FreeMAC(&(Crystal->SiteCoordsSpec));
+    LUGA2_FreeMAC(&(Crystal->SiteCoordsSpec));
   if (AllocatedDirectLattice)
-    Core_Free(Crystal->DirectLattice);
+    LUGA2_Core_Free(Crystal->DirectLattice);
   if (AllocatedDirectLatticeSpec)
-    FreeMAC(&(Crystal->DirectLatticeSpec));
+    LUGA2_FreeMAC(&(Crystal->DirectLatticeSpec));
   if (AllocatedCrystal)
-    Core_Free(Crystal);
+    LUGA2_Core_Free(Crystal);
   return NULL;
 }
 
-size_t TBCrystalGetDimensionality(const TBCrystal *Crystal) {
+size_t LUGA2_TBCrystalGetDimensionality(const LUGA2_TBCrystal *Crystal) {
   if (Crystal) {
     return Crystal->Dimensionality;
   }
   return 0;
 }
 
-size_t TBCrystalGetSiteCount(const TBCrystal *Crystal) {
+size_t LUGA2_TBCrystalGetSiteCount(const LUGA2_TBCrystal *Crystal) {
   if (Crystal) {
     return Crystal->SiteCount;
   }
   return 0;
 }
 
-size_t TBCrystalGetBandCount(const TBCrystal *Crystal) {
+size_t LUGA2_TBCrystalGetBandCount(const LUGA2_TBCrystal *Crystal) {
   if (Crystal) {
     return Crystal->BandCount;
   }
   return 0;
 }
 
-bool TBCrystalSetDirectLatticeVal(TBCrystal   *Crystal,
-                                  const size_t VectorId,
-                                  const size_t ComponentId,
-                                  const double Val) {
+bool LUGA2_TBCrystalSetDirectLatticeVal(LUGA2_TBCrystal *Crystal,
+                                        const size_t     VectorId,
+                                        const size_t     ComponentId,
+                                        const double     Val) {
   size_t Index;
 
   if (Crystal) {
@@ -237,18 +241,19 @@ bool TBCrystalSetDirectLatticeVal(TBCrystal   *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->DirectLatticeSpec, 2,
-                              (const size_t[]){ComponentId, VectorId}, &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->DirectLatticeSpec, 2,
+                                    (const size_t[]){ComponentId, VectorId},
+                                    &Index);
     Crystal->DirectLattice[Index] = Val;
     return true;
   }
   return false;
 }
 
-bool TBCrystalGetDirectLatticeVal(const TBCrystal *Crystal,
-                                  const size_t     VectorId,
-                                  const size_t     ComponentId,
-                                  double          *Val) {
+bool LUGA2_TBCrystalGetDirectLatticeVal(const LUGA2_TBCrystal *Crystal,
+                                        const size_t           VectorId,
+                                        const size_t           ComponentId,
+                                        double                *Val) {
   size_t Index;
 
   if (Crystal) {
@@ -259,18 +264,19 @@ bool TBCrystalGetDirectLatticeVal(const TBCrystal *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->DirectLatticeSpec, 2,
-                              (const size_t[]){ComponentId, VectorId}, &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->DirectLatticeSpec, 2,
+                                    (const size_t[]){ComponentId, VectorId},
+                                    &Index);
     *Val = Crystal->DirectLattice[Index];
     return true;
   }
   return false;
 }
 
-bool TBCrystalSetSiteVal(TBCrystal     *Crystal,
-                         const size_t   SiteId,
-                         const size_t   ComponentId,
-                         const long int Val) {
+bool LUGA2_TBCrystalSetSiteVal(LUGA2_TBCrystal *Crystal,
+                               const size_t     SiteId,
+                               const size_t     ComponentId,
+                               const long int   Val) {
   size_t Index;
 
   if (Crystal) {
@@ -278,18 +284,19 @@ bool TBCrystalSetSiteVal(TBCrystal     *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->SiteCoordsSpec, 2,
-                              (const size_t[]){ComponentId, SiteId}, &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->SiteCoordsSpec, 2,
+                                    (const size_t[]){ComponentId, SiteId},
+                                    &Index);
     Crystal->SiteCoords[Index] = Val;
     return true;
   }
   return false;
 }
 
-bool TBCrystalGetSiteVal(const TBCrystal *Crystal,
-                         const size_t     SiteId,
-                         const size_t     ComponentId,
-                         long int        *Val) {
+bool LUGA2_TBCrystalGetSiteVal(const LUGA2_TBCrystal *Crystal,
+                               const size_t           SiteId,
+                               const size_t           ComponentId,
+                               long int              *Val) {
   size_t Index;
 
   if (Crystal) {
@@ -300,19 +307,20 @@ bool TBCrystalGetSiteVal(const TBCrystal *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->SiteCoordsSpec, 2,
-                              (const size_t[]){ComponentId, SiteId}, &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->SiteCoordsSpec, 2,
+                                    (const size_t[]){ComponentId, SiteId},
+                                    &Index);
     *Val = Crystal->SiteCoords[Index];
     return true;
   }
   return false;
 }
 
-bool TBCrystalSetTBHamiltonian(TBCrystal           *Crystal,
-                               const size_t         BandId1,
-                               const size_t         BandId2,
-                               const size_t         SiteId,
-                               const double complex Val) {
+bool LUGA2_TBCrystalSetTBHamiltonian(LUGA2_TBCrystal     *Crystal,
+                                     const size_t         BandId1,
+                                     const size_t         BandId2,
+                                     const size_t         SiteId,
+                                     const double complex Val) {
   size_t Index;
 
   if (Crystal) {
@@ -320,20 +328,20 @@ bool TBCrystalSetTBHamiltonian(TBCrystal           *Crystal,
         (SiteId >= Crystal->SiteCount)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->HamiltonianSpec, 3,
-                              (const size_t[]){SiteId, BandId1, BandId2},
-                              &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->HamiltonianSpec, 3,
+                                    (const size_t[]){SiteId, BandId1, BandId2},
+                                    &Index);
     Crystal->Hamiltonian[Index] = Val;
     return true;
   }
   return false;
 }
 
-bool TBCrystalGetTBHamiltonian(const TBCrystal *Crystal,
-                               const size_t     BandId1,
-                               const size_t     BandId2,
-                               const size_t     SiteId,
-                               double complex  *Val) {
+bool LUGA2_TBCrystalGetTBHamiltonian(const LUGA2_TBCrystal *Crystal,
+                                     const size_t           BandId1,
+                                     const size_t           BandId2,
+                                     const size_t           SiteId,
+                                     double complex        *Val) {
   size_t Index;
 
   if (Crystal) {
@@ -344,21 +352,21 @@ bool TBCrystalGetTBHamiltonian(const TBCrystal *Crystal,
         (SiteId >= Crystal->SiteCount)) {
       return false;
     }
-    MACMultidimensionalToFlat(Crystal->HamiltonianSpec, 3,
-                              (const size_t[]){SiteId, BandId1, BandId2},
-                              &Index);
+    LUGA2_MACMultidimensionalToFlat(Crystal->HamiltonianSpec, 3,
+                                    (const size_t[]){SiteId, BandId1, BandId2},
+                                    &Index);
     *Val = Crystal->Hamiltonian[Index];
     return true;
   }
   return false;
 }
 
-bool TBCrystalSetTBPositionOperator(TBCrystal           *Crystal,
-                                    const size_t         BandId1,
-                                    const size_t         BandId2,
-                                    const size_t         SiteId,
-                                    const size_t         ComponentId,
-                                    const double complex Val) {
+bool LUGA2_TBCrystalSetTBPositionOperator(LUGA2_TBCrystal     *Crystal,
+                                          const size_t         BandId1,
+                                          const size_t         BandId2,
+                                          const size_t         SiteId,
+                                          const size_t         ComponentId,
+                                          const double complex Val) {
   size_t Index;
 
   if (Crystal) {
@@ -367,7 +375,7 @@ bool TBCrystalSetTBPositionOperator(TBCrystal           *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(
+    LUGA2_MACMultidimensionalToFlat(
         Crystal->PositionOpSpec, 4,
         (const size_t[]){SiteId, BandId1, BandId2, ComponentId}, &Index);
     Crystal->PositionOp[Index] = Val;
@@ -376,12 +384,12 @@ bool TBCrystalSetTBPositionOperator(TBCrystal           *Crystal,
   return false;
 }
 
-bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
-                                    const size_t     BandId1,
-                                    const size_t     BandId2,
-                                    const size_t     SiteId,
-                                    const size_t     ComponentId,
-                                    double complex  *Val) {
+bool LUGA2_TBCrystalGetTBPositionOperator(const LUGA2_TBCrystal *Crystal,
+                                          const size_t           BandId1,
+                                          const size_t           BandId2,
+                                          const size_t           SiteId,
+                                          const size_t           ComponentId,
+                                          double complex        *Val) {
   size_t Index;
 
   if (Crystal) {
@@ -393,7 +401,7 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
         (ComponentId >= Crystal->Dimensionality)) {
       return false;
     }
-    MACMultidimensionalToFlat(
+    LUGA2_MACMultidimensionalToFlat(
         Crystal->PositionOpSpec, 4,
         (const size_t[]){SiteId, BandId1, BandId2, ComponentId}, &Index);
     *Val = Crystal->PositionOp[Index];

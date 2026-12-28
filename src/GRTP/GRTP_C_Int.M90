@@ -1,5 +1,5 @@
-#ifndef GRTP_C_Interfaces_H
-#define GRTP_C_Interfaces_H
+#ifndef LUGA2_GRTP_C_Interfaces_H
+#define LUGA2_GRTP_C_Interfaces_H
 
 #include "src/GRTP/GraphUtilities.M90"
 
@@ -13,7 +13,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     subroutine FreeGraphSupportBuilder(OpaqueHandle) &
-      bind(C, name="FreeGraphSupportBuilder")
+      bind(C, name="LUGA2_FreeGraphSupportBuilder")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeGraphSupportBuilder
@@ -21,7 +21,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function NewGraphSupportBuilder(VertexCount) &
-      bind(C, name="NewGraphSupportBuilder") &
+      bind(C, name="LUGA2_NewGraphSupportBuilder") &
       result(OpaqueHandle)
       import C_SIZE_T, C_PTR
       integer(C_SIZE_T), intent(in), value :: VertexCount
@@ -32,7 +32,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function GraphSupportBuilderAddEdge(OpaqueHandle, Origin, Destination) &
-      bind(C, name="GraphSupportBuilderAddEdge") &
+      bind(C, name="LUGA2_GraphSupportBuilderAddEdge") &
       result(Added)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -45,7 +45,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function GraphSupportBuilderRemoveEdge(OpaqueHandle, Origin, Destination) &
-      bind(C, name="GraphSupportBuilderRemoveEdge") &
+      bind(C, name="LUGA2_GraphSupportBuilderRemoveEdge") &
       result(Removed)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -58,7 +58,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportBuilderGetVertexCount(OpaqueHandle) &
-      bind(C, name="GraphSupportBuilderGetVertexCount") &
+      bind(C, name="LUGA2_GraphSupportBuilderGetVertexCount") &
       result(VertexCount)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -69,7 +69,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportBuilderGetEdgeCount(OpaqueHandle) &
-      bind(C, name="GraphSupportBuilderGetEdgeCount") &
+      bind(C, name="LUGA2_GraphSupportBuilderGetEdgeCount") &
       result(EdgeCount)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -80,7 +80,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportBuilderGetNeighborCount(OpaqueHandle, Vertex) &
-      bind(C, name="GraphSupportBuilderGetNeighborCount") &
+      bind(C, name="LUGA2_GraphSupportBuilderGetNeighborCount") &
       result(NeighborCount)
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -92,7 +92,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportBuilderGetNeighbors(OpaqueHandle, Vertex) &
-      bind(C, name="GraphSupportBuilderGetNeighbors") &
+      bind(C, name="LUGA2_GraphSupportBuilderGetNeighbors") &
       result(Neighbors)
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -104,7 +104,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportBuilderHasEdge(OpaqueHandle, Origin, Destination) &
-      bind(C, name="GraphSupportBuilderHasEdge") &
+      bind(C, name="LUGA2_GraphSupportBuilderHasEdge") &
       result(HasEdge)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -119,7 +119,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     subroutine FreeGraphSupport(OpaqueHandle) &
-      bind(C, name="FreeGraphSupport")
+      bind(C, name="LUGA2_FreeGraphSupport")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeGraphSupport
@@ -127,7 +127,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function NewGraphSupport(BuilderHandle) &
-      bind(C, name="NewGraphSupport") &
+      bind(C, name="LUGA2_NewGraphSupport") &
       result(OpaqueHandle)
       import C_PTR
       type(C_PTR), intent(in), value :: BuilderHandle
@@ -138,7 +138,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function NewGraphSupportTranspose_C(SupportHandle) &
-      bind(C, name="NewGraphSupportTranspose") &
+      bind(C, name="LUGA2_NewGraphSupportTranspose") &
       result(OpaqueHandle)
       import C_PTR
       type(C_PTR), intent(in), value :: SupportHandle
@@ -149,7 +149,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportGetVertexCount(OpaqueHandle) &
-      bind(C, name="GraphSupportGetVertexCount") &
+      bind(C, name="LUGA2_GraphSupportGetVertexCount") &
       result(VertexCount)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -160,7 +160,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportGetEdgeCount(OpaqueHandle) &
-      bind(C, name="GraphSupportGetEdgeCount") &
+      bind(C, name="LUGA2_GraphSupportGetEdgeCount") &
       result(EdgeCount)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -171,7 +171,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportGetNeighborCount(OpaqueHandle, Vertex) &
-      bind(C, name="GraphSupportGetNeighborCount") &
+      bind(C, name="LUGA2_GraphSupportGetNeighborCount") &
       result(NeighborCount)
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -183,7 +183,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportGetNeighbors(OpaqueHandle, Vertex) &
-      bind(C, name="GraphSupportGetNeighbors") &
+      bind(C, name="LUGA2_GraphSupportGetNeighbors") &
       result(Neighbors)
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -195,7 +195,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function GraphSupportGetEdgeIndex(OpaqueHandle, Origin, Destination, EdgeIndex) &
-      bind(C, name="GraphSupportGetEdgeIndex") &
+      bind(C, name="LUGA2_GraphSupportGetEdgeIndex") &
       result(HasEdge)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -209,7 +209,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function GraphSupportGetEdgeVertices(OpaqueHandle, EdgeIndex, Origin, Destination) &
-      bind(C, name="GraphSupportGetEdgeVertices") &
+      bind(C, name="LUGA2_GraphSupportGetEdgeVertices") &
       result(HasEdge)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -223,7 +223,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphSupportHasEdge(OpaqueHandle, Origin, Destination) &
-      bind(C, name="GraphSupportHasEdge") &
+      bind(C, name="LUGA2_GraphSupportHasEdge") &
       result(HasEdge)
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
@@ -238,7 +238,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     subroutine FreeGraphWorkspace(OpaqueHandle) &
-      bind(C, name="FreeGraphWorkspace")
+      bind(C, name="LUGA2_FreeGraphWorkspace")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeGraphWorkspace
@@ -246,7 +246,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     function NewGraphWorkspace(VertexCount) &
-      bind(C, name="NewGraphWorkspace") &
+      bind(C, name="LUGA2_NewGraphWorkspace") &
       result(OpaqueHandle)
       import C_SIZE_T, C_PTR
       integer(C_SIZE_T), intent(in), value :: VertexCount
@@ -257,7 +257,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphWorkspaceGetDistance(OpaqueHandle) &
-      bind(C, name="GraphWorkspaceGetDistance") &
+      bind(C, name="LUGA2_GraphWorkspaceGetDistance") &
       result(Distance)
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -268,7 +268,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
 
   interface
     pure function GraphWorkspaceGetParent(OpaqueHandle) &
-      bind(C, name="GraphWorkspaceGetParent") &
+      bind(C, name="LUGA2_GraphWorkspaceGetParent") &
       result(Parent)
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
@@ -282,7 +282,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   interface
     function GraphDijkstra_C(WorkspaceHandle, SupportHandle, SourceCount, &
                              Source, WeightFunction, UserContext) &
-      bind(C, name="GraphDijkstra") &
+      bind(C, name="LUGA2_GraphDijkstra") &
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL
       type(C_PTR),       intent(in), value :: WorkspaceHandle
@@ -305,7 +305,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
                                           UserContext, ShortestPath, &
                                           ShortestPathVertexCount, &
                                           ShortestDistance) &
-      bind(C, name="GraphBidirectionalDijkstra") &
+      bind(C, name="LUGA2_GraphBidirectionalDijkstra") &
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL, C_DOUBLE
       type(C_PTR),       intent(in), value :: ForwardHandle
@@ -328,7 +328,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
     function GraphBellmanFord_C(WorkspaceHandle, SupportHandle, SourceCount, &
                                 Source, WeightFunction, UserContext, &
                                 NegativeCycles) &
-      bind(C, name="GraphBellmanFord") &
+      bind(C, name="LUGA2_GraphBellmanFord") &
       result(Success)
       import C_PTR, C_SIZE_T, C_FUNPTR, C_BOOL
       type(C_PTR),       intent(in), value :: WorkspaceHandle

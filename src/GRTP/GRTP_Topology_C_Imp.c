@@ -1,8 +1,8 @@
 #include "src/Core/Core.h"
 #include "src/GRTP/GraphUtilities.h"
 
-const double C_INFINITY = INFINITY;
-const size_t C_SIZE_MAX = SIZE_MAX;
+const double LUGA2_C_INFINITY = INFINITY;
+const size_t LUGA2_C_SIZE_MAX = SIZE_MAX;
 
 static int CompareSizeT(const void *Lhs,
                         const void *Rhs) {
@@ -12,7 +12,7 @@ static int CompareSizeT(const void *Lhs,
   return (x > y) - (x < y);
 }
 
-struct GraphSupportBuilder {
+struct LUGA2_GraphSupportBuilder {
   size_t   VertexCount;
   size_t  *VertexEdgeCount; // VertexEdgeCount[i] = N_i. Number of connections
                             // from vertex #i = [0, VertexCount - 1].
@@ -21,41 +21,44 @@ struct GraphSupportBuilder {
                                // label #j = [0, N_i - 1].
 };
 
-void FreeGraphSupportBuilder(GraphSupportBuilder **BuilderReference) {
+void LUGA2_FreeGraphSupportBuilder(
+    LUGA2_GraphSupportBuilder **BuilderReference) {
   size_t i;
   if (!BuilderReference) {
     return;
   }
   if (*BuilderReference) {
     for (i = 0; i < (*BuilderReference)->VertexCount; i++) {
-      Core_Free((*BuilderReference)->VertexConnectivity[i]);
+      LUGA2_Core_Free((*BuilderReference)->VertexConnectivity[i]);
     }
-    Core_Free((*BuilderReference)->VertexConnectivity);
-    Core_Free((*BuilderReference)->VertexEdgeCount);
-    Core_Free((*BuilderReference));
+    LUGA2_Core_Free((*BuilderReference)->VertexConnectivity);
+    LUGA2_Core_Free((*BuilderReference)->VertexEdgeCount);
+    LUGA2_Core_Free((*BuilderReference));
     *BuilderReference = NULL;
   }
 }
 
-GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount) {
-  GraphSupportBuilder *Builder = NULL;
-  size_t               i, Size;
-  bool                 AllocatedBuilder         = false;
-  bool                 AllocatedVertexEdgeCount = false;
+LUGA2_GraphSupportBuilder *
+LUGA2_NewGraphSupportBuilder(const size_t VertexCount) {
+  LUGA2_GraphSupportBuilder *Builder = NULL;
+  size_t                     i, Size;
+  bool                       AllocatedBuilder         = false;
+  bool                       AllocatedVertexEdgeCount = false;
 
   if (VertexCount == 0) {
     return NULL;
   }
-  Builder = (GraphSupportBuilder *)Core_Malloc(sizeof(GraphSupportBuilder));
+  Builder = (LUGA2_GraphSupportBuilder *)LUGA2_Core_Malloc(
+      sizeof(LUGA2_GraphSupportBuilder));
   if (!Builder) {
     return NULL;
   }
   AllocatedBuilder     = true;
   Builder->VertexCount = VertexCount;
-  if (Core_MulOverflow(VertexCount, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(VertexCount, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  Builder->VertexEdgeCount = (size_t *)Core_Malloc(Size);
+  Builder->VertexEdgeCount = (size_t *)LUGA2_Core_Malloc(Size);
   if (!Builder->VertexEdgeCount) {
     goto cleanup;
   }
@@ -63,10 +66,10 @@ GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount) {
   for (i = 0; i < VertexCount; i++) {
     Builder->VertexEdgeCount[i] = 0;
   }
-  if (Core_MulOverflow(VertexCount, sizeof(size_t *), &Size)) {
+  if (LUGA2_Core_MulOverflow(VertexCount, sizeof(size_t *), &Size)) {
     goto cleanup;
   }
-  Builder->VertexConnectivity = (size_t **)Core_Malloc(Size);
+  Builder->VertexConnectivity = (size_t **)LUGA2_Core_Malloc(Size);
   if (!Builder->VertexConnectivity) {
     goto cleanup;
   }
@@ -76,15 +79,15 @@ GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount) {
   return Builder;
 cleanup:
   if (AllocatedVertexEdgeCount)
-    Core_Free(Builder->VertexEdgeCount);
+    LUGA2_Core_Free(Builder->VertexEdgeCount);
   if (AllocatedBuilder)
-    Core_Free(Builder);
+    LUGA2_Core_Free(Builder);
   return NULL;
 }
 
-bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
-                                const size_t         Origin,
-                                const size_t         Destination) {
+bool LUGA2_GraphSupportBuilderAddEdge(LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t               Origin,
+                                      const size_t               Destination) {
   size_t i, NewElementCount, NewSize;
   void  *TmpConnectivity = NULL;
 
@@ -100,15 +103,15 @@ bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
       return false;
     }
   }
-  if (Core_AddOverflow(Builder->VertexEdgeCount[Origin], (size_t)1,
-                       &NewElementCount)) {
+  if (LUGA2_Core_AddOverflow(Builder->VertexEdgeCount[Origin], (size_t)1,
+                             &NewElementCount)) {
     return false;
   }
-  if (Core_MulOverflow(sizeof(size_t), NewElementCount, &NewSize)) {
+  if (LUGA2_Core_MulOverflow(sizeof(size_t), NewElementCount, &NewSize)) {
     return false;
   }
   TmpConnectivity =
-      Core_Realloc((void *)Builder->VertexConnectivity[Origin], NewSize);
+      LUGA2_Core_Realloc((void *)Builder->VertexConnectivity[Origin], NewSize);
   if (!TmpConnectivity) {
     return false;
   }
@@ -119,9 +122,9 @@ bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
   return true;
 }
 
-bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
-                                   const size_t         Origin,
-                                   const size_t         Destination) {
+bool LUGA2_GraphSupportBuilderRemoveEdge(LUGA2_GraphSupportBuilder *Builder,
+                                         const size_t               Origin,
+                                         const size_t Destination) {
   size_t i, TmpIndex;
   void  *TmpConnectivity = NULL;
   bool   Match           = false;
@@ -152,12 +155,12 @@ bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
   Builder->VertexConnectivity[Origin][i] = TmpIndex;
 
   if (Builder->VertexEdgeCount[Origin] - 1 == 0) {
-    Core_Free(Builder->VertexConnectivity[Origin]);
+    LUGA2_Core_Free(Builder->VertexConnectivity[Origin]);
     Builder->VertexConnectivity[Origin] = NULL;
   } else {
-    TmpConnectivity =
-        Core_Realloc((void *)Builder->VertexConnectivity[Origin],
-                     sizeof(size_t) * (Builder->VertexEdgeCount[Origin] - 1));
+    TmpConnectivity = LUGA2_Core_Realloc(
+        (void *)Builder->VertexConnectivity[Origin],
+        sizeof(size_t) * (Builder->VertexEdgeCount[Origin] - 1));
     if (!TmpConnectivity) {
       return false;
     }
@@ -167,14 +170,16 @@ bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
   return true;
 }
 
-size_t GraphSupportBuilderGetVertexCount(const GraphSupportBuilder *Builder) {
+size_t LUGA2_GraphSupportBuilderGetVertexCount(
+    const LUGA2_GraphSupportBuilder *Builder) {
   if (!Builder) {
     return 0;
   }
   return Builder->VertexCount;
 }
 
-size_t GraphSupportBuilderGetEdgeCount(const GraphSupportBuilder *Builder) {
+size_t LUGA2_GraphSupportBuilderGetEdgeCount(
+    const LUGA2_GraphSupportBuilder *Builder) {
   size_t i, Count;
 
   if (!Builder) {
@@ -182,15 +187,16 @@ size_t GraphSupportBuilderGetEdgeCount(const GraphSupportBuilder *Builder) {
   }
   Count = 0;
   for (i = 0; i < Builder->VertexCount; i++) {
-    if (Core_AddOverflow(Count, Builder->VertexEdgeCount[i], &Count)) {
+    if (LUGA2_Core_AddOverflow(Count, Builder->VertexEdgeCount[i], &Count)) {
       return 0;
     }
   }
   return Count;
 }
 
-size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
-                                           const size_t               Vertex) {
+size_t LUGA2_GraphSupportBuilderGetNeighborCount(
+    const LUGA2_GraphSupportBuilder *Builder,
+    const size_t                     Vertex) {
   if (!Builder) {
     return 0;
   }
@@ -201,8 +207,8 @@ size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
 }
 
 const size_t *
-GraphSupportBuilderGetNeighbors(const GraphSupportBuilder *Builder,
-                                const size_t               Vertex) {
+LUGA2_GraphSupportBuilderGetNeighbors(const LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t                     Vertex) {
   if (!Builder) {
     return NULL;
   }
@@ -212,9 +218,9 @@ GraphSupportBuilderGetNeighbors(const GraphSupportBuilder *Builder,
   return Builder->VertexConnectivity[Vertex];
 }
 
-bool GraphSupportBuilderHasEdge(const GraphSupportBuilder *Builder,
-                                const size_t               Origin,
-                                const size_t               Destination) {
+bool LUGA2_GraphSupportBuilderHasEdge(const LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t                     Origin,
+                                      const size_t Destination) {
   bool   Match = false;
   size_t i;
 
@@ -234,47 +240,48 @@ bool GraphSupportBuilderHasEdge(const GraphSupportBuilder *Builder,
   return Match;
 }
 
-struct GraphSupport {
+struct LUGA2_GraphSupport {
   size_t  VertexCount;
   size_t  EdgeCount;
   size_t *VertexOffsets;
   size_t *FlatVertexConnectivity;
 };
 
-void FreeGraphSupport(GraphSupport **SupportReference) {
+void LUGA2_FreeGraphSupport(LUGA2_GraphSupport **SupportReference) {
   if (!SupportReference) {
     return;
   }
   if (*SupportReference) {
-    Core_Free((*SupportReference)->VertexOffsets);
-    Core_Free((*SupportReference)->FlatVertexConnectivity);
-    Core_Free((*SupportReference));
+    LUGA2_Core_Free((*SupportReference)->VertexOffsets);
+    LUGA2_Core_Free((*SupportReference)->FlatVertexConnectivity);
+    LUGA2_Core_Free((*SupportReference));
     *SupportReference = NULL;
   }
 }
 
-GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder) {
-  GraphSupport *Support = NULL;
-  size_t        i, j, Counter, Size, EdgeCount;
-  bool          AllocatedSupport       = false;
-  bool          AllocatedVertexOffsets = false;
+LUGA2_GraphSupport *
+LUGA2_NewGraphSupport(const LUGA2_GraphSupportBuilder *Builder) {
+  LUGA2_GraphSupport *Support = NULL;
+  size_t              i, j, Counter, Size, EdgeCount;
+  bool                AllocatedSupport       = false;
+  bool                AllocatedVertexOffsets = false;
 
   if (!Builder) {
     return NULL;
   }
-  Support = (GraphSupport *)Core_Malloc(sizeof(GraphSupport));
+  Support = (LUGA2_GraphSupport *)LUGA2_Core_Malloc(sizeof(LUGA2_GraphSupport));
   if (!Support) {
     return NULL;
   }
   AllocatedSupport     = true;
   Support->VertexCount = Builder->VertexCount;
-  if (Core_AddOverflow(Support->VertexCount, 1, &Size)) {
+  if (LUGA2_Core_AddOverflow(Support->VertexCount, 1, &Size)) {
     goto cleanup;
   }
-  if (Core_MulOverflow(Size, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(Size, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  Support->VertexOffsets = (size_t *)Core_Malloc(Size);
+  Support->VertexOffsets = (size_t *)LUGA2_Core_Malloc(Size);
   if (!Support->VertexOffsets) {
     goto cleanup;
   }
@@ -282,17 +289,18 @@ GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder) {
   EdgeCount              = 0;
   for (i = 0; i < Builder->VertexCount; i++) {
     Support->VertexOffsets[i] = EdgeCount;
-    if (Core_AddOverflow(EdgeCount, Builder->VertexEdgeCount[i], &EdgeCount)) {
+    if (LUGA2_Core_AddOverflow(EdgeCount, Builder->VertexEdgeCount[i],
+                               &EdgeCount)) {
       goto cleanup;
     }
   }
   Support->EdgeCount                           = EdgeCount;
   Support->VertexOffsets[Builder->VertexCount] = Support->EdgeCount;
   if (Support->EdgeCount > 0) {
-    if (Core_MulOverflow(Support->EdgeCount, sizeof(size_t), &Size)) {
+    if (LUGA2_Core_MulOverflow(Support->EdgeCount, sizeof(size_t), &Size)) {
       goto cleanup;
     }
-    Support->FlatVertexConnectivity = (size_t *)Core_Malloc(Size);
+    Support->FlatVertexConnectivity = (size_t *)LUGA2_Core_Malloc(Size);
     if (!Support->FlatVertexConnectivity) {
       goto cleanup;
     }
@@ -314,21 +322,23 @@ GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder) {
   return Support;
 cleanup:
   if (AllocatedVertexOffsets)
-    Core_Free(Support->VertexOffsets);
+    LUGA2_Core_Free(Support->VertexOffsets);
   if (AllocatedSupport)
-    Core_Free(Support);
+    LUGA2_Core_Free(Support);
   return NULL;
 }
 
-GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
-  GraphSupport *Transpose = NULL;
-  size_t       *Cursor    = NULL;
-  size_t        i, j, Origin, Destination, Count, Offset, Size;
+LUGA2_GraphSupport *
+LUGA2_NewGraphSupportTranspose(const LUGA2_GraphSupport *Support) {
+  LUGA2_GraphSupport *Transpose = NULL;
+  size_t             *Cursor    = NULL;
+  size_t              i, j, Origin, Destination, Count, Offset, Size;
 
   if (!Support) {
     return NULL;
   }
-  Transpose = (GraphSupport *)Core_Malloc(sizeof(GraphSupport));
+  Transpose =
+      (LUGA2_GraphSupport *)LUGA2_Core_Malloc(sizeof(LUGA2_GraphSupport));
   if (!Transpose) {
     return NULL;
   }
@@ -336,13 +346,13 @@ GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
   Transpose->EdgeCount              = Support->EdgeCount;
   Transpose->VertexOffsets          = NULL;
   Transpose->FlatVertexConnectivity = NULL;
-  if (Core_AddOverflow(Transpose->VertexCount, 1, &Size)) {
+  if (LUGA2_Core_AddOverflow(Transpose->VertexCount, 1, &Size)) {
     goto cleanup;
   }
-  if (Core_MulOverflow(Size, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(Size, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  Transpose->VertexOffsets = (size_t *)Core_Malloc(Size);
+  Transpose->VertexOffsets = (size_t *)LUGA2_Core_Malloc(Size);
   if (!Transpose->VertexOffsets) {
     goto cleanup;
   }
@@ -353,32 +363,32 @@ GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
   // sum below turns the counts into offsets in place.
   for (i = 0; i < Transpose->EdgeCount; i++) {
     Destination = Support->FlatVertexConnectivity[i];
-    if (Core_AddOverflow(Transpose->VertexOffsets[Destination + 1], 1,
-                         &Count)) {
+    if (LUGA2_Core_AddOverflow(Transpose->VertexOffsets[Destination + 1], 1,
+                               &Count)) {
       goto cleanup;
     }
     Transpose->VertexOffsets[Destination + 1] = Count;
   }
   for (i = 1; i <= Transpose->VertexCount; i++) {
-    if (Core_AddOverflow(Transpose->VertexOffsets[i],
-                         Transpose->VertexOffsets[i - 1], &Count)) {
+    if (LUGA2_Core_AddOverflow(Transpose->VertexOffsets[i],
+                               Transpose->VertexOffsets[i - 1], &Count)) {
       goto cleanup;
     }
     Transpose->VertexOffsets[i] = Count;
   }
   if (Transpose->EdgeCount > 0) {
-    if (Core_MulOverflow(Transpose->EdgeCount, sizeof(size_t), &Size)) {
+    if (LUGA2_Core_MulOverflow(Transpose->EdgeCount, sizeof(size_t), &Size)) {
       goto cleanup;
     }
-    Transpose->FlatVertexConnectivity = (size_t *)Core_Malloc(Size);
+    Transpose->FlatVertexConnectivity = (size_t *)LUGA2_Core_Malloc(Size);
     if (!Transpose->FlatVertexConnectivity) {
       goto cleanup;
     }
   }
-  if (Core_MulOverflow(Transpose->VertexCount, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(Transpose->VertexCount, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  Cursor = (size_t *)Core_Malloc(Size);
+  Cursor = (size_t *)LUGA2_Core_Malloc(Size);
   if (!Cursor) {
     goto cleanup;
   }
@@ -397,32 +407,32 @@ GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support) {
       Cursor[Destination]                       = Offset + 1;
     }
   }
-  Core_Free(Cursor);
+  LUGA2_Core_Free(Cursor);
   return Transpose;
 cleanup:
-  Core_Free(Cursor);
-  Core_Free(Transpose->VertexOffsets);
-  Core_Free(Transpose->FlatVertexConnectivity);
-  Core_Free(Transpose);
+  LUGA2_Core_Free(Cursor);
+  LUGA2_Core_Free(Transpose->VertexOffsets);
+  LUGA2_Core_Free(Transpose->FlatVertexConnectivity);
+  LUGA2_Core_Free(Transpose);
   return NULL;
 }
 
-size_t GraphSupportGetVertexCount(const GraphSupport *Support) {
+size_t LUGA2_GraphSupportGetVertexCount(const LUGA2_GraphSupport *Support) {
   if (!Support) {
     return 0;
   }
   return Support->VertexCount;
 }
 
-size_t GraphSupportGetEdgeCount(const GraphSupport *Support) {
+size_t LUGA2_GraphSupportGetEdgeCount(const LUGA2_GraphSupport *Support) {
   if (!Support) {
     return 0;
   }
   return Support->EdgeCount;
 }
 
-size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
-                                    const size_t        Vertex) {
+size_t LUGA2_GraphSupportGetNeighborCount(const LUGA2_GraphSupport *Support,
+                                          const size_t              Vertex) {
   if (!Support) {
     return 0;
   }
@@ -432,8 +442,8 @@ size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
   return Support->VertexOffsets[Vertex + 1] - Support->VertexOffsets[Vertex];
 }
 
-const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
-                                       const size_t        Vertex) {
+const size_t *LUGA2_GraphSupportGetNeighbors(const LUGA2_GraphSupport *Support,
+                                             const size_t              Vertex) {
   if (!Support) {
     return NULL;
   }
@@ -446,10 +456,10 @@ const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
   return &(Support->FlatVertexConnectivity[Support->VertexOffsets[Vertex]]);
 }
 
-bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
-                              const size_t        Origin,
-                              const size_t        Destination,
-                              size_t             *EdgeIndex) {
+bool LUGA2_GraphSupportGetEdgeIndex(const LUGA2_GraphSupport *Support,
+                                    const size_t              Origin,
+                                    const size_t              Destination,
+                                    size_t                   *EdgeIndex) {
   size_t NeighborCount;
   size_t Left, Right, Middle;
   size_t Offset;
@@ -464,7 +474,7 @@ bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
       (Destination >= Support->VertexCount)) {
     return false;
   }
-  NeighborCount = GraphSupportGetNeighborCount(Support, Origin);
+  NeighborCount = LUGA2_GraphSupportGetNeighborCount(Support, Origin);
   Left          = 0;
   Right         = NeighborCount;
   while (Left < Right) {
@@ -482,10 +492,10 @@ bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
   return false;
 }
 
-bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
-                                 const size_t        EdgeIndex,
-                                 size_t             *Origin,
-                                 size_t             *Destination) {
+bool LUGA2_GraphSupportGetEdgeVertices(const LUGA2_GraphSupport *Support,
+                                       const size_t              EdgeIndex,
+                                       size_t                   *Origin,
+                                       size_t                   *Destination) {
   size_t Left, Right, Middle;
 
   if (!Support) {
@@ -512,10 +522,11 @@ bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
   return true;
 }
 
-bool GraphSupportHasEdge(const GraphSupport *Support,
-                         const size_t        Origin,
-                         const size_t        Destination) {
+bool LUGA2_GraphSupportHasEdge(const LUGA2_GraphSupport *Support,
+                               const size_t              Origin,
+                               const size_t              Destination) {
   size_t EdgeIndex;
 
-  return GraphSupportGetEdgeIndex(Support, Origin, Destination, &EdgeIndex);
+  return LUGA2_GraphSupportGetEdgeIndex(Support, Origin, Destination,
+                                        &EdgeIndex);
 }

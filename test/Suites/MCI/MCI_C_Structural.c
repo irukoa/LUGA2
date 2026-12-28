@@ -9,11 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-// MCICompiledFormat is opaque to callers. These structural tests complete the
-// type locally to exercise the defensive validation of malformed records that
-// CompileMCIFormat itself cannot produce. Keep this layout in sync with
-// src/MCI/MCI_C_Imp.c.
-struct MCICompiledFormat {
+// LUGA2_MCICompiledFormat is opaque to callers. These structural tests complete
+// the type locally to exercise the defensive validation of malformed records
+// that LUGA2_CompileMCIFormat itself cannot produce. Keep this layout in sync
+// with src/MCI/MCI_C_Imp.c.
+struct LUGA2_MCICompiledFormat {
   char   *FormatCopy;
   size_t  NumFields;
   size_t *BitSize;
@@ -24,21 +24,21 @@ struct MCICompiledFormat {
 
 CONTEXT_FN(StructuralSetup) {
   (void)ContextData;
-  Core_Malloc = FallibleMalloc;
+  LUGA2_Core_Malloc = FallibleMalloc;
   ResetFallibleMalloc();
-  Core_Realloc = FallibleRealloc;
+  LUGA2_Core_Realloc = FallibleRealloc;
   ResetFallibleRealloc();
-  Core_AddOverflow = FallibleAddOverflow;
+  LUGA2_Core_AddOverflow = FallibleAddOverflow;
   ResetFallibleAddOverflow();
-  Core_MulOverflow = FallibleMulOverflow;
+  LUGA2_Core_MulOverflow = FallibleMulOverflow;
   ResetFallibleMulOverflow();
 }
 CONTEXT_FN(StructuralTeardown) {
   (void)ContextData;
-  RESET_FN(Core_Malloc);
-  RESET_FN(Core_Realloc);
-  RESET_FN(Core_AddOverflow);
-  RESET_FN(Core_MulOverflow);
+  RESET_FN(LUGA2_Core_Malloc);
+  RESET_FN(LUGA2_Core_Realloc);
+  RESET_FN(LUGA2_Core_AddOverflow);
+  RESET_FN(LUGA2_Core_MulOverflow);
 }
 CONTEXT(StructuralCtx,
         StructuralSetup,
@@ -146,70 +146,72 @@ static void BuildMaximumFieldCountSequence(char   *Buffer,
 }
 
 TEST(FreeMCIFormat_BadInput) {
-  MCICompiledFormat *CompiledFormat = NULL;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
 
-  FreeMCIFormat(NULL);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(NULL);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
   ASSERT(!CompiledFormat);
 }
 
 TEST(FreeMCIFormat_NominalAndDoubleFree) {
-  MCICompiledFormat *CompiledFormat = NULL;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
 
-  CompiledFormat = CompileMCIFormat("8|8", 8);
+  CompiledFormat = LUGA2_CompileMCIFormat("8|8", 8);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageBitSize(CompiledFormat) == 16);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  ASSERT(GetMCIMessageFieldCount(CompiledFormat) == 2);
+  ASSERT(LUGA2_GetMCIMessageBitSize(CompiledFormat) == 16);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  ASSERT(LUGA2_GetMCIMessageFieldCount(CompiledFormat) == 2);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
   ASSERT(!CompiledFormat);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
   ASSERT(!CompiledFormat);
 }
 
-TEST(GetMCIMessageBitSize_BadInput) { ASSERT(GetMCIMessageBitSize(NULL) == 0); }
+TEST(GetMCIMessageBitSize_BadInput) {
+  ASSERT(LUGA2_GetMCIMessageBitSize(NULL) == 0);
+}
 
 TEST(GetMCIMessageByteSize_BadInput) {
-  ASSERT(GetMCIMessageByteSize(NULL) == 0);
+  ASSERT(LUGA2_GetMCIMessageByteSize(NULL) == 0);
 }
 
 TEST(GetMCIMessageFieldCount_BadInput) {
-  ASSERT(GetMCIMessageFieldCount(NULL) == 0);
+  ASSERT(LUGA2_GetMCIMessageFieldCount(NULL) == 0);
 }
 
 TEST(GetMCIMessageFieldId_MaximumDepth) {
-  char               Format[512];
-  char               Path[256];
-  MCICompiledFormat *CompiledFormat;
+  char                     Format[512];
+  char                     Path[256];
+  LUGA2_MCICompiledFormat *CompiledFormat;
 
   BuildNestedFormat(Format, 64, "1");
   BuildSemanticPath(Path, 65);
-  CompiledFormat = CompileMCIFormat(Format, 1);
+  CompiledFormat = LUGA2_CompileMCIFormat(Format, 1);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, Path) == 0);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, Path) == 0);
 
   BuildSemanticPath(Path, 66);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, Path) == SIZE_MAX);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, Path) == SIZE_MAX);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(GetMCIMessageFieldId_BadInput) {
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("7|8", 8);
+  LUGA2_MCICompiledFormat *CompiledFormat = LUGA2_CompileMCIFormat("7|8", 8);
   ASSERT_X(CompiledFormat);
 
-  ASSERT(GetMCIMessageFieldId(NULL, "1") == SIZE_MAX);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, NULL) == SIZE_MAX);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, "") == SIZE_MAX);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, "1") == 0);
-  ASSERT(GetMCIMessageFieldId(CompiledFormat, "2") == 1);
+  ASSERT(LUGA2_GetMCIMessageFieldId(NULL, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, NULL) == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, "") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, "1") == 0);
+  ASSERT(LUGA2_GetMCIMessageFieldId(CompiledFormat, "2") == 1);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(GetMCIMessageFieldId_RejectsMalformedCompiledFormat) {
-  MCICompiledFormat CompiledFormat = {
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = 1,
       .BitSize    = NULL,
@@ -218,83 +220,83 @@ TEST(GetMCIMessageFieldId_RejectsMalformedCompiledFormat) {
       .TotalBytes = 0,
   };
 
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1";
   CompiledFormat.NumFields  = 0;
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.NumFields = 1;
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == 0);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == 0);
 
   CompiledFormat.FormatCopy = (char *)"1x";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"0R(1)";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(1";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(1)2";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "2.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "2.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1|2x";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "2") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "2") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(1)|";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "2.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "2.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(2R)";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(0R(1))";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(2R(3";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(2x)";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(2R(3)4)";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   // A malformed tail is refused even when the requested identifier resolves
   // inside the valid prefix.
   CompiledFormat.FormatCopy = (char *)"1|2x";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(1))";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   CompiledFormat.FormatCopy = (char *)"1R(1)2";
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   {
     char Format[512];
     BuildNestedFormat(Format, 65, "1");
     CompiledFormat.FormatCopy = Format;
-    ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+    ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
   }
 }
 
 TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
-  char              A63[512];
-  char              A12[256];
-  char              Maximum[4096];
-  char              Format[8192];
-  char              Path[16];
-  size_t            GroupCount;
-  size_t            PathLength     = 0;
-  size_t            Position       = 0;
-  MCICompiledFormat CompiledFormat = {
+  char                    A63[512];
+  char                    A12[256];
+  char                    Maximum[4096];
+  char                    Format[8192];
+  char                    Path[16];
+  size_t                  GroupCount;
+  size_t                  PathLength     = 0;
+  size_t                  Position       = 0;
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = 1,
       .BitSize    = NULL,
@@ -306,7 +308,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   // A twelve-level repetition of count 64 overflows while measuring.
   AppendNestedRepeatedFormat(A12, &Position, 64, 64, 12);
   CompiledFormat.FormatCopy = A12;
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   Position = 0;
   AppendNestedRepeatedFormat(A63, &Position, 2, 2, 62);
@@ -319,7 +321,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, ")");
   CompiledFormat.FormatCopy = Format;
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   // A maximum-count sequence followed by a plain field overflows the plain
   // field count.
@@ -328,7 +330,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, "1R(");
   AppendText(Format, &Position, Maximum);
   AppendText(Format, &Position, "|1)");
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "1.1") == SIZE_MAX);
 
   // A selected repetition copy overflows the base plus offset sum.
   Position = 0;
@@ -337,7 +339,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, "|2R(1))");
   CompiledFormat.FormatCopy = Format;
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "3.3.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "3.3.1") == SIZE_MAX);
 
   // A selected repetition copy overflows the candidate plus copy offset sum.
   Position = 0;
@@ -345,14 +347,14 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, "|2R(");
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, ")");
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "4.1") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "4.1") == SIZE_MAX);
 
   // Skipping repetition copies overflows the accumulated copy offset.
   Position = 0;
   AppendText(Format, &Position, "2R(");
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, ")");
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "3") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "3") == SIZE_MAX);
 
   // Skipping a repetition overflows the accumulated flat offset.
   Position = 0;
@@ -360,7 +362,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, "|1R(");
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, ")");
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "4") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "4") == SIZE_MAX);
 
   // Selecting a plain field overflows the base plus offset sum.
   Position = 0;
@@ -368,7 +370,7 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, "|2R(");
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, "|1)");
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, "3.3") == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, "3.3") == SIZE_MAX);
 
   // Skipping a plain field overflows when the offset is already SIZE_MAX.
   Position = 0;
@@ -376,11 +378,11 @@ TEST(GetMCIMessageFieldId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, "|1");
   CompiledFormat.FormatCopy = Format;
   AppendDecimal(Path, &PathLength, GroupCount + 2);
-  ASSERT(GetMCIMessageFieldId(&CompiledFormat, Path) == SIZE_MAX);
+  ASSERT(LUGA2_GetMCIMessageFieldId(&CompiledFormat, Path) == SIZE_MAX);
 }
 
 TEST(GetMCIMessageSemanticId_BadInput) {
-  MCICompiledFormat Empty = {
+  LUGA2_MCICompiledFormat Empty = {
       .FormatCopy = NULL,
       .NumFields  = 1,
       .BitSize    = NULL,
@@ -388,14 +390,14 @@ TEST(GetMCIMessageSemanticId_BadInput) {
       .TotalBits  = 0,
       .TotalBytes = 0,
   };
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("7|8", 8);
+  LUGA2_MCICompiledFormat *CompiledFormat = LUGA2_CompileMCIFormat("7|8", 8);
 
-  ASSERT(GetMCIMessageSemanticId(NULL, 0) == NULL);
-  ASSERT(GetMCIMessageSemanticId(&Empty, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(NULL, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&Empty, 0) == NULL);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageSemanticId(CompiledFormat, 2) == NULL);
-  ASSERT(GetMCIMessageSemanticId(CompiledFormat, SIZE_MAX) == NULL);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(CompiledFormat, 2) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(CompiledFormat, SIZE_MAX) == NULL);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(GetMCIMessageSemanticId_RejectsMalformedCompiledFormat) {
@@ -404,7 +406,7 @@ TEST(GetMCIMessageSemanticId_RejectsMalformedCompiledFormat) {
       "1R(1))",   "1R(1)2", "1|2x",       "1R(1)|", "1R(2R)",
       "1R(2R(3)", "1R(2x)", "1R(2R(3)4)", "0R(1)",  "1R(0R(1))",
   };
-  MCICompiledFormat CompiledFormat = {
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = 1,
       .BitSize    = NULL,
@@ -417,27 +419,27 @@ TEST(GetMCIMessageSemanticId_RejectsMalformedCompiledFormat) {
 
   for (i = 0; i < (sizeof(Cases) / sizeof(Cases[0])); i++) {
     CompiledFormat.FormatCopy = (char *)Cases[i];
-    ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+    ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
   }
 
   CompiledFormat.FormatCopy = (char *)"1";
-  SemanticId                = GetMCIMessageSemanticId(&CompiledFormat, 0);
+  SemanticId                = LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0);
   ASSERT_X(SemanticId);
   ASSERT(strcmp(SemanticId, "1") == 0);
   free(SemanticId);
 
   CompiledFormat.NumFields = 2;
-  ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
 
   CompiledFormat.NumFields = 0;
-  ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
 }
 
 TEST(GetMCIMessageSemanticId_MaximumDepth) {
-  char               Format[512];
-  char               Path[256];
-  MCICompiledFormat *CompiledFormat;
-  MCICompiledFormat  Malformed = {
+  char                     Format[512];
+  char                     Path[256];
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  LUGA2_MCICompiledFormat  Malformed = {
       .FormatCopy = NULL,
       .NumFields  = 1,
       .BitSize    = NULL,
@@ -449,27 +451,27 @@ TEST(GetMCIMessageSemanticId_MaximumDepth) {
 
   BuildNestedFormat(Format, 64, "1");
   BuildSemanticPath(Path, 65);
-  CompiledFormat = CompileMCIFormat(Format, 1);
+  CompiledFormat = LUGA2_CompileMCIFormat(Format, 1);
   ASSERT_X(CompiledFormat);
-  SemanticId = GetMCIMessageSemanticId(CompiledFormat, 0);
+  SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 0);
   ASSERT_X(SemanticId);
   ASSERT(strcmp(SemanticId, Path) == 0);
   free(SemanticId);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
   BuildNestedFormat(Format, 65, "1");
   Malformed.FormatCopy = Format;
-  ASSERT(GetMCIMessageSemanticId(&Malformed, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&Malformed, 0) == NULL);
 }
 
 TEST(GetMCIMessageSemanticId_RejectsOverflowingFormats) {
-  char              A63[512];
-  char              A12[256];
-  char              Maximum[4096];
-  char              Format[8192];
-  size_t            GroupCount;
-  size_t            Position       = 0;
-  MCICompiledFormat CompiledFormat = {
+  char                    A63[512];
+  char                    A12[256];
+  char                    Maximum[4096];
+  char                    Format[8192];
+  size_t                  GroupCount;
+  size_t                  Position       = 0;
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = SIZE_MAX,
       .BitSize    = NULL,
@@ -483,7 +485,7 @@ TEST(GetMCIMessageSemanticId_RejectsOverflowingFormats) {
   Position = 0;
   AppendText(Format, &Position, A12);
   CompiledFormat.FormatCopy = Format;
-  ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
 
   // Multiplying a 2^63-field sequence by two overflows the group size.
   Position = 0;
@@ -493,7 +495,7 @@ TEST(GetMCIMessageSemanticId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, A63);
   AppendText(Format, &Position, ")");
   CompiledFormat.FormatCopy = Format;
-  ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
 
   // A SIZE_MAX-field sequence followed by one more field overflows the sum.
   BuildMaximumFieldCountSequence(Maximum, &GroupCount);
@@ -501,27 +503,27 @@ TEST(GetMCIMessageSemanticId_RejectsOverflowingFormats) {
   AppendText(Format, &Position, Maximum);
   AppendText(Format, &Position, "|1");
   CompiledFormat.FormatCopy = Format;
-  ASSERT(GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(&CompiledFormat, 0) == NULL);
 }
 
 TEST(CompileMCIFormat_BadInput) {
-  MCICompiledFormat *CompiledFormat = NULL;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
 
-  CompiledFormat = CompileMCIFormat(NULL, 8);
+  CompiledFormat = LUGA2_CompileMCIFormat(NULL, 8);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("", 8);
+  CompiledFormat = LUGA2_CompileMCIFormat("", 8);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("1", 0);
+  CompiledFormat = LUGA2_CompileMCIFormat("1", 0);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("9", 8);
+  CompiledFormat = LUGA2_CompileMCIFormat("9", 8);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(CompileMCIFormat_PartialFailureCleanup) {
@@ -531,13 +533,13 @@ TEST(CompileMCIFormat_PartialFailureCleanup) {
       "8|18446744073709551616",
       "8|2R(0)",
   };
-  MCICompiledFormat *CompiledFormat;
-  size_t             i;
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  size_t                   i;
 
   for (i = 0; i < (sizeof(Cases) / sizeof(Cases[0])); i++) {
-    CompiledFormat = CompileMCIFormat(Cases[i], 8);
+    CompiledFormat = LUGA2_CompileMCIFormat(Cases[i], 8);
     ASSERT(!CompiledFormat);
-    FreeMCIFormat(&CompiledFormat);
+    LUGA2_FreeMCIFormat(&CompiledFormat);
     ASSERT(!CompiledFormat);
   }
 }
@@ -546,101 +548,105 @@ TEST(CompileMCIFormat_RejectsZeroFieldsAndCounts) {
   static const char *const Cases[] = {
       "0", "00", "0|8", "8|0", "0R(8)", "00R(8)", "8|0R(8)", "0R(0)",
   };
-  MCICompiledFormat *CompiledFormat;
-  size_t             i;
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  size_t                   i;
 
   for (i = 0; i < (sizeof(Cases) / sizeof(Cases[0])); i++) {
-    CompiledFormat = CompileMCIFormat(Cases[i], 8);
+    CompiledFormat = LUGA2_CompileMCIFormat(Cases[i], 8);
     ASSERT(!CompiledFormat);
-    FreeMCIFormat(&CompiledFormat);
+    LUGA2_FreeMCIFormat(&CompiledFormat);
     ASSERT(!CompiledFormat);
   }
 }
 
 TEST(CompileMCIFormat_RejectsExcessiveNesting) {
-  char               Format[512];
-  MCICompiledFormat *CompiledFormat;
+  char                     Format[512];
+  LUGA2_MCICompiledFormat *CompiledFormat;
 
   BuildNestedFormat(Format, 64, "8");
-  CompiledFormat = CompileMCIFormat(Format, 8);
+  CompiledFormat = LUGA2_CompileMCIFormat(Format, 8);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 1);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 1);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
   BuildNestedFormat(Format, 65, "8");
-  CompiledFormat = CompileMCIFormat(Format, 8);
+  CompiledFormat = LUGA2_CompileMCIFormat(Format, 8);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(CompileMCIFormat_RejectsExcessiveRepetition) {
-  MCICompiledFormat *CompiledFormat;
+  LUGA2_MCICompiledFormat *CompiledFormat;
 
-  CompiledFormat = CompileMCIFormat("64R(1)", 1);
+  CompiledFormat = LUGA2_CompileMCIFormat("64R(1)", 1);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageFieldCount(CompiledFormat) == 64);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 8);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageFieldCount(CompiledFormat) == 64);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 8);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("65R(1)", 1);
+  CompiledFormat = LUGA2_CompileMCIFormat("65R(1)", 1);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("1000R(1)", 1);
+  CompiledFormat = LUGA2_CompileMCIFormat("1000R(1)", 1);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("1R(65R(1))", 1);
+  CompiledFormat = LUGA2_CompileMCIFormat("1R(65R(1))", 1);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(CompileMCIFormat_MaxFieldBitSizeLimits) {
-  MCICompiledFormat *CompiledFormat;
+  LUGA2_MCICompiledFormat *CompiledFormat;
 
-  CompiledFormat = CompileMCIFormat("1", SIZE_MAX);
+  CompiledFormat = LUGA2_CompileMCIFormat("1", SIZE_MAX);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("1", sizeof(size_t) * CHAR_BIT);
+  CompiledFormat = LUGA2_CompileMCIFormat("1", sizeof(size_t) * CHAR_BIT);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
-  CompiledFormat = CompileMCIFormat("1", (sizeof(size_t) * CHAR_BIT) - 1);
+  CompiledFormat = LUGA2_CompileMCIFormat("1", (sizeof(size_t) * CHAR_BIT) - 1);
   ASSERT(!CompiledFormat);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(EncodeMCIMessage_InvalidArgumentsPreserveMessage) {
-  MCICompiledFormat *CompiledFormat;
-  uint8_t            Message[2]  = {0xAA, 0xBB};
-  const uint8_t      Expected[2] = {0xAA, 0xBB};
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  uint8_t                  Message[2]  = {0xAA, 0xBB};
+  const uint8_t            Expected[2] = {0xAA, 0xBB};
 
-  CompiledFormat = CompileMCIFormat("3|5", 5);
+  CompiledFormat = LUGA2_CompileMCIFormat("3|5", 5);
   ASSERT_X(CompiledFormat);
 
-  ASSERT(!EncodeMCIMessage(NULL, 2, Message, 0, MSB_FIRST, 0));
-  ASSERT(!EncodeMCIMessage(CompiledFormat, 2, NULL, 0, MSB_FIRST, 0));
-  ASSERT(!EncodeMCIMessage(CompiledFormat, 2, Message, 2, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(NULL, 2, Message, 0, LUGA2_MSB_FIRST, 0));
   ASSERT(
-      !EncodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)0, 0));
-  ASSERT(
-      !EncodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)3, 0));
-  ASSERT(
-      !EncodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)-1, 0));
-  ASSERT(!EncodeMCIMessage(CompiledFormat, 0, Message, 0, MSB_FIRST, 0));
-  ASSERT(!EncodeMCIMessage(CompiledFormat, 2, Message, 0, MSB_FIRST, 8));
+      !LUGA2_EncodeMCIMessage(CompiledFormat, 2, NULL, 0, LUGA2_MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 2, Message, 2, LUGA2_MSB_FIRST,
+                                 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)0, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)3, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)-1, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 0, Message, 0, LUGA2_MSB_FIRST,
+                                 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(CompiledFormat, 2, Message, 0, LUGA2_MSB_FIRST,
+                                 8));
 
   ASSERT(memcmp(Message, Expected, sizeof(Message)) == 0);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(EncodeMCIMessage_RejectsMalformedCompiledFormat) {
-  size_t            BitSize[2]     = {3, 5};
-  size_t            BitOffset[2]   = {0, 3};
-  uint8_t           Message[2]     = {0xAA, 0xBB};
-  const uint8_t     Expected[2]    = {0xAA, 0xBB};
-  MCICompiledFormat CompiledFormat = {
+  size_t                  BitSize[2]     = {3, 5};
+  size_t                  BitOffset[2]   = {0, 3};
+  uint8_t                 Message[2]     = {0xAA, 0xBB};
+  const uint8_t           Expected[2]    = {0xAA, 0xBB};
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = 2,
       .BitSize    = BitSize,
@@ -650,66 +656,77 @@ TEST(EncodeMCIMessage_RejectsMalformedCompiledFormat) {
   };
 
   CompiledFormat.BitSize = NULL;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   CompiledFormat.BitSize   = BitSize;
   CompiledFormat.BitOffset = NULL;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   CompiledFormat.BitOffset  = BitOffset;
   CompiledFormat.TotalBytes = 0;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   CompiledFormat.TotalBytes = 1;
   BitSize[0]                = 0;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   BitSize[0]   = 3;
   BitOffset[0] = 9;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   BitOffset[0] = 1;
   BitSize[0]   = 8;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   BitOffset[0]             = 0;
   BitSize[0]               = SIZE_MAX;
   CompiledFormat.TotalBits = SIZE_MAX;
-  ASSERT(!EncodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, 0));
+  ASSERT(!LUGA2_EncodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, 0));
 
   ASSERT(memcmp(Message, Expected, sizeof(Message)) == 0);
 }
 
 TEST(DecodeMCIMessage_InvalidArgumentsPreserveValue) {
-  MCICompiledFormat *CompiledFormat;
-  const uint8_t      Message[2] = {0xFF, 0xFF};
-  size_t             Value      = SIZE_MAX;
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  const uint8_t            Message[2] = {0xFF, 0xFF};
+  size_t                   Value      = SIZE_MAX;
 
-  CompiledFormat = CompileMCIFormat("3|5", 5);
+  CompiledFormat = LUGA2_CompileMCIFormat("3|5", 5);
   ASSERT_X(CompiledFormat);
 
-  ASSERT(!DecodeMCIMessage(NULL, 2, Message, 0, MSB_FIRST, &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, NULL, 0, MSB_FIRST, &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, Message, 0, MSB_FIRST, NULL));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, Message, 2, MSB_FIRST, &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)0,
-                           &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)3,
-                           &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 2, Message, 0, (EncodingLayout)-1,
-                           &Value));
-  ASSERT(!DecodeMCIMessage(CompiledFormat, 0, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(NULL, 2, Message, 0, LUGA2_MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, NULL, 0, LUGA2_MSB_FIRST,
+                                 &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 0, LUGA2_MSB_FIRST,
+                                 NULL));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 2, LUGA2_MSB_FIRST,
+                                 &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)0, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)3, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 0,
+                                 (LUGA2_EncodingLayout)-1, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(CompiledFormat, 0, Message, 0, LUGA2_MSB_FIRST,
+                                 &Value));
 
   ASSERT(Value == SIZE_MAX);
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST(DecodeMCIMessage_RejectsMalformedCompiledFormat) {
-  size_t            BitSize[2]     = {3, 5};
-  size_t            BitOffset[2]   = {0, 3};
-  const uint8_t     Message[2]     = {0xFF, 0xFF};
-  size_t            Value          = SIZE_MAX;
-  MCICompiledFormat CompiledFormat = {
+  size_t                  BitSize[2]     = {3, 5};
+  size_t                  BitOffset[2]   = {0, 3};
+  const uint8_t           Message[2]     = {0xFF, 0xFF};
+  size_t                  Value          = SIZE_MAX;
+  LUGA2_MCICompiledFormat CompiledFormat = {
       .FormatCopy = NULL,
       .NumFields  = 2,
       .BitSize    = BitSize,
@@ -719,49 +736,57 @@ TEST(DecodeMCIMessage_RejectsMalformedCompiledFormat) {
   };
 
   CompiledFormat.BitSize = NULL;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   CompiledFormat.BitSize   = BitSize;
   CompiledFormat.BitOffset = NULL;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   CompiledFormat.BitOffset  = BitOffset;
   CompiledFormat.TotalBytes = 0;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   CompiledFormat.TotalBytes = 1;
   BitSize[0]                = 0;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   BitSize[0] = (sizeof(size_t) * CHAR_BIT) + 1;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   BitSize[0]   = 3;
   BitOffset[0] = 9;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   BitOffset[0] = 1;
   BitSize[0]   = 8;
-  ASSERT(!DecodeMCIMessage(&CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(!LUGA2_DecodeMCIMessage(&CompiledFormat, 2, Message, 0,
+                                 LUGA2_MSB_FIRST, &Value));
 
   ASSERT(Value == SIZE_MAX);
 }
 
 TEST(DecodeMCIMessage_DoesNotModifyMessage) {
-  MCICompiledFormat *CompiledFormat;
-  uint8_t            Message[2]  = {0xA5, 0x5A};
-  const uint8_t      Expected[2] = {0xA5, 0x5A};
-  size_t             Value;
+  LUGA2_MCICompiledFormat *CompiledFormat;
+  uint8_t                  Message[2]  = {0xA5, 0x5A};
+  const uint8_t            Expected[2] = {0xA5, 0x5A};
+  size_t                   Value;
 
-  CompiledFormat = CompileMCIFormat("3|5", 5);
+  CompiledFormat = LUGA2_CompileMCIFormat("3|5", 5);
   ASSERT_X(CompiledFormat);
 
   Value = SIZE_MAX;
-  ASSERT(DecodeMCIMessage(CompiledFormat, 2, Message, 0, MSB_FIRST, &Value));
+  ASSERT(LUGA2_DecodeMCIMessage(CompiledFormat, 2, Message, 0, LUGA2_MSB_FIRST,
+                                &Value));
   ASSERT(Value == 5);
   ASSERT(memcmp(Message, Expected, sizeof(Message)) == 0);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_SUITE(MCIStructuralContractSuite,
@@ -789,201 +814,202 @@ TEST_SUITE(MCIStructuralContractSuite,
            DecodeMCIMessage_RejectsMalformedCompiledFormat,
            DecodeMCIMessage_DoesNotModifyMessage);
 
-// Allocation faults. The simple format "8|3|5" has four Core_Malloc calls
+// Allocation faults. The simple format "8|3|5" has four LUGA2_Core_Malloc calls
 // (expanded format, compiled record, bit-offset array and retained format
-// string) and one Core_Realloc call per field. The offset loop, final byte
-// rounding and retained-format length calculation make the additive fault-free
-// call the twentieth one; ipow and the per-field allocation-size multiplication
-// make the multiplicative fault-free call the ninth one.
+// string) and one LUGA2_Core_Realloc call per field. The offset loop, final
+// byte rounding and retained-format length calculation make the additive
+// fault-free call the twentieth one; ipow and the per-field allocation-size
+// multiplication make the multiplicative fault-free call the ninth one.
 TEST_F(StructuralCtx,
        CompileMCIFormat_MallocFail) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 8; FailAt++) {
     SetFallibleMalloc(FailAt);
-    CompiledFormat = CompileMCIFormat("8|3|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("8|3|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 5);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_ReallocFail) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 8; FailAt++) {
     SetFallibleRealloc(FailAt);
-    CompiledFormat = CompileMCIFormat("8|3|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("8|3|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 4);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_AddOverflowFail) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 32; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    CompiledFormat = CompileMCIFormat("8|3|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("8|3|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 20);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_MulOverflowFail) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 16; FailAt++) {
     SetFallibleMulOverflow(FailAt);
-    CompiledFormat = CompileMCIFormat("8|3|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("8|3|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 9);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_AllocationFailWithRepetition) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 8; FailAt++) {
     SetFallibleMalloc(FailAt);
-    CompiledFormat = CompileMCIFormat("2R(8|3)|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("2R(8|3)|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 5);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 4);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 4);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 
   ResetFallibleMalloc();
   for (FailAt = 1; FailAt <= 8; FailAt++) {
     SetFallibleRealloc(FailAt);
-    CompiledFormat = CompileMCIFormat("2R(8|3)|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("2R(8|3)|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt == 6);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 4);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 4);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_AddOverflowFailWithRepetition) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 64; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    CompiledFormat = CompileMCIFormat("2R(8|3)|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("2R(8|3)|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt > 1);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 4);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 4);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_AddOverflowFailBeforeRepetition) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 64; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    CompiledFormat = CompileMCIFormat("8|2R(3)", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("8|2R(3)", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt > 1);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 2);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 2);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        CompileMCIFormat_MulOverflowFailWithRepetition) {
-  MCICompiledFormat *CompiledFormat = NULL;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = NULL;
+  size_t                   FailAt;
 
   (void)ContextData;
   for (FailAt = 1; FailAt <= 32; FailAt++) {
     SetFallibleMulOverflow(FailAt);
-    CompiledFormat = CompileMCIFormat("2R(8|3)|5", 8);
+    CompiledFormat = LUGA2_CompileMCIFormat("2R(8|3)|5", 8);
     if (CompiledFormat) {
       break;
     }
   }
   ASSERT(FailAt > 1);
   ASSERT_X(CompiledFormat);
-  ASSERT(GetMCIMessageByteSize(CompiledFormat) == 4);
-  FreeMCIFormat(&CompiledFormat);
+  ASSERT(LUGA2_GetMCIMessageByteSize(CompiledFormat) == 4);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        GetMCIMessageSemanticId_MallocFail) {
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("7|2R(3|5)", 7);
-  char              *SemanticId;
+  LUGA2_MCICompiledFormat *CompiledFormat =
+      LUGA2_CompileMCIFormat("7|2R(3|5)", 7);
+  char *SemanticId;
 
   (void)ContextData;
   ASSERT_X(CompiledFormat);
 
   SetFallibleMalloc(1);
-  ASSERT(GetMCIMessageSemanticId(CompiledFormat, 0) == NULL);
+  ASSERT(LUGA2_GetMCIMessageSemanticId(CompiledFormat, 0) == NULL);
 
-  SemanticId = GetMCIMessageSemanticId(CompiledFormat, 0);
+  SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 0);
   ASSERT_X(SemanticId);
   ASSERT(strcmp(SemanticId, "1") == 0);
   free(SemanticId);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        GetMCIMessageSemanticId_OverflowFail) {
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("1R(1)", 1);
-  char              *SemanticId;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = LUGA2_CompileMCIFormat("1R(1)", 1);
+  char                    *SemanticId;
+  size_t                   FailAt;
 
   (void)ContextData;
   ASSERT_X(CompiledFormat);
@@ -993,7 +1019,7 @@ TEST_F(StructuralCtx,
   // allocation-size checks have all completed.
   for (FailAt = 1; FailAt <= 32; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    SemanticId = GetMCIMessageSemanticId(CompiledFormat, 0);
+    SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 0);
     if (SemanticId) {
       ASSERT(strcmp(SemanticId, "1.1") == 0);
       free(SemanticId);
@@ -1008,7 +1034,7 @@ TEST_F(StructuralCtx,
   // size calculation and the final byte-size multiplication.
   for (FailAt = 1; FailAt <= 16; FailAt++) {
     SetFallibleMulOverflow(FailAt);
-    SemanticId = GetMCIMessageSemanticId(CompiledFormat, 0);
+    SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 0);
     if (SemanticId) {
       ASSERT(strcmp(SemanticId, "1.1") == 0);
       free(SemanticId);
@@ -1019,14 +1045,15 @@ TEST_F(StructuralCtx,
   ASSERT(FailAt <= 16);
   ResetFallibleMulOverflow();
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        GetMCIMessageSemanticId_SkippedGroupOverflowFail) {
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("1R(1)|1", 1);
-  char              *SemanticId;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat =
+      LUGA2_CompileMCIFormat("1R(1)|1", 1);
+  char  *SemanticId;
+  size_t FailAt;
 
   (void)ContextData;
   ASSERT_X(CompiledFormat);
@@ -1035,7 +1062,7 @@ TEST_F(StructuralCtx,
   // tenth additive check after validation and path construction.
   for (FailAt = 1; FailAt <= 10; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    SemanticId = GetMCIMessageSemanticId(CompiledFormat, 1);
+    SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 1);
     if (SemanticId) {
       ASSERT(strcmp(SemanticId, "2") == 0);
       free(SemanticId);
@@ -1045,14 +1072,14 @@ TEST_F(StructuralCtx,
   ASSERT(FailAt == 10);
   ResetFallibleAddOverflow();
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_F(StructuralCtx,
        GetMCIMessageSemanticId_SkippedFieldOverflowFail) {
-  MCICompiledFormat *CompiledFormat = CompileMCIFormat("1|1", 1);
-  char              *SemanticId;
-  size_t             FailAt;
+  LUGA2_MCICompiledFormat *CompiledFormat = LUGA2_CompileMCIFormat("1|1", 1);
+  char                    *SemanticId;
+  size_t                   FailAt;
 
   (void)ContextData;
   ASSERT_X(CompiledFormat);
@@ -1061,7 +1088,7 @@ TEST_F(StructuralCtx,
   // sixth additive check after validation and path construction.
   for (FailAt = 1; FailAt <= 6; FailAt++) {
     SetFallibleAddOverflow(FailAt);
-    SemanticId = GetMCIMessageSemanticId(CompiledFormat, 1);
+    SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 1);
     if (SemanticId) {
       ASSERT(strcmp(SemanticId, "2") == 0);
       free(SemanticId);
@@ -1071,7 +1098,7 @@ TEST_F(StructuralCtx,
   ASSERT(FailAt == 6);
   ResetFallibleAddOverflow();
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
 }
 
 TEST_SUITE(MCIStructuralAllocationSuite,
@@ -1089,12 +1116,12 @@ TEST_SUITE(MCIStructuralAllocationSuite,
            GetMCIMessageSemanticId_SkippedFieldOverflowFail);
 
 TEST(CompileMCIFormat_DigitOverflow) {
-  ASSERT(CompileMCIFormat("18446744073709551616", 8) == NULL);
+  ASSERT(LUGA2_CompileMCIFormat("18446744073709551616", 8) == NULL);
 }
 
 TEST(CompileMCIFormat_RepetitionOverflow) {
-  ASSERT(CompileMCIFormat("18446744073709551615R(8)", 8) == NULL);
-  ASSERT(CompileMCIFormat("8R(18446744073709551615)", 8) == NULL);
+  ASSERT(LUGA2_CompileMCIFormat("18446744073709551615R(8)", 8) == NULL);
+  ASSERT(LUGA2_CompileMCIFormat("8R(18446744073709551615)", 8) == NULL);
 }
 
 TEST_SUITE(MCIStructuralArithmeticSuite,
@@ -1113,36 +1140,36 @@ static bool InBuffer(const void  *Ptr,
 }
 
 TEST(MCIContract_OverrideNominal) {
-  static _Alignas(LUGA2MemAlignment) uint8_t Buffer[4096];
-  MCICompiledFormat                         *CompiledFormat;
-  uint8_t                                    Message[2] = {0};
-  size_t                                     Value      = 0;
-  char                                      *SemanticId;
+  static _Alignas(LUGA2_MemAlignment) uint8_t Buffer[4096];
+  LUGA2_MCICompiledFormat                    *CompiledFormat;
+  uint8_t                                     Message[2] = {0};
+  size_t                                      Value      = 0;
+  char                                       *SemanticId;
 
-  ASSERT_X(LUGA2AllocatorOverrideSet(Buffer, sizeof(Buffer)));
+  ASSERT_X(LUGA2_AllocatorOverrideSet(Buffer, sizeof(Buffer)));
 
-  CompiledFormat = CompileMCIFormat("8|8", 8);
+  CompiledFormat = LUGA2_CompileMCIFormat("8|8", 8);
   ASSERT_X(CompiledFormat);
   ASSERT(InBuffer(CompiledFormat, Buffer, sizeof(Buffer)));
   ASSERT(InBuffer(CompiledFormat->FormatCopy, Buffer, sizeof(Buffer)));
   ASSERT(InBuffer(CompiledFormat->BitSize, Buffer, sizeof(Buffer)));
   ASSERT(InBuffer(CompiledFormat->BitOffset, Buffer, sizeof(Buffer)));
 
-  ASSERT(EncodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
-                          MSB_FIRST, 0x5A));
-  ASSERT(DecodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
-                          MSB_FIRST, &Value));
+  ASSERT(LUGA2_EncodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
+                                LUGA2_MSB_FIRST, 0x5A));
+  ASSERT(LUGA2_DecodeMCIMessage(CompiledFormat, sizeof(Message), Message, 1,
+                                LUGA2_MSB_FIRST, &Value));
   ASSERT(Value == 0x5A);
 
-  SemanticId = GetMCIMessageSemanticId(CompiledFormat, 1);
+  SemanticId = LUGA2_GetMCIMessageSemanticId(CompiledFormat, 1);
   ASSERT_X(SemanticId);
   ASSERT(InBuffer(SemanticId, Buffer, sizeof(Buffer)));
   ASSERT(strcmp(SemanticId, "2") == 0);
 
-  FreeMCIFormat(&CompiledFormat);
+  LUGA2_FreeMCIFormat(&CompiledFormat);
   ASSERT(!CompiledFormat);
 
-  LUGA2AllocatorReset();
+  LUGA2_AllocatorReset();
 }
 
 TEST_SUITE(MCIStructuralOverrideSuite,

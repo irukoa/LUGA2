@@ -1,5 +1,5 @@
-#ifndef ExtrapolationIntegration_FH
-#define ExtrapolationIntegration_FH
+#ifndef LUGA2_ExtrapolationIntegration_FH
+#define LUGA2_ExtrapolationIntegration_FH
 
 module ExtrapolationIntegration
 
@@ -204,7 +204,7 @@ module ExtrapolationIntegration
   !<
   interface
     real(C_DOUBLE) module function EINT_C(Count, Array, Base) &
-      bind(C, name="EINT")
+      bind(C, name="LUGA2_EINT")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Count
@@ -219,7 +219,7 @@ module ExtrapolationIntegration
   !<
   interface
     real(C_DOUBLE) module function EINT_PC(Count, Array, Base) &
-      bind(C, name="EINT_P")
+      bind(C, name="LUGA2_EINT_P")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Count
@@ -240,7 +240,7 @@ module ExtrapolationIntegration
                                                          Approximations, &
                                                          StepDivisor, &
                                                          ExponentFactor) &
-      bind(C, name="ExtrapolationDriver")
+      bind(C, name="LUGA2_ExtrapolationDriver")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Count

@@ -1,5 +1,5 @@
-#ifndef FUNCTIONMACROS_H
-#define FUNCTIONMACROS_H
+#ifndef LUGA2_FUNCTIONMACROS_H
+#define LUGA2_FUNCTIONMACROS_H
 
 #ifdef TESTABLE
 #define APIDEF(RET_TYPE, FUNC_NAME, ...)                                       \

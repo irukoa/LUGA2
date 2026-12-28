@@ -11,18 +11,18 @@
 #ifdef TSD_KERNEL
 CONTEXT_FN(StructuralSetup) {
   (void)ContextData;
-  Core_Malloc      = FallibleMalloc;
-  Core_MulOverflow = FallibleMulOverflow;
-  Core_AddOverflow = FallibleAddOverflow;
+  LUGA2_Core_Malloc      = FallibleMalloc;
+  LUGA2_Core_MulOverflow = FallibleMulOverflow;
+  LUGA2_Core_AddOverflow = FallibleAddOverflow;
   ResetFallibleMalloc();
   ResetFallibleMulOverflow();
   ResetFallibleAddOverflow();
 }
 CONTEXT_FN(StructuralTeardown) {
   (void)ContextData;
-  RESET_FN(Core_Malloc);
-  RESET_FN(Core_MulOverflow);
-  RESET_FN(Core_AddOverflow);
+  RESET_FN(LUGA2_Core_Malloc);
+  RESET_FN(LUGA2_Core_MulOverflow);
+  RESET_FN(LUGA2_Core_AddOverflow);
 }
 CONTEXT(StructuralCtx,
         StructuralSetup,

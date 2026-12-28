@@ -1,5 +1,5 @@
-#ifndef FunctionalOptimizationAlgorithms_CH
-#define FunctionalOptimizationAlgorithms_CH
+#ifndef LUGA2_FunctionalOptimizationAlgorithms_CH
+#define LUGA2_FunctionalOptimizationAlgorithms_CH
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -52,9 +52,9 @@
  *   is thread-safe.
  */
 typedef double
-ObjectiveFunctionInterface(const size_t Dimension,
-                           const double EvaluationPoint[Dimension],
-                           void        *UserContext);
+LUGA2_ObjectiveFunctionInterface(const size_t Dimension,
+                                 const double EvaluationPoint[Dimension],
+                                 void        *UserContext);
 
 /**
  * @brief Signature of a root-finding procedure on a segment.
@@ -101,17 +101,17 @@ ObjectiveFunctionInterface(const size_t Dimension,
  * - FOA keeps no global state. Concurrent calls are safe provided
  *   ObjectiveFunction is thread-safe.
  *
- * @see ObjectiveFunctionInterface
+ * @see LUGA2_ObjectiveFunctionInterface
  */
-typedef bool
-RootFindingProcedureInterface(const size_t               Dimension,
-                              const double               LeftPivot[Dimension],
-                              const double               RightPivot[Dimension],
-                              ObjectiveFunctionInterface ObjectiveFunction,
-                              const size_t               MaxIterations,
-                              const double               Tolerance,
-                              double                     Result[Dimension],
-                              void                      *UserContext);
+typedef bool LUGA2_RootFindingProcedureInterface(
+    const size_t                     Dimension,
+    const double                     LeftPivot[Dimension],
+    const double                     RightPivot[Dimension],
+    LUGA2_ObjectiveFunctionInterface ObjectiveFunction,
+    const size_t                     MaxIterations,
+    const double                     Tolerance,
+    double                           Result[Dimension],
+    void                            *UserContext);
 
 /**
  * @brief Signature of a segment minimizer.
@@ -158,18 +158,18 @@ RootFindingProcedureInterface(const size_t               Dimension,
  * - FOA keeps no global state. Concurrent calls are safe provided
  *   ObjectiveFunction is thread-safe.
  *
- * @see ObjectiveFunctionInterface
- * @see PowellMinimization
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_PowellMinimization
  */
-typedef bool
-MinimizationProcedureInterface(const size_t               Dimension,
-                               const double               LeftPivot[Dimension],
-                               const double               RightPivot[Dimension],
-                               ObjectiveFunctionInterface ObjectiveFunction,
-                               const size_t               MaxIterations,
-                               const double               Tolerance,
-                               double                     Result[Dimension],
-                               void                      *UserContext);
+typedef bool LUGA2_MinimizationProcedureInterface(
+    const size_t                     Dimension,
+    const double                     LeftPivot[Dimension],
+    const double                     RightPivot[Dimension],
+    LUGA2_ObjectiveFunctionInterface ObjectiveFunction,
+    const size_t                     MaxIterations,
+    const double                     Tolerance,
+    double                           Result[Dimension],
+    void                            *UserContext);
 
 /**
  * @brief Locates a sign change of an objective function on the segment which
@@ -252,10 +252,10 @@ MinimizationProcedureInterface(const size_t               Dimension,
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see BrentRootFinding
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_BrentRootFinding
  */
-RootFindingProcedureInterface BisectionRootFinding;
+LUGA2_RootFindingProcedureInterface LUGA2_BisectionRootFinding;
 
 /**
  * @brief Locates the minimum of an objective function on the segment which
@@ -342,10 +342,10 @@ RootFindingProcedureInterface BisectionRootFinding;
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see BrentMinimization
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_BrentMinimization
  */
-MinimizationProcedureInterface GoldenSectionMinimization;
+LUGA2_MinimizationProcedureInterface LUGA2_GoldenSectionMinimization;
 
 /**
  * @brief Locates a sign change of an objective function on the segment which
@@ -356,7 +356,7 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
  *
- * The problem of BisectionRootFinding.
+ * The problem of LUGA2_BisectionRootFinding.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
@@ -375,8 +375,8 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  * ACCURACY
  * -------------------------------------------------------------------------
  *
- * The search needs at most twice the iterations of BisectionRootFinding, and
- * far fewer on a smooth objective, where the convergence is superlinear. It
+ * The search needs at most twice the iterations of LUGA2_BisectionRootFinding,
+ * and far fewer on a smooth objective, where the convergence is superlinear. It
  * stops at the first of a pivot where the objective vanishes, a NaN value, a
  * residual within Tolerance, a bracket which has reached the spacing of the
  * parameter, and MaxIterations. The return value separates a search which
@@ -428,10 +428,10 @@ MinimizationProcedureInterface GoldenSectionMinimization;
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see BisectionRootFinding
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_BisectionRootFinding
  */
-RootFindingProcedureInterface BrentRootFinding;
+LUGA2_RootFindingProcedureInterface LUGA2_BrentRootFinding;
 
 /**
  * @brief Locates the minimum of an objective function on the segment which
@@ -442,7 +442,7 @@ RootFindingProcedureInterface BrentRootFinding;
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
  *
- * The problem of GoldenSectionMinimization.
+ * The problem of LUGA2_GoldenSectionMinimization.
  *
  * -------------------------------------------------------------------------
  * NUMERICAL METHOD
@@ -463,8 +463,8 @@ RootFindingProcedureInterface BrentRootFinding;
  * -------------------------------------------------------------------------
  *
  * Whenever the parabola is rejected the bracket keeps a fraction rho of its
- * width, exactly as in GoldenSectionMinimization, so the worst case is that of
- * that search up to a small factor, while a smooth objective converges
+ * width, exactly as in LUGA2_GoldenSectionMinimization, so the worst case is
+ * that of that search up to a small factor, while a smooth objective converges
  * superlinearly. The search stops at the first of a bracket within twice
  * Tolerance, a NaN value, a bracket reduced to the resolution of the type
  * around the estimate, where no representable point lies between it and either
@@ -517,10 +517,10 @@ RootFindingProcedureInterface BrentRootFinding;
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see GoldenSectionMinimization
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_GoldenSectionMinimization
  */
-MinimizationProcedureInterface BrentMinimization;
+LUGA2_MinimizationProcedureInterface LUGA2_BrentMinimization;
 
 /**
  * @brief Locates the minimum of an objective function over a hyperrectangle,
@@ -554,8 +554,8 @@ MinimizationProcedureInterface BrentMinimization;
  *
  * The method is not robust: the set of directions is never reset to the axes,
  * so it can become nearly dependent, the sweeps stall, and the point at which
- * the search stops need not be a critical point. Use MadsMinimization for a
- * method which is robust. Where the assumptions hold it is fast, because
+ * the search stops need not be a critical point. Use LUGA2_MadsMinimization for
+ * a method which is robust. Where the assumptions hold it is fast, because
  * conjugate directions make the sweeps converge superlinearly on a smooth
  * objective near a quadratic. The return value marks a sweep which displaced
  * the estimate by less than Tolerance, and Tolerance bounds that displacement,
@@ -586,10 +586,10 @@ MinimizationProcedureInterface BrentMinimization;
  *
  * @param[in] MinimizationProcedure
  *     Segment minimizer which performs the line searches, such as
- *     GoldenSectionMinimization or BrentMinimization. Must not be NULL, and it
- *     must stay on the segment it is handed: the point it returns is taken as
- *     the next estimate without clipping, so a minimizer which leaves the
- *     segment evaluates the objective outside the bounds.
+ *     LUGA2_GoldenSectionMinimization or LUGA2_BrentMinimization. Must not be
+ *     NULL, and it must stay on the segment it is handed: the point it returns
+ *     is taken as the next estimate without clipping, so a minimizer which
+ *     leaves the segment evaluates the objective outside the bounds.
  *
  * @param[in] MinimizerMaxIterations
  *     Upper bound on the iterations of each line search. 0 is a rejection.
@@ -618,20 +618,21 @@ MinimizationProcedureInterface BrentMinimization;
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see MinimizationProcedureInterface
- * @see MadsMinimization
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_MinimizationProcedureInterface
+ * @see LUGA2_MadsMinimization
  */
-bool PowellMinimization(const size_t                   Dimension,
-                        const double                   LowerBounds[Dimension],
-                        const double                   UpperBounds[Dimension],
-                        ObjectiveFunctionInterface     ObjectiveFunction,
-                        const size_t                   MaxIterations,
-                        const double                   Tolerance,
-                        MinimizationProcedureInterface MinimizationProcedure,
-                        const size_t                   MinimizerMaxIterations,
-                        double                         Result[Dimension],
-                        void                          *UserContext);
+bool LUGA2_PowellMinimization(
+    const size_t                         Dimension,
+    const double                         LowerBounds[Dimension],
+    const double                         UpperBounds[Dimension],
+    LUGA2_ObjectiveFunctionInterface     ObjectiveFunction,
+    const size_t                         MaxIterations,
+    const double                         Tolerance,
+    LUGA2_MinimizationProcedureInterface MinimizationProcedure,
+    const size_t                         MinimizerMaxIterations,
+    double                               Result[Dimension],
+    void                                *UserContext);
 
 /**
  * @brief Locates the minimum of an objective function over a hyperrectangle,
@@ -717,16 +718,16 @@ bool PowellMinimization(const size_t                   Dimension,
  * - The caller owns every buffer: the entry point only borrows them for the
  *   duration of the call.
  *
- * @see ObjectiveFunctionInterface
- * @see PowellMinimization
+ * @see LUGA2_ObjectiveFunctionInterface
+ * @see LUGA2_PowellMinimization
  */
-bool MadsMinimization(const size_t               Dimension,
-                      const double               LowerBounds[Dimension],
-                      const double               UpperBounds[Dimension],
-                      ObjectiveFunctionInterface ObjectiveFunction,
-                      const size_t               MaxIterations,
-                      const double               Tolerance,
-                      double                     Result[Dimension],
-                      void                      *UserContext);
+bool LUGA2_MadsMinimization(const size_t Dimension,
+                            const double LowerBounds[Dimension],
+                            const double UpperBounds[Dimension],
+                            LUGA2_ObjectiveFunctionInterface ObjectiveFunction,
+                            const size_t                     MaxIterations,
+                            const double                     Tolerance,
+                            double                           Result[Dimension],
+                            void                            *UserContext);
 
 #endif

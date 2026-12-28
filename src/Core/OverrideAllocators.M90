@@ -1,5 +1,5 @@
-#ifndef OverrideAllocators_FH
-#define OverrideAllocators_FH
+#ifndef LUGA2_OverrideAllocators_FH
+#define LUGA2_OverrideAllocators_FH
 
 module OverrideAllocators
 
@@ -34,9 +34,9 @@ module OverrideAllocators
   interface
     !Note: Ptr is an address, so the buffer may be of any type: this is the
     !      form for an array that is not of default integer.
-    !Note: The base is aligned up to LUGA2MemAlignment and the padding comes
+    !Note: The base is aligned up to LUGA2_MemAlignment and the padding comes
     !      out of Size: Size must exceed the padding, which is at most
-    !      LUGA2MemAlignment - 1 bytes. A C_NULL_PTR and a Size of zero are
+    !      LUGA2_MemAlignment - 1 bytes. A C_NULL_PTR and a Size of zero are
     !      refused.
     !Note: Within those bounds Size is trusted: it has to cover the object
     !      Ptr addresses, since every byte of it may be written through.
@@ -62,7 +62,7 @@ module OverrideAllocators
   !< largest size the block has been asked for, so a smaller request later
   !< leaves the block, and the space it occupies. The payload is rounded up to
   !< the block alignment, the alignment of the C max_align_t type
-  !< (LUGA2MemAlignment in the C header), which is what keeps every block
+  !< (LUGA2_MemAlignment in the C header), which is what keeps every block
   !< aligned.
   !<
   !< Blocks are classified by address, not by the current mode: a block that

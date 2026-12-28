@@ -1,5 +1,5 @@
-#ifndef MultidimensionalArrayContainers_CH
-#define MultidimensionalArrayContainers_CH
+#ifndef LUGA2_MultidimensionalArrayContainers_CH
+#define LUGA2_MultidimensionalArrayContainers_CH
 
 #include <stddef.h>
 
@@ -11,11 +11,11 @@
  * index and vice versa.
  *
  * Layout interpretation:
- * - COLUMN_MAJOR:
+ * - LUGA2_COLUMN_MAJOR:
  *   Consecutive elements of the first dimension are contiguous in memory.
  *   This matches the default layout used by the Fortran language.
  *
- * - ROW_MAJOR:
+ * - LUGA2_ROW_MAJOR:
  *   Consecutive elements of the last dimension are contiguous in memory.
  *   This matches the default layout used by the C language.
  *
@@ -24,18 +24,18 @@
  * by the module.
  */
 typedef enum {
-  COLUMN_MAJOR = 1,
-  ROW_MAJOR    = 2
-} MACLayout;
+  LUGA2_COLUMN_MAJOR = 1,
+  LUGA2_ROW_MAJOR    = 2
+} LUGA2_MACLayout;
 
 /**
- * @brief Opaque multidimensional array container (MAC).
+ * @brief Opaque multidimensional array container (LUGA2_MAC).
  *
  * @details
  * Stores the metadata required to convert between flat linear indexes and
  * multidimensional indexes.
  *
- * A MAC instance internally maintains:
+ * A LUGA2_MAC instance internally maintains:
  * - the number of dimensions (rank),
  * - the size of each dimension (shape),
  * - the total number of addressable elements, and
@@ -47,18 +47,18 @@ typedef enum {
  * - The object owns any internally allocated memory associated with shape
  *   metadata.
  */
-typedef struct MAC MAC;
+typedef struct LUGA2_MAC LUGA2_MAC;
 
 /**
- * @brief Frees a multidimensional array container (MAC).
+ * @brief Frees a multidimensional array container (LUGA2_MAC).
  *
  * @details
- * Releases all memory owned by the specified MAC instance, including
+ * Releases all memory owned by the specified LUGA2_MAC instance, including
  * internally allocated shape metadata. After the call, the containing pointer
  * is set to NULL.
  *
  * @param[in,out] ContainerReference
- *     Reference to the MAC pointer to be freed.
+ *     Reference to the LUGA2_MAC pointer to be freed.
  *
  * @note
  * - Safe to call with NULL.
@@ -66,13 +66,14 @@ typedef struct MAC MAC;
  * - After successful destruction, the pointed object becomes invalid.
  * - The caller must not access the object after this call.
  */
-void FreeMAC(MAC **ContainerReference);
+void LUGA2_FreeMAC(LUGA2_MAC **ContainerReference);
 
 /**
- * @brief Allocates and initializes a multidimensional array container (MAC).
+ * @brief Allocates and initializes a multidimensional array container
+ * (LUGA2_MAC).
  *
  * @details
- * Creates a new MAC instance configured for a multidimensional array
+ * Creates a new LUGA2_MAC instance configured for a multidimensional array
  * of the specified rank, shape, and memory layout.
  *
  * @param[in] Rank
@@ -86,7 +87,7 @@ void FreeMAC(MAC **ContainerReference);
  *     Memory layout convention used for index conversion.
  *
  * @return
- *     Pointer to a newly allocated MAC instance on success, or NULL on
+ *     Pointer to a newly allocated LUGA2_MAC instance on success, or NULL on
  *     failure.
  *
  * @note
@@ -94,15 +95,15 @@ void FreeMAC(MAC **ContainerReference);
  * - Shape metadata is internally copied and managed by the object.
  * - Rank should be greater than zero.
  */
-MAC *NewMAC(const size_t    Rank,
-            const size_t    Shape[Rank],
-            const MACLayout Layout);
+LUGA2_MAC *LUGA2_NewMAC(const size_t          Rank,
+                        const size_t          Shape[Rank],
+                        const LUGA2_MACLayout Layout);
 
 /**
- * @brief Returns the rank of a multidimensional array container (MAC).
+ * @brief Returns the rank of a multidimensional array container (LUGA2_MAC).
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @return
  *     Number of dimensions represented by the object.
@@ -111,52 +112,52 @@ MAC *NewMAC(const size_t    Rank,
  * - The returned value corresponds to the number of elements in the shape
  *   array.
  */
-size_t MACGetRank(const MAC *Container);
+size_t LUGA2_MACGetRank(const LUGA2_MAC *Container);
 
 /**
- * @brief Returns the shape of a multidimensional array container (MAC).
+ * @brief Returns the shape of a multidimensional array container (LUGA2_MAC).
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @return
  *     Pointer to an internal array containing the extent of each dimension.
  *
  * @note
- * - The returned pointer is owned by the MAC instance.
+ * - The returned pointer is owned by the LUGA2_MAC instance.
  * - The caller must not modify or free the returned array.
- * - The array contains exactly MACGetRank(Container) elements.
+ * - The array contains exactly LUGA2_MACGetRank(Container) elements.
  *
- * @see MACGetRank
+ * @see LUGA2_MACGetRank
  */
-const size_t *MACGetShape(const MAC *Container);
+const size_t *LUGA2_MACGetShape(const LUGA2_MAC *Container);
 
 /**
  * @brief Returns the total number of addressable elements of a multidimensional
- * array container (MAC).
+ * array container (LUGA2_MAC).
  *
  * @details
  * The returned value corresponds to the product of all dimension extents.
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @return
  *     Total number of elements represented by the multidimensional shape.
  */
-size_t MACGetElementCount(const MAC *Container);
+size_t LUGA2_MACGetElementCount(const LUGA2_MAC *Container);
 
 /**
  * @brief Returns the memory layout convention used by the multidimensional
- * array container (MAC).
+ * array container (LUGA2_MAC).
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @return
  *     The configured multidimensional memory layout.
  */
-MACLayout MACGetLayout(const MAC *Container);
+LUGA2_MACLayout LUGA2_MACGetLayout(const LUGA2_MAC *Container);
 
 /**
  * @brief Converts a flat linear index into a multidimensional index.
@@ -169,7 +170,7 @@ MACLayout MACGetLayout(const MAC *Container);
  * MultidimensionalIndex array.
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @param[in] Rank
  *     Number of dimensions expected in MultidimensionalIndex.
@@ -184,15 +185,15 @@ MACLayout MACGetLayout(const MAC *Container);
  * @note
  * - The caller retains ownership of MultidimensionalIndex.
  * - The contents of MultidimensionalIndex are overwritten.
- * - Rank should match the rank stored in MAC.
+ * - Rank should match the rank stored in LUGA2_MAC.
  * - Behavior is undefined if FlatIndex exceeds the valid element range.
  *
- * @see MACMultidimensionalToFlat
+ * @see LUGA2_MACMultidimensionalToFlat
  */
-void MACFlatToMultidimensional(const MAC   *Container,
-                               const size_t Rank,
-                               const size_t FlatIndex,
-                               size_t       MultidimensionalIndex[Rank]);
+void LUGA2_MACFlatToMultidimensional(const LUGA2_MAC *Container,
+                                     const size_t     Rank,
+                                     const size_t     FlatIndex,
+                                     size_t MultidimensionalIndex[Rank]);
 
 /**
  * @brief Converts a multidimensional index into a flat linear index.
@@ -205,7 +206,7 @@ void MACFlatToMultidimensional(const MAC   *Container,
  * pointer.
  *
  * @param[in] Container
- *     Pointer to the MAC instance.
+ *     Pointer to the LUGA2_MAC instance.
  *
  * @param[in] Rank
  *     Number of dimensions represented in MultidimensionalIndex.
@@ -220,15 +221,15 @@ void MACFlatToMultidimensional(const MAC   *Container,
  * @note
  * - The caller retains ownership of MultidimensionalIndex.
  * - The contents of FlatIndex are overwritten.
- * - Rank should match the rank stored in MAC.
+ * - Rank should match the rank stored in LUGA2_MAC.
  * - Behavior is undefined if any index exceeds its corresponding
  *   dimension extent.
  *
- * @see MACFlatToMultidimensional
+ * @see LUGA2_MACFlatToMultidimensional
  */
-void MACMultidimensionalToFlat(const MAC   *Container,
-                               const size_t Rank,
-                               const size_t MultidimensionalIndex[Rank],
-                               size_t      *FlatIndex);
+void LUGA2_MACMultidimensionalToFlat(const LUGA2_MAC *Container,
+                                     const size_t     Rank,
+                                     const size_t MultidimensionalIndex[Rank],
+                                     size_t      *FlatIndex);
 
 #endif

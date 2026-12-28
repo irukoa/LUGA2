@@ -415,7 +415,7 @@ TEST_E(CoreFortranAllocatorOverridePaddingContract)
 
   !The base sits one byte into an aligned array, so it costs padding: the
   !smallest Size the call accepts is that padding plus the one byte the
-  !buffer keeps, and the padding is at most LUGA2MemAlignment - 1 bytes.
+  !buffer keeps, and the padding is at most LUGA2_MemAlignment - 1 bytes.
   Smallest = 0_C_SIZE_T
   do Bytes = 1_C_SIZE_T, 64_C_SIZE_T
     if (AllocatorOverrideSet(C_LOC(Raw(2)), Bytes)) then

@@ -17,7 +17,7 @@ module CoreFortran
 
   interface
     subroutine FortranFree(CPointer) &
-      bind(C, name="FortranFree")
+      bind(C, name="LUGA2_FortranFree")
       import C_PTR
       type(C_PTR), intent(in), value :: CPointer
     end subroutine FortranFree
@@ -27,7 +27,7 @@ module CoreFortran
 
   interface
     function FortranMalloc(Size) &
-      bind(C, name="FortranMalloc") &
+      bind(C, name="LUGA2_FortranMalloc") &
       result(CPointer)
       import C_SIZE_T, C_PTR
       integer(C_SIZE_T), intent(in), value :: Size
@@ -40,7 +40,7 @@ module CoreFortran
 
   interface
     function FortranAddOverflow(A, B, Res) &
-      bind(C, name="FortranAddOverflow") &
+      bind(C, name="LUGA2_FortranAddOverflow") &
       result(Overflow)
       import C_SIZE_T, C_BOOL
       integer(C_SIZE_T), intent(in), value :: A
@@ -55,7 +55,7 @@ module CoreFortran
 
   interface
     function FortranMulOverflow(A, B, Res) &
-      bind(C, name="FortranMulOverflow") &
+      bind(C, name="LUGA2_FortranMulOverflow") &
       result(Overflow)
       import C_SIZE_T, C_BOOL
       integer(C_SIZE_T), intent(in), value :: A

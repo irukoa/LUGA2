@@ -1,5 +1,5 @@
-#ifndef TightBindingCrystalInterpolation_FH
-#define TightBindingCrystalInterpolation_FH
+#ifndef LUGA2_TightBindingCrystalInterpolation_FH
+#define LUGA2_TightBindingCrystalInterpolation_FH
 
 module TightBindingCrystalInterpolation
 
@@ -499,7 +499,7 @@ module TightBindingCrystalInterpolation
                                            KPoint, Derivative, ArraySize, &
                                            Array, ArrayShapeSize, &
                                            ArrayShape) &
-      bind(C, name="TBCrystalHamiltonian") &
+      bind(C, name="LUGA2_TBCrystalHamiltonian") &
       result(Success)
       use, intrinsic :: ISO_C_BINDING, only: C_BOOL
 
@@ -525,7 +525,7 @@ module TightBindingCrystalInterpolation
     module function TBCrystalPositionOperator_C(Crystal, Dimensionality, &
                                                 KPoint, Derivative, ArraySize, &
                                                 Array, ArrayShapeSize, ArrayShape) &
-      bind(C, name="TBCrystalPositionOperator") &
+      bind(C, name="LUGA2_TBCrystalPositionOperator") &
       result(Success)
       use, intrinsic :: ISO_C_BINDING, only: C_BOOL
 

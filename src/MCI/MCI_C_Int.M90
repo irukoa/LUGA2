@@ -1,5 +1,5 @@
-#ifndef MCI_C_Interfaces_H
-#define MCI_C_Interfaces_H
+#ifndef LUGA2_MCI_C_Interfaces_H
+#define LUGA2_MCI_C_Interfaces_H
 
 #include "src/MCI/MessageCodingInterface.M90"
 
@@ -11,7 +11,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     subroutine FreeMCIFormat(OpaqueHandle) &
-      bind(C, name="FreeMCIFormat")
+      bind(C, name="LUGA2_FreeMCIFormat")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeMCIFormat
@@ -28,7 +28,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     function CompileMCIFormat(Format, MaxFieldBitSize) &
-      bind(C, name="CompileMCIFormat") &
+      bind(C, name="LUGA2_CompileMCIFormat") &
       result(OpaqueHandle)
       import C_CHAR, C_SIZE_T, C_PTR
       character(C_CHAR), intent(in)        :: Format(*)
@@ -40,7 +40,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     pure function GetMCIMessageBitSize(CompiledFormat) &
-      bind(C, name="GetMCIMessageBitSize") &
+      bind(C, name="LUGA2_GetMCIMessageBitSize") &
       result(BitSize)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: CompiledFormat
@@ -51,7 +51,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     pure function GetMCIMessageByteSize(CompiledFormat) &
-      bind(C, name="GetMCIMessageByteSize") &
+      bind(C, name="LUGA2_GetMCIMessageByteSize") &
       result(ByteSize)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: CompiledFormat
@@ -62,7 +62,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     pure function GetMCIMessageFieldCount(CompiledFormat) &
-      bind(C, name="GetMCIMessageFieldCount") &
+      bind(C, name="LUGA2_GetMCIMessageFieldCount") &
       result(FieldCount)
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: CompiledFormat
@@ -73,7 +73,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     pure function GetMCIMessageFieldId(CompiledFormat, SemanticId) &
-      bind(C, name="GetMCIMessageFieldId") &
+      bind(C, name="LUGA2_GetMCIMessageFieldId") &
       result(FieldId)
       import C_PTR, C_CHAR, C_SIZE_T
       type(C_PTR),             intent(in), value :: CompiledFormat
@@ -85,7 +85,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
 
   interface
     function GetMCIMessageSemanticId(CompiledFormat, FieldId) &
-      bind(C, name="GetMCIMessageSemanticId") &
+      bind(C, name="LUGA2_GetMCIMessageSemanticId") &
       result(SemanticId)
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: CompiledFormat
@@ -98,7 +98,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
   interface
     function EncodeMCIMessage(CompiledFormat, MessageByteSize, Message, &
                               FieldId, Encoding, Val) &
-      bind(C, name="EncodeMCIMessage") &
+      bind(C, name="LUGA2_EncodeMCIMessage") &
       result(Success)
       import C_PTR, C_SIZE_T, C_UINT8_T, C_BOOL, EncodingLayout
       type(C_PTR),             intent(in), value :: CompiledFormat
@@ -115,7 +115,7 @@ submodule (MessageCodingInterface) MCI_C_Interfaces
   interface
     function DecodeMCIMessage(CompiledFormat, MessageByteSize, Message, &
                               FieldId, Encoding, Val) &
-      bind(C, name="DecodeMCIMessage") &
+      bind(C, name="LUGA2_DecodeMCIMessage") &
       result(Success)
       import C_PTR, C_SIZE_T, C_UINT8_T, C_BOOL, EncodingLayout
       type(C_PTR),             intent(in), value :: CompiledFormat

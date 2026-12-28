@@ -1,5 +1,5 @@
-#ifndef LapackDeferredWrappers_FH
-#define LapackDeferredWrappers_FH
+#ifndef LUGA2_LapackDeferredWrappers_FH
+#define LUGA2_LapackDeferredWrappers_FH
 
 module LapackDeferredWrappers
 
@@ -478,7 +478,7 @@ module LapackDeferredWrappers
   interface
     module subroutine HermitianEigendecomposition_C(Dimension, Matrix, Unitary, &
                                                     Eigenvalues, ZHEEVDProcedure, Info) &
-      bind(C, name="HermitianEigendecomposition")
+      bind(C, name="LUGA2_HermitianEigendecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -501,7 +501,7 @@ module LapackDeferredWrappers
     module subroutine SchurDecomposition_C(Dimension, Matrix, Unitary, &
                                            SchurForm, ZGEESProcedure, &
                                            Info) &
-      bind(C, name="SchurDecomposition")
+      bind(C, name="LUGA2_SchurDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -525,7 +525,7 @@ module LapackDeferredWrappers
     module subroutine SVDecomposition_C(Rows, Columns, Matrix, &
                                         UnitaryU, SingularValues, UnitaryVH, &
                                         ZGESDDProcedure, Info) &
-      bind(C, name="SVDecomposition")
+      bind(C, name="LUGA2_SVDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -550,7 +550,7 @@ module LapackDeferredWrappers
                                                       UnitaryU, EigenvaluesA, EigenvaluesB, UnitaryVH, &
                                                       ZGGESProcedure, &
                                                       Info) &
-      bind(C, name="GeneralizedSchurDecomposition")
+      bind(C, name="LUGA2_GeneralizedSchurDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -575,7 +575,7 @@ module LapackDeferredWrappers
   interface
     module subroutine DegeneracyGrouping_C(Dimension, Eigenvalues, &
                                            DegeneracyThreshold, Degeneracies) &
-      bind(C, name="DegeneracyGrouping")
+      bind(C, name="LUGA2_DegeneracyGrouping")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Dimension

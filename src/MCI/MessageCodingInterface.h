@@ -1,5 +1,5 @@
-#ifndef MessageCodingInterface_CH
-#define MessageCodingInterface_CH
+#ifndef LUGA2_MessageCodingInterface_CH
+#define LUGA2_MessageCodingInterface_CH
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -9,22 +9,22 @@
  * @brief Bit ordering used when packing fields into a message.
  *
  * @details
- * With MSB_FIRST, packing starts at the most significant bit of the first
+ * With LUGA2_MSB_FIRST, packing starts at the most significant bit of the first
  * message byte and advances toward the least significant bit; each field is
- * stored most significant bit first. With LSB_FIRST, packing starts at the
- * least significant bit of the first message byte and advances toward the most
- * significant bit; each field is stored least significant bit first. In both
- * layouts, fields are packed consecutively in the order in which they appear
- * in the compiled format.
+ * stored most significant bit first. With LUGA2_LSB_FIRST, packing starts at
+ * the least significant bit of the first message byte and advances toward the
+ * most significant bit; each field is stored least significant bit first. In
+ * both layouts, fields are packed consecutively in the order in which they
+ * appear in the compiled format.
  *
  * @note
  * - The layout is selected independently for each encode or decode operation.
  * - Bytes are always interpreted in memory order.
  */
 typedef enum {
-  MSB_FIRST = 1,
-  LSB_FIRST = 2
-} EncodingLayout;
+  LUGA2_MSB_FIRST = 1,
+  LUGA2_LSB_FIRST = 2
+} LUGA2_EncodingLayout;
 
 /**
  * @brief Opaque description of a compiled message format.
@@ -38,22 +38,23 @@ typedef enum {
  *
  * @note
  * - The internal representation is hidden from callers.
- * - Instances are created by CompileMCIFormat and released by FreeMCIFormat.
+ * - Instances are created by LUGA2_CompileMCIFormat and released by
+ * LUGA2_FreeMCIFormat.
  * - A compiled format is immutable and may be reused for any number of
  *   messages.
  *
- * @see CompileMCIFormat
- * @see FreeMCIFormat
+ * @see LUGA2_CompileMCIFormat
+ * @see LUGA2_FreeMCIFormat
  */
-typedef struct MCICompiledFormat MCICompiledFormat;
+typedef struct LUGA2_MCICompiledFormat LUGA2_MCICompiledFormat;
 
 /**
  * @brief Releases a compiled message format.
  *
  * @details
  * Releases the private copy of the source format, the field metadata, and the
- * MCICompiledFormat object. The pointer referenced by CompiledFormatReference
- * is set to NULL after a successful release.
+ * LUGA2_MCICompiledFormat object. The pointer referenced by
+ * CompiledFormatReference is set to NULL after a successful release.
  *
  * @param[in,out] CompiledFormatReference
  *     Reference to the compiled format pointer to release.
@@ -63,7 +64,7 @@ typedef struct MCICompiledFormat MCICompiledFormat;
  * - Safe to call when the referenced pointer is NULL.
  * - The caller must not use the released object after this call.
  */
-void FreeMCIFormat(MCICompiledFormat **CompiledFormatReference);
+void LUGA2_FreeMCIFormat(LUGA2_MCICompiledFormat **CompiledFormatReference);
 
 /**
  * @brief Compiles a textual field format into a reusable description.
@@ -102,19 +103,19 @@ void FreeMCIFormat(MCICompiledFormat **CompiledFormatReference);
  *
  * @note
  * - The returned object is owned by the caller and must be released with
- *   FreeMCIFormat.
+ *   LUGA2_FreeMCIFormat.
  * - A field width of one bit represents values 0 and 1; an n-bit field
  *   represents values from 0 through 2^n - 1.
  * - The cost of compiling is proportional to the expanded format length, which
  *   may be much larger than the source string when repetition is used.
  *
- * @see FreeMCIFormat
- * @see GetMCIMessageBitSize
- * @see GetMCIMessageByteSize
- * @see GetMCIMessageFieldCount
+ * @see LUGA2_FreeMCIFormat
+ * @see LUGA2_GetMCIMessageBitSize
+ * @see LUGA2_GetMCIMessageByteSize
+ * @see LUGA2_GetMCIMessageFieldCount
  */
-MCICompiledFormat *CompileMCIFormat(const char   Format[],
-                                    const size_t MaxFieldBitSize);
+LUGA2_MCICompiledFormat *LUGA2_CompileMCIFormat(const char   Format[],
+                                                const size_t MaxFieldBitSize);
 
 /**
  * @brief Returns the number of meaningful bits in a message.
@@ -123,8 +124,8 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
  * The size is the sum of the expanded field widths and excludes the padding
  * bits which are present when that sum is not a multiple of eight. It is the
  * total number of bits occupied by the fields: the bits written when encoding
- * every field and read when decoding every field. GetMCIMessageByteSize rounds
- * this value up to whole bytes.
+ * every field and read when decoding every field. LUGA2_GetMCIMessageByteSize
+ * rounds this value up to whole bytes.
  *
  * @param[in] CompiledFormat
  *     Pointer to the compiled format.
@@ -135,23 +136,24 @@ MCICompiledFormat *CompileMCIFormat(const char   Format[],
  * @note
  * - A valid compiled format always contains at least one bit.
  * - The value is fixed for the lifetime of the compiled format.
- * - GetMCIMessageByteSize(CompiledFormat) equals
- *   (GetMCIMessageBitSize(CompiledFormat) + 7) / 8 for a valid format.
+ * - LUGA2_GetMCIMessageByteSize(CompiledFormat) equals
+ *   (LUGA2_GetMCIMessageBitSize(CompiledFormat) + 7) / 8 for a valid format.
  *
- * @see GetMCIMessageByteSize
- * @see GetMCIMessageFieldCount
- * @see EncodeMCIMessage
- * @see DecodeMCIMessage
+ * @see LUGA2_GetMCIMessageByteSize
+ * @see LUGA2_GetMCIMessageFieldCount
+ * @see LUGA2_EncodeMCIMessage
+ * @see LUGA2_DecodeMCIMessage
  */
-size_t GetMCIMessageBitSize(const MCICompiledFormat *CompiledFormat);
+size_t
+LUGA2_GetMCIMessageBitSize(const LUGA2_MCICompiledFormat *CompiledFormat);
 
 /**
  * @brief Returns the minimum message size required by a compiled format.
  *
  * @details
- * The size is GetMCIMessageBitSize rounded up to a whole number of bytes. It
- * is the smallest value that may be passed as MessageByteSize to
- * EncodeMCIMessage or DecodeMCIMessage for this format.
+ * The size is LUGA2_GetMCIMessageBitSize rounded up to a whole number of bytes.
+ * It is the smallest value that may be passed as MessageByteSize to
+ * LUGA2_EncodeMCIMessage or LUGA2_DecodeMCIMessage for this format.
  *
  * @param[in] CompiledFormat
  *     Pointer to the compiled format.
@@ -162,16 +164,17 @@ size_t GetMCIMessageBitSize(const MCICompiledFormat *CompiledFormat);
  * @note
  * - A valid compiled format always requires at least one byte.
  * - Larger buffers are accepted by the encode and decode operations; only the
- *   first GetMCIMessageByteSize bytes participate in the message.
+ *   first LUGA2_GetMCIMessageByteSize bytes participate in the message.
  * - The unused high bits of the final byte are padding and are not counted by
- *   GetMCIMessageBitSize.
+ *   LUGA2_GetMCIMessageBitSize.
  *
- * @see GetMCIMessageBitSize
- * @see GetMCIMessageFieldCount
- * @see EncodeMCIMessage
- * @see DecodeMCIMessage
+ * @see LUGA2_GetMCIMessageBitSize
+ * @see LUGA2_GetMCIMessageFieldCount
+ * @see LUGA2_EncodeMCIMessage
+ * @see LUGA2_DecodeMCIMessage
  */
-size_t GetMCIMessageByteSize(const MCICompiledFormat *CompiledFormat);
+size_t
+LUGA2_GetMCIMessageByteSize(const LUGA2_MCICompiledFormat *CompiledFormat);
 
 /**
  * @brief Returns the number of fields in a compiled format.
@@ -179,7 +182,7 @@ size_t GetMCIMessageByteSize(const MCICompiledFormat *CompiledFormat);
  * @details
  * Counts expanded fields, so every element produced by a repetition group is
  * counted separately. The returned value is the exclusive upper bound for the
- * FieldId argument of EncodeMCIMessage and DecodeMCIMessage.
+ * FieldId argument of LUGA2_EncodeMCIMessage and LUGA2_DecodeMCIMessage.
  *
  * @param[in] CompiledFormat
  *     Pointer to the compiled format.
@@ -191,11 +194,12 @@ size_t GetMCIMessageByteSize(const MCICompiledFormat *CompiledFormat);
  * - A valid compiled format always contains at least one field.
  * - The value is fixed for the lifetime of the compiled format.
  *
- * @see EncodeMCIMessage
- * @see DecodeMCIMessage
- * @see GetMCIMessageFieldId
+ * @see LUGA2_EncodeMCIMessage
+ * @see LUGA2_DecodeMCIMessage
+ * @see LUGA2_GetMCIMessageFieldId
  */
-size_t GetMCIMessageFieldCount(const MCICompiledFormat *CompiledFormat);
+size_t
+LUGA2_GetMCIMessageFieldCount(const LUGA2_MCICompiledFormat *CompiledFormat);
 
 /**
  * @brief Resolves a semantic field identifier to a flat field index.
@@ -237,25 +241,25 @@ size_t GetMCIMessageFieldCount(const MCICompiledFormat *CompiledFormat);
  *   "1.1" or "2.1", not as "1" or "2".
  * - The lookup parses the retained source format and does not allocate. Callers
  *   that resolve the same identifier repeatedly may cache the result.
- * - A successful result is always smaller than GetMCIMessageFieldCount.
+ * - A successful result is always smaller than LUGA2_GetMCIMessageFieldCount.
  *
- * @see GetMCIMessageFieldCount
- * @see EncodeMCIMessage
- * @see DecodeMCIMessage
+ * @see LUGA2_GetMCIMessageFieldCount
+ * @see LUGA2_EncodeMCIMessage
+ * @see LUGA2_DecodeMCIMessage
  */
-size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
-                            const char               SemanticId[]);
+size_t LUGA2_GetMCIMessageFieldId(const LUGA2_MCICompiledFormat *CompiledFormat,
+                                  const char                     SemanticId[]);
 
 /**
  * @brief Returns the semantic field identifier of a flat field index.
  *
  * @details
- * This is the inverse of GetMCIMessageFieldId. The returned identifier uses the
- * same one-based decimal components separated by periods. At each format level,
- * every plain field and every repetition copy is one group, numbered from one
- * in expanded left-to-right order. A plain field is identified by its group
- * number alone. A repetition copy is identified by its group number followed by
- * the path to a field inside its inner sequence.
+ * This is the inverse of LUGA2_GetMCIMessageFieldId. The returned identifier
+ * uses the same one-based decimal components separated by periods. At each
+ * format level, every plain field and every repetition copy is one group,
+ * numbered from one in expanded left-to-right order. A plain field is
+ * identified by its group number alone. A repetition copy is identified by its
+ * group number followed by the path to a field inside its inner sequence.
  *
  * For example, "7|2R(3|5)" expands to five fields with flat indices 0 through
  * 4. The semantic identifiers are:
@@ -275,7 +279,7 @@ size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
  *
  * @param[in] FieldId
  *     Zero-based index of the field. It must be smaller than
- *     GetMCIMessageFieldCount(CompiledFormat).
+ *     LUGA2_GetMCIMessageFieldCount(CompiledFormat).
  *
  * @return
  *     A newly allocated NUL-terminated identifier on success, or NULL when an
@@ -293,11 +297,12 @@ size_t GetMCIMessageFieldId(const MCICompiledFormat *CompiledFormat,
  * - The lookup revalidates and parses the retained source format. Callers that
  *   resolve the same field repeatedly may cache the result.
  *
- * @see GetMCIMessageFieldId
- * @see GetMCIMessageFieldCount
+ * @see LUGA2_GetMCIMessageFieldId
+ * @see LUGA2_GetMCIMessageFieldCount
  */
-char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
-                              size_t                   FieldId);
+char *
+LUGA2_GetMCIMessageSemanticId(const LUGA2_MCICompiledFormat *CompiledFormat,
+                              size_t                         FieldId);
 
 /**
  * @brief Encodes one field value into a message buffer.
@@ -313,7 +318,7 @@ char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
  *
  * @param[in] MessageByteSize
  *     Number of bytes available in Message. It must be at least
- *     GetMCIMessageByteSize(CompiledFormat).
+ *     LUGA2_GetMCIMessageByteSize(CompiledFormat).
  *
  * @param[in,out] Message
  *     Message buffer receiving the field. The selected bits are overwritten;
@@ -342,14 +347,14 @@ char *GetMCIMessageSemanticId(const MCICompiledFormat *CompiledFormat,
  * - The format is immutable, so concurrent calls that use distinct message
  *   buffers are safe.
  *
- * @see DecodeMCIMessage
+ * @see LUGA2_DecodeMCIMessage
  */
-bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
-                      size_t                   MessageByteSize,
-                      uint8_t                  Message[MessageByteSize],
-                      size_t                   FieldId,
-                      EncodingLayout           Encoding,
-                      size_t                   Value);
+bool LUGA2_EncodeMCIMessage(const LUGA2_MCICompiledFormat *CompiledFormat,
+                            size_t                         MessageByteSize,
+                            uint8_t              Message[MessageByteSize],
+                            size_t               FieldId,
+                            LUGA2_EncodingLayout Encoding,
+                            size_t               Value);
 
 /**
  * @brief Decodes one field value from a message buffer.
@@ -364,7 +369,7 @@ bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
  *
  * @param[in] MessageByteSize
  *     Number of bytes available in Message. It must be at least
- *     GetMCIMessageByteSize(CompiledFormat).
+ *     LUGA2_GetMCIMessageByteSize(CompiledFormat).
  *
  * @param[in] Message
  *     Message buffer containing the encoded field.
@@ -391,13 +396,13 @@ bool EncodeMCIMessage(const MCICompiledFormat *CompiledFormat,
  * - The format is immutable, so concurrent calls that use distinct message
  *   buffers are safe.
  *
- * @see EncodeMCIMessage
+ * @see LUGA2_EncodeMCIMessage
  */
-bool DecodeMCIMessage(const MCICompiledFormat *CompiledFormat,
-                      size_t                   MessageByteSize,
-                      const uint8_t            Message[MessageByteSize],
-                      size_t                   FieldId,
-                      EncodingLayout           Encoding,
-                      size_t                  *Value);
+bool LUGA2_DecodeMCIMessage(const LUGA2_MCICompiledFormat *CompiledFormat,
+                            size_t                         MessageByteSize,
+                            const uint8_t        Message[MessageByteSize],
+                            size_t               FieldId,
+                            LUGA2_EncodingLayout Encoding,
+                            size_t              *Value);
 
 #endif

@@ -1,5 +1,5 @@
-#ifndef GraphUtilities_CH
-#define GraphUtilities_CH
+#ifndef LUGA2_GraphUtilities_CH
+#define LUGA2_GraphUtilities_CH
 
 /**
  * @file GraphUtilities.h
@@ -7,9 +7,10 @@
  * @brief Directed graph topologies and shortest-path algorithms on them.
  *
  * @details
- * A GraphSupportBuilder collects the edges of a graph, a GraphSupport freezes
- * them into the immutable form the algorithms walk, and a GraphWorkspace holds
- * the distances and predecessors of one computation, sized once and reused.
+ * A LUGA2_GraphSupportBuilder collects the edges of a graph, a
+ * LUGA2_GraphSupport freezes them into the immutable form the algorithms walk,
+ * and a LUGA2_GraphWorkspace holds the distances and predecessors of one
+ * computation, sized once and reused.
  */
 
 #include <math.h>
@@ -20,13 +21,13 @@
 /**
  * @brief Absence of a predecessor, in the parent array of a workspace.
  */
-#define UnreachableVertex SIZE_MAX
+#define LUGA2_UnreachableVertex SIZE_MAX
 
 /**
  * @brief Distance to a vertex no source reaches, infinite and testable with
  * `isinf`.
  */
-#define UnreachableDistance INFINITY
+#define LUGA2_UnreachableDistance INFINITY
 
 /* GRAPH TOPOLOGY */
 
@@ -35,15 +36,15 @@
  *
  * @details
  * Edges are added and removed until the wanted topology is there, and the
- * builder is then frozen into a GraphSupport, which leaves it as it was.
+ * builder is then frozen into a LUGA2_GraphSupport, which leaves it as it was.
  *
  * @note
  * The layout is hidden and the object owns its memory; the API below is the
  * only way to it.
  *
- * @see NewGraphSupportBuilder
+ * @see LUGA2_NewGraphSupportBuilder
  */
-typedef struct GraphSupportBuilder GraphSupportBuilder;
+typedef struct LUGA2_GraphSupportBuilder LUGA2_GraphSupportBuilder;
 
 /**
  * @brief Frees a graph topology builder and sets the pointer to NULL.
@@ -52,7 +53,8 @@ typedef struct GraphSupportBuilder GraphSupportBuilder;
  *     Reference to the builder to free; a NULL reference or a NULL builder is
  *     not an error.
  */
-void FreeGraphSupportBuilder(GraphSupportBuilder **BuilderReference);
+void LUGA2_FreeGraphSupportBuilder(
+    LUGA2_GraphSupportBuilder **BuilderReference);
 
 /**
  * @brief Allocates a builder for a graph on VertexCount vertices and no edges.
@@ -65,7 +67,8 @@ void FreeGraphSupportBuilder(GraphSupportBuilder **BuilderReference);
  *     The builder, which the caller owns, or NULL when VertexCount is 0 or the
  *     allocation failed.
  */
-GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount);
+LUGA2_GraphSupportBuilder *
+LUGA2_NewGraphSupportBuilder(const size_t VertexCount);
 
 /**
  * @brief Adds the directed edge Origin -> Destination to a builder.
@@ -84,11 +87,11 @@ GraphSupportBuilder *NewGraphSupportBuilder(const size_t VertexCount);
  *     Builder, a vertex outside the graph, or an edge which already exists. A
  *     self-loop is not refused, and parallel edges are not representable.
  *
- * @see GraphSupportBuilderRemoveEdge
+ * @see LUGA2_GraphSupportBuilderRemoveEdge
  */
-bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
-                                const size_t         Origin,
-                                const size_t         Destination);
+bool LUGA2_GraphSupportBuilderAddEdge(LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t               Origin,
+                                      const size_t               Destination);
 
 /**
  * @brief Removes the directed edge Origin -> Destination from a builder.
@@ -107,11 +110,11 @@ bool GraphSupportBuilderAddEdge(GraphSupportBuilder *Builder,
  *     a NULL Builder, a vertex outside the graph, or an edge the builder does
  *     not hold.
  *
- * @see GraphSupportBuilderAddEdge
+ * @see LUGA2_GraphSupportBuilderAddEdge
  */
-bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
-                                   const size_t         Origin,
-                                   const size_t         Destination);
+bool LUGA2_GraphSupportBuilderRemoveEdge(LUGA2_GraphSupportBuilder *Builder,
+                                         const size_t               Origin,
+                                         const size_t Destination);
 
 /**
  * @brief Returns the number of vertices of a builder.
@@ -122,7 +125,8 @@ bool GraphSupportBuilderRemoveEdge(GraphSupportBuilder *Builder,
  * @return
  *     Number of vertices, or 0 when Builder is NULL.
  */
-size_t GraphSupportBuilderGetVertexCount(const GraphSupportBuilder *Builder);
+size_t LUGA2_GraphSupportBuilderGetVertexCount(
+    const LUGA2_GraphSupportBuilder *Builder);
 
 /**
  * @brief Returns the number of directed edges a builder holds.
@@ -134,7 +138,8 @@ size_t GraphSupportBuilderGetVertexCount(const GraphSupportBuilder *Builder);
  *     Number of edges, summed over the vertices, or 0 when Builder is NULL or
  *     the sum overflows.
  */
-size_t GraphSupportBuilderGetEdgeCount(const GraphSupportBuilder *Builder);
+size_t
+LUGA2_GraphSupportBuilderGetEdgeCount(const LUGA2_GraphSupportBuilder *Builder);
 
 /**
  * @brief Returns the number of outgoing neighbors of a vertex in a builder.
@@ -149,8 +154,9 @@ size_t GraphSupportBuilderGetEdgeCount(const GraphSupportBuilder *Builder);
  *     Number of edges leaving Vertex, or 0 when Builder is NULL or Vertex is
  *     outside the graph.
  */
-size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
-                                           const size_t               Vertex);
+size_t LUGA2_GraphSupportBuilderGetNeighborCount(
+    const LUGA2_GraphSupportBuilder *Builder,
+    const size_t                     Vertex);
 
 /**
  * @brief Returns the outgoing neighbors of a vertex in a builder.
@@ -170,11 +176,11 @@ size_t GraphSupportBuilderGetNeighborCount(const GraphSupportBuilder *Builder,
  * The array is lent: the caller must not modify or free it, it is not sorted,
  * and it does not survive the next change to the builder.
  *
- * @see GraphSupportBuilderGetNeighborCount
+ * @see LUGA2_GraphSupportBuilderGetNeighborCount
  */
 const size_t *
-GraphSupportBuilderGetNeighbors(const GraphSupportBuilder *Builder,
-                                const size_t               Vertex);
+LUGA2_GraphSupportBuilderGetNeighbors(const LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t                     Vertex);
 
 /**
  * @brief Determines whether a builder holds a directed edge.
@@ -192,9 +198,9 @@ GraphSupportBuilderGetNeighbors(const GraphSupportBuilder *Builder,
  *     true when Origin -> Destination is an edge of Builder, and false
  *     otherwise, a NULL Builder and a vertex outside the graph included.
  */
-bool GraphSupportBuilderHasEdge(const GraphSupportBuilder *Builder,
-                                const size_t               Origin,
-                                const size_t               Destination);
+bool LUGA2_GraphSupportBuilderHasEdge(const LUGA2_GraphSupportBuilder *Builder,
+                                      const size_t                     Origin,
+                                      const size_t Destination);
 
 /**
  * @brief Opaque immutable graph topology.
@@ -208,9 +214,9 @@ bool GraphSupportBuilderHasEdge(const GraphSupportBuilder *Builder,
  * The layout is hidden and the object owns its memory; the API below is the
  * only way to it.
  *
- * @see NewGraphSupport
+ * @see LUGA2_NewGraphSupport
  */
-typedef struct GraphSupport GraphSupport;
+typedef struct LUGA2_GraphSupport LUGA2_GraphSupport;
 
 /**
  * @brief Frees a graph topology and sets the pointer to NULL.
@@ -219,14 +225,14 @@ typedef struct GraphSupport GraphSupport;
  *     Reference to the support to free; a NULL reference or a NULL support is
  *     not an error.
  */
-void FreeGraphSupport(GraphSupport **SupportReference);
+void LUGA2_FreeGraphSupport(LUGA2_GraphSupport **SupportReference);
 
 /**
  * @brief Builds the immutable graph which a builder describes.
  *
  * @details
  * The neighbor lists of the builder are copied and sorted ascending, which is
- * what makes the edge lookup of GraphSupportGetEdgeIndex() possible.
+ * what makes the edge lookup of LUGA2_GraphSupportGetEdgeIndex() possible.
  *
  * @param[in] Builder
  *     Builder to freeze; must not be NULL.
@@ -239,7 +245,8 @@ void FreeGraphSupport(GraphSupport **SupportReference);
  * Builder is left as it was, and the support shares nothing with it: the two
  * may be changed and freed in either order.
  */
-GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder);
+LUGA2_GraphSupport *
+LUGA2_NewGraphSupport(const LUGA2_GraphSupportBuilder *Builder);
 
 /**
  * @brief Builds the transpose of a graph: the support which holds every edge
@@ -262,9 +269,10 @@ GraphSupport *NewGraphSupport(const GraphSupportBuilder *Builder);
  *   order.
  * - A self-loop is its own transpose.
  *
- * @see NewGraphSupport
+ * @see LUGA2_NewGraphSupport
  */
-GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support);
+LUGA2_GraphSupport *
+LUGA2_NewGraphSupportTranspose(const LUGA2_GraphSupport *Support);
 
 /**
  * @brief Returns the number of vertices of a graph.
@@ -275,7 +283,7 @@ GraphSupport *NewGraphSupportTranspose(const GraphSupport *Support);
  * @return
  *     Number of vertices, or 0 when Support is NULL.
  */
-size_t GraphSupportGetVertexCount(const GraphSupport *Support);
+size_t LUGA2_GraphSupportGetVertexCount(const LUGA2_GraphSupport *Support);
 
 /**
  * @brief Returns the number of directed edges of a graph.
@@ -286,7 +294,7 @@ size_t GraphSupportGetVertexCount(const GraphSupport *Support);
  * @return
  *     Number of edges, or 0 when Support is NULL.
  */
-size_t GraphSupportGetEdgeCount(const GraphSupport *Support);
+size_t LUGA2_GraphSupportGetEdgeCount(const LUGA2_GraphSupport *Support);
 
 /**
  * @brief Returns the number of outgoing neighbors of a vertex.
@@ -301,8 +309,8 @@ size_t GraphSupportGetEdgeCount(const GraphSupport *Support);
  *     Number of edges leaving Vertex, or 0 when Support is NULL or Vertex is
  *     outside the graph.
  */
-size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
-                                    const size_t        Vertex);
+size_t LUGA2_GraphSupportGetNeighborCount(const LUGA2_GraphSupport *Support,
+                                          const size_t              Vertex);
 
 /**
  * @brief Returns the outgoing neighbors of a vertex, sorted ascending.
@@ -322,10 +330,10 @@ size_t GraphSupportGetNeighborCount(const GraphSupport *Support,
  * The array is lent and read-only: the caller must not modify or free it, and
  * it stays valid for as long as Support does.
  *
- * @see GraphSupportGetNeighborCount
+ * @see LUGA2_GraphSupportGetNeighborCount
  */
-const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
-                                       const size_t        Vertex);
+const size_t *LUGA2_GraphSupportGetNeighbors(const LUGA2_GraphSupport *Support,
+                                             const size_t              Vertex);
 
 /**
  * @brief Returns the identifier of a directed edge.
@@ -333,7 +341,7 @@ const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
  * @details
  * An edge holds an identifier in [0, EdgeCount) which indexes the flattened
  * neighbor lists: it may be used to associate information with the edge, and
- * GraphSupportGetEdgeVertices() resolves it back.
+ * LUGA2_GraphSupportGetEdgeVertices() resolves it back.
  *
  * @param[in] Support
  *     Graph to query.
@@ -352,18 +360,18 @@ const size_t *GraphSupportGetNeighbors(const GraphSupport *Support,
  *     EdgeIndex, or a vertex outside the graph, is a refusal as well, and
  *     leaves EdgeIndex untouched.
  *
- * @see GraphSupportGetEdgeVertices
+ * @see LUGA2_GraphSupportGetEdgeVertices
  */
-bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
-                              const size_t        Origin,
-                              const size_t        Destination,
-                              size_t             *EdgeIndex);
+bool LUGA2_GraphSupportGetEdgeIndex(const LUGA2_GraphSupport *Support,
+                                    const size_t              Origin,
+                                    const size_t              Destination,
+                                    size_t                   *EdgeIndex);
 
 /**
  * @brief Returns the endpoints of an edge, from its identifier.
  *
  * @details
- * The inverse of GraphSupportGetEdgeIndex().
+ * The inverse of LUGA2_GraphSupportGetEdgeIndex().
  *
  * @param[in] Support
  *     Graph to query.
@@ -381,12 +389,12 @@ bool GraphSupportGetEdgeIndex(const GraphSupport *Support,
  *     true when EdgeIndex is an identifier of Support, and false when it is
  *     not, or when Support or one of the outputs is NULL.
  *
- * @see GraphSupportGetEdgeIndex
+ * @see LUGA2_GraphSupportGetEdgeIndex
  */
-bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
-                                 const size_t        EdgeIndex,
-                                 size_t             *Origin,
-                                 size_t             *Destination);
+bool LUGA2_GraphSupportGetEdgeVertices(const LUGA2_GraphSupport *Support,
+                                       const size_t              EdgeIndex,
+                                       size_t                   *Origin,
+                                       size_t                   *Destination);
 
 /**
  * @brief Determines whether a graph holds a directed edge.
@@ -404,11 +412,11 @@ bool GraphSupportGetEdgeVertices(const GraphSupport *Support,
  *     true when Origin -> Destination is an edge of Support, and false
  *     otherwise, a NULL Support and a vertex outside the graph included.
  *
- * @see GraphSupportGetEdgeIndex
+ * @see LUGA2_GraphSupportGetEdgeIndex
  */
-bool GraphSupportHasEdge(const GraphSupport *Support,
-                         const size_t        Origin,
-                         const size_t        Destination);
+bool LUGA2_GraphSupportHasEdge(const LUGA2_GraphSupport *Support,
+                               const size_t              Origin,
+                               const size_t              Destination);
 
 /* GRAPH ALGORITHMS */
 
@@ -440,10 +448,10 @@ bool GraphSupportHasEdge(const GraphSupport *Support,
  * - UserContext arrives as a mutable `void *`, so the callback may modify the
  *   object it points to.
  */
-typedef double GraphWeightFunction(const GraphSupport *Support,
-                                   const size_t        Origin,
-                                   const size_t        Destination,
-                                   void               *UserContext);
+typedef double LUGA2_GraphWeightFunction(const LUGA2_GraphSupport *Support,
+                                         const size_t              Origin,
+                                         const size_t              Destination,
+                                         void                     *UserContext);
 
 /**
  * @brief Opaque workspace for the shortest-path algorithms.
@@ -460,7 +468,7 @@ typedef double GraphWeightFunction(const GraphSupport *Support,
  *   call: concurrent calls are safe provided each call has its own workspace
  *   and the weight function is thread-safe.
  */
-typedef struct GraphWorkspace GraphWorkspace;
+typedef struct LUGA2_GraphWorkspace LUGA2_GraphWorkspace;
 
 /**
  * @brief Frees a graph workspace and sets the pointer to NULL.
@@ -469,7 +477,7 @@ typedef struct GraphWorkspace GraphWorkspace;
  *     Reference to the workspace to free; a NULL reference or a NULL workspace
  *     is not an error.
  */
-void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference);
+void LUGA2_FreeGraphWorkspace(LUGA2_GraphWorkspace **WorkspaceReference);
 
 /**
  * @brief Allocates a workspace for graphs of at most VertexCount vertices.
@@ -485,9 +493,9 @@ void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference);
  * A workspace wider than the graph it is paired with is accepted, and the
  * entries at or beyond that graph's vertex count are neither read nor written.
  *
- * @see GraphWorkspace
+ * @see LUGA2_GraphWorkspace
  */
-GraphWorkspace *NewGraphWorkspace(const size_t VertexCount);
+LUGA2_GraphWorkspace *LUGA2_NewGraphWorkspace(const size_t VertexCount);
 
 /**
  * @brief Returns the distance array of the most recent computation.
@@ -502,11 +510,12 @@ GraphWorkspace *NewGraphWorkspace(const size_t VertexCount);
  *
  * @note
  * The array of a fresh workspace is uninitialized, and a vertex the search did
- * not reach holds UnreachableDistance.
+ * not reach holds LUGA2_UnreachableDistance.
  *
- * @see GraphWorkspaceGetParent
+ * @see LUGA2_GraphWorkspaceGetParent
  */
-const double *GraphWorkspaceGetDistance(const GraphWorkspace *Workspace);
+const double *
+LUGA2_GraphWorkspaceGetDistance(const LUGA2_GraphWorkspace *Workspace);
 
 /**
  * @brief Returns the predecessor array of the most recent computation.
@@ -521,12 +530,14 @@ const double *GraphWorkspaceGetDistance(const GraphWorkspace *Workspace);
  *
  * @note
  * The array of a fresh workspace is uninitialized, a vertex the search did not
- * reach holds UnreachableVertex, and so does every source, except a source
- * that a multi-origin GraphBellmanFord relaxes through another source.
+ * reach holds LUGA2_UnreachableVertex, and so does every source, except a
+ * source that a multi-origin LUGA2_GraphBellmanFord relaxes through another
+ * source.
  *
- * @see GraphWorkspaceGetDistance
+ * @see LUGA2_GraphWorkspaceGetDistance
  */
-const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
+const size_t *
+LUGA2_GraphWorkspaceGetParent(const LUGA2_GraphWorkspace *Workspace);
 
 /**
  * @brief Computes multiple-source shortest paths using Dijkstra's algorithm.
@@ -548,8 +559,8 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * Label setting. The vertex of smallest tentative distance leaves a binary
  * heap at its final distance, the edges leaving it are relaxed once, and a
  * successful relaxation lowers the neighbour's key in place. Sources start at
- * zero and every other vertex at UnreachableDistance, and the search ends when
- * the smallest key is UnreachableDistance.
+ * zero and every other vertex at LUGA2_UnreachableDistance, and the search ends
+ * when the smallest key is LUGA2_UnreachableDistance.
  *
  * -------------------------------------------------------------------------
  * ACCURACY
@@ -600,14 +611,14 @@ const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace);
  * - The module keeps no global state. Concurrent calls are safe provided
  *   WeightFunction is thread-safe and each call has its own workspace.
  *
- * @see GraphBellmanFord
+ * @see LUGA2_GraphBellmanFord
  */
-bool GraphDijkstra(GraphWorkspace     *Workspace,
-                   const GraphSupport *Support,
-                   const size_t        SourceCount,
-                   const size_t        Source[SourceCount],
-                   GraphWeightFunction WeightFunction,
-                   void               *UserContext);
+bool LUGA2_GraphDijkstra(LUGA2_GraphWorkspace     *Workspace,
+                         const LUGA2_GraphSupport *Support,
+                         const size_t              SourceCount,
+                         const size_t              Source[SourceCount],
+                         LUGA2_GraphWeightFunction WeightFunction,
+                         void                     *UserContext);
 
 /**
  * @brief Computes the shortest path between two vertices using
@@ -689,7 +700,7 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  *     path exists; may be NULL.
  *
  * @param[out] ShortestDistance
- *     Receives the length of the path, or UnreachableDistance when none
+ *     Receives the length of the path, or LUGA2_UnreachableDistance when none
  *     exists; may be NULL.
  *
  * @return
@@ -716,19 +727,20 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
  * - The module keeps no global state. Concurrent calls are safe provided
  *   WeightFunction is thread-safe and each call has its own workspaces.
  *
- * @see GraphDijkstra
+ * @see LUGA2_GraphDijkstra
  */
-bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
-                                const GraphSupport *Support,
-                                GraphWorkspace     *BackwardWorkspace,
-                                const GraphSupport *TransposeSupport,
-                                const size_t        Source,
-                                const size_t        Target,
-                                GraphWeightFunction WeightFunction,
-                                void               *UserContext,
-                                size_t             *ShortestPath,
-                                size_t             *ShortestPathVertexCount,
-                                double             *ShortestDistance);
+bool LUGA2_GraphBidirectionalDijkstra(
+    LUGA2_GraphWorkspace     *ForwardWorkspace,
+    const LUGA2_GraphSupport *Support,
+    LUGA2_GraphWorkspace     *BackwardWorkspace,
+    const LUGA2_GraphSupport *TransposeSupport,
+    const size_t              Source,
+    const size_t              Target,
+    LUGA2_GraphWeightFunction WeightFunction,
+    void                     *UserContext,
+    size_t                   *ShortestPath,
+    size_t                   *ShortestPathVertexCount,
+    double                   *ShortestDistance);
 
 /**
  * @brief Computes multiple-source shortest paths using the Bellman-Ford
@@ -815,14 +827,14 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
  * - The module keeps no global state. Concurrent calls are safe provided
  *   WeightFunction is thread-safe and each call has its own workspace.
  *
- * @see GraphDijkstra
+ * @see LUGA2_GraphDijkstra
  */
-bool GraphBellmanFord(GraphWorkspace     *Workspace,
-                      const GraphSupport *Support,
-                      const size_t        SourceCount,
-                      const size_t        Source[SourceCount],
-                      GraphWeightFunction WeightFunction,
-                      void               *UserContext,
-                      bool               *NegativeCycles);
+bool LUGA2_GraphBellmanFord(LUGA2_GraphWorkspace     *Workspace,
+                            const LUGA2_GraphSupport *Support,
+                            const size_t              SourceCount,
+                            const size_t              Source[SourceCount],
+                            LUGA2_GraphWeightFunction WeightFunction,
+                            void                     *UserContext,
+                            bool                     *NegativeCycles);
 
 #endif

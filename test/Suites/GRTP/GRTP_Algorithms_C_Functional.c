@@ -4,11 +4,11 @@
 #include <math.h>
 
 TEST(GRTPDijkstraIsolatedVertices) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  const double        *Distance  = NULL;
-  const size_t        *Parent    = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  const double              *Distance  = NULL;
+  const size_t              *Parent    = NULL;
 
   /*
 
@@ -20,45 +20,46 @@ TEST(GRTPDijkstraIsolatedVertices) {
 
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(
-      !GraphDijkstra(Workspace, Support, 1, (const size_t[]){8}, NULL, NULL));
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(!LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){8}, NULL,
+                              NULL));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL,
+                             NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[1]));
   ASSERT(isinf(Distance[2]));
   ASSERT(isinf(Distance[3]));
 
-  ASSERT(Parent[0] == UnreachableVertex);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraUnitWeightsCycle) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  const double        *Distance  = NULL;
-  const size_t        *Parent    = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  const double              *Distance  = NULL;
+  const size_t              *Parent    = NULL;
 
   /*
          1
@@ -70,46 +71,47 @@ TEST(GRTPDijkstraUnitWeightsCycle) {
          1
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0}, NULL,
+                             NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[3] - (double)2.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 0);
   ASSERT((Parent[3] == 1) || (Parent[3] == 2));
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
@@ -120,13 +122,14 @@ typedef struct {
   double Weights[MAX_EDGES];
 } CustomContext;
 
-static double WeightFunction(const GraphSupport *Support,
-                             const size_t        Origin,
-                             const size_t        Destination,
-                             void               *UserContext) {
+static double WeightFunction(const LUGA2_GraphSupport *Support,
+                             const size_t              Origin,
+                             const size_t              Destination,
+                             void                     *UserContext) {
   CustomContext *Context = (CustomContext *)UserContext;
   size_t         EdgeIndex;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, Origin, Destination, &EdgeIndex));
+  ASSERT_X(
+      LUGA2_GraphSupportGetEdgeIndex(Support, Origin, Destination, &EdgeIndex));
   if (EdgeIndex < Context->EdgeCount) {
     return Context->Weights[EdgeIndex];
   }
@@ -134,13 +137,13 @@ static double WeightFunction(const GraphSupport *Support,
 }
 
 TEST(GRTPDijkstraWeightedCycle) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
          2
@@ -152,82 +155,82 @@ TEST(GRTPDijkstraWeightedCycle) {
          1
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
   // A.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // D.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                             WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[3] - (double)2.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 0);
   ASSERT(Parent[3] == 2);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraWeightedSingleSource) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
  - A --7-- B --2-- D --3-- F
@@ -238,85 +241,85 @@ TEST(GRTPDijkstraWeightedSingleSource) {
  \----12--/
   */
 
-  Builder = NewGraphSupportBuilder(6);
+  Builder = LUGA2_NewGraphSupportBuilder(6);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 4));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 4));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 4));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 4));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 5));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 5));
   // E.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 3));
   // F.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 5, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 5, 3));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
   // A.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)7.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)9.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)12.0;
   // B.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)7.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)6.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)9.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // D.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)4.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 5, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 5, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
   // E.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)12.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)6.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)4.0;
   // F.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  Workspace = NewGraphWorkspace(6);
+  Workspace = LUGA2_NewGraphWorkspace(6);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                             WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)7.0) < 10 * DBL_EPSILON);
@@ -325,27 +328,27 @@ TEST(GRTPDijkstraWeightedSingleSource) {
   ASSERT(fabs(Distance[4] - (double)10.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[5] - (double)12.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 0);
   ASSERT(Parent[3] == 1);
   ASSERT(Parent[4] == 2);
   ASSERT(Parent[5] == 3);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraWeightedMultiSource) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
  - A --7-- B --2-- D --3-- F
@@ -356,85 +359,85 @@ TEST(GRTPDijkstraWeightedMultiSource) {
  \----12--/
   */
 
-  Builder = NewGraphSupportBuilder(6);
+  Builder = LUGA2_NewGraphSupportBuilder(6);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 4));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 4));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 4));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 4));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 5));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 5));
   // E.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 3));
   // F.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 5, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 5, 3));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
   // A.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)7.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)9.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)12.0;
   // B.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)7.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)6.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)9.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // D.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 4, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 4, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)4.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 5, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 5, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
   // E.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)12.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)6.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 4, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 4, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)4.0;
   // F.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 5, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  Workspace = NewGraphWorkspace(6);
+  Workspace = LUGA2_NewGraphWorkspace(6);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 2, (const size_t[]){0, 3},
-                       WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 2, (const size_t[]){0, 3},
+                             WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
@@ -443,27 +446,27 @@ TEST(GRTPDijkstraWeightedMultiSource) {
   ASSERT(fabs(Distance[4] - (double)4.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[5] - (double)3.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 3);
   ASSERT(Parent[2] == 4);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
   ASSERT(Parent[4] == 3);
   ASSERT(Parent[5] == 3);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraRejectsNegativeWeight) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
       A ---(-3)---> B
@@ -473,51 +476,51 @@ TEST(GRTPDijkstraRejectsNegativeWeight) {
       then runs, because a rejected search leaves the workspace reusable.
   */
 
-  Builder = NewGraphSupportBuilder(2);
+  Builder = LUGA2_NewGraphSupportBuilder(2);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
 
-  Workspace = NewGraphWorkspace(2);
+  Workspace = LUGA2_NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
-  ASSERT(!GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                        WeightFunction, (void *)&Context));
+  ASSERT(!LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                              WeightFunction, (void *)&Context));
 
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraNonFiniteWeights) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
       A ---(?)---> B
@@ -527,65 +530,65 @@ TEST(GRTPDijkstraNonFiniteWeights) {
       rejects the run.
   */
 
-  Builder = NewGraphSupportBuilder(2);
+  Builder = LUGA2_NewGraphSupportBuilder(2);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
 
-  Workspace = NewGraphWorkspace(2);
+  Workspace = LUGA2_NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
   Context.Weights[EdgeIndex] = (double)NAN;
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[1]));
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)INFINITY;
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
   ASSERT(isinf(Distance[1]));
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)-INFINITY;
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
   ASSERT(isinf(Distance[1]));
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
   ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraAndBellmanFordOnNegativeWeight) {
-  GraphWorkspace      *DijkstraWorkspace = NULL;
-  GraphWorkspace      *BellmanWorkspace  = NULL;
-  GraphSupport        *Support           = NULL;
-  GraphSupportBuilder *Builder           = NULL;
-  CustomContext        Context           = {0};
-  size_t               EdgeIndex;
-  bool                 NegativeCycles;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *DijkstraWorkspace = NULL;
+  LUGA2_GraphWorkspace      *BellmanWorkspace  = NULL;
+  LUGA2_GraphSupport        *Support           = NULL;
+  LUGA2_GraphSupportBuilder *Builder           = NULL;
+  CustomContext              Context           = {0};
+  size_t                     EdgeIndex;
+  bool                       NegativeCycles;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
       A --(-1)--> B --1--> C
@@ -595,61 +598,64 @@ TEST(GRTPDijkstraAndBellmanFordOnNegativeWeight) {
       Bellman-Ford prices it: one context, two answers.
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)5.0;
 
-  DijkstraWorkspace = NewGraphWorkspace(3);
+  DijkstraWorkspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(DijkstraWorkspace);
-  ASSERT(!GraphDijkstra(DijkstraWorkspace, Support, 1, (const size_t[]){0},
-                        WeightFunction, (void *)&Context));
+  ASSERT(!LUGA2_GraphDijkstra(DijkstraWorkspace, Support, 1,
+                              (const size_t[]){0}, WeightFunction,
+                              (void *)&Context));
 
-  BellmanWorkspace = NewGraphWorkspace(3);
+  BellmanWorkspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(BellmanWorkspace);
-  ASSERT(GraphBellmanFord(BellmanWorkspace, Support, 1, (const size_t[]){0},
-                          WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(LUGA2_GraphBellmanFord(BellmanWorkspace, Support, 1,
+                                (const size_t[]){0}, WeightFunction,
+                                (void *)&Context, &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(Distance =
-             (const double *)GraphWorkspaceGetDistance(BellmanWorkspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(BellmanWorkspace));
+             (const double *)LUGA2_GraphWorkspaceGetDistance(BellmanWorkspace));
+  ASSERT(Parent =
+             (const size_t *)LUGA2_GraphWorkspaceGetParent(BellmanWorkspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)-1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[2]) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 1);
 
-  FreeGraphWorkspace(&DijkstraWorkspace);
+  LUGA2_FreeGraphWorkspace(&DijkstraWorkspace);
   ASSERT_X(!DijkstraWorkspace);
-  FreeGraphWorkspace(&BellmanWorkspace);
+  LUGA2_FreeGraphWorkspace(&BellmanWorkspace);
   ASSERT_X(!BellmanWorkspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraIgnoresUnreadNegativeWeight) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
       A ---3---> B <---(-3)--- C
@@ -659,50 +665,50 @@ TEST(GRTPDijkstraIgnoresUnreadNegativeWeight) {
       succeeds and that edge prices no path.
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
 
-  Workspace = NewGraphWorkspace(3);
+  Workspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
-  ASSERT_X(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                         WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT_X(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                               WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[2]));
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPDijkstraReusesLargerWorkspace) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Chain     = NULL;
-  GraphSupport        *Subgraph  = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  const double        *Distance  = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Chain     = NULL;
+  LUGA2_GraphSupport        *Subgraph  = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  const double              *Distance  = NULL;
 
   /*
 
@@ -714,37 +720,38 @@ TEST(GRTPDijkstraReusesLargerWorkspace) {
 
   */
 
-  Workspace = NewGraphWorkspace(6);
+  Workspace = LUGA2_NewGraphWorkspace(6);
   ASSERT_X(Workspace);
 
-  Builder = NewGraphSupportBuilder(6);
+  Builder = LUGA2_NewGraphSupportBuilder(6);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 4));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 4, 5));
-  Chain = NewGraphSupport(Builder);
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 4));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 4, 5));
+  Chain = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Chain);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  ASSERT(GraphDijkstra(Workspace, Chain, 1, (const size_t[]){0}, NULL, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Chain, 1, (const size_t[]){0}, NULL,
+                             NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
   ASSERT(fabs(Distance[4] - (double)4.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[5] - (double)5.0) < 10 * DBL_EPSILON);
 
   // A smaller graph leaves the surplus entries of the larger run untouched.
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  Subgraph = NewGraphSupport(Builder);
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  Subgraph = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Subgraph);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  ASSERT(
-      GraphDijkstra(Workspace, Subgraph, 1, (const size_t[]){0}, NULL, NULL));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Subgraph, 1, (const size_t[]){0}, NULL,
+                             NULL));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[1]));
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
@@ -752,11 +759,11 @@ TEST(GRTPDijkstraReusesLargerWorkspace) {
   ASSERT(fabs(Distance[4] - (double)4.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[5] - (double)5.0) < 10 * DBL_EPSILON);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Subgraph);
+  LUGA2_FreeGraphSupport(&Subgraph);
   ASSERT_X(!Subgraph);
-  FreeGraphSupport(&Chain);
+  LUGA2_FreeGraphSupport(&Chain);
   ASSERT_X(!Chain);
 }
 
@@ -764,13 +771,13 @@ TEST(GRTPDijkstraReusesLargerWorkspace) {
 // type: the saturated candidate relaxes no edge, so that vertex keeps the
 // distance and the parent of an unreachable one.
 TEST(GRTPDijkstraSaturatingWeights) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               FirstEdgeIndex, SecondEdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     FirstEdgeIndex, SecondEdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
 
@@ -778,40 +785,40 @@ TEST(GRTPDijkstraSaturatingWeights) {
 
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
   Context.Weights[FirstEdgeIndex]  = (double)DBL_MAX;
   Context.Weights[SecondEdgeIndex] = (double)DBL_MAX;
 
-  Workspace = NewGraphWorkspace(3);
+  Workspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
-                       WeightFunction, (void *)&Context));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphDijkstra(Workspace, Support, 1, (const size_t[]){0},
+                             WeightFunction, (void *)&Context));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(Distance[1] == DBL_MAX);
   ASSERT(Distance[2] == INFINITY);
   ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
@@ -829,14 +836,14 @@ TEST_SUITE(GRTPDijkstraSuite,
            GRTPDijkstraSaturatingWeights);
 
 TEST(GRTPBidirectionalIsolatedVertices) {
-  GraphWorkspace      *WorkspaceA = NULL;
-  GraphWorkspace      *WorkspaceB = NULL;
-  GraphSupport        *Support    = NULL;
-  GraphSupportBuilder *Builder    = NULL;
-  const double        *Distance   = NULL;
-  const size_t        *Parent     = NULL;
-  size_t               VerticesInPath;
-  double               ShortestDistance;
+  LUGA2_GraphWorkspace      *WorkspaceA = NULL;
+  LUGA2_GraphWorkspace      *WorkspaceB = NULL;
+  LUGA2_GraphSupport        *Support    = NULL;
+  LUGA2_GraphSupportBuilder *Builder    = NULL;
+  const double              *Distance   = NULL;
+  const size_t              *Parent     = NULL;
+  size_t                     VerticesInPath;
+  double                     ShortestDistance;
 
   /*
 
@@ -848,71 +855,76 @@ TEST(GRTPBidirectionalIsolatedVertices) {
 
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(4);
+  WorkspaceA = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(4);
+  WorkspaceB = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support,
-                                     5, 0, NULL, NULL, NULL, NULL, NULL));
-  ASSERT(!GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support,
-                                     0, 5, NULL, NULL, NULL, NULL, NULL));
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
-                                    1, NULL, NULL, NULL, NULL, NULL));
+  ASSERT(!LUGA2_GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB,
+                                           Support, 5, 0, NULL, NULL, NULL,
+                                           NULL, NULL));
+  ASSERT(!LUGA2_GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB,
+                                           Support, 0, 5, NULL, NULL, NULL,
+                                           NULL, NULL));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB,
+                                          Support, 0, 1, NULL, NULL, NULL, NULL,
+                                          NULL));
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceA));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceA));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[1]));
   ASSERT(isinf(Distance[2]));
   ASSERT(isinf(Distance[3]));
-  ASSERT(Parent[0] == UnreachableVertex);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceB));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceB));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceB));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceB));
   ASSERT(isinf(Distance[0]));
   ASSERT(fabs(Distance[1]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[2]));
   ASSERT(isinf(Distance[3]));
-  ASSERT(Parent[0] == UnreachableVertex);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
-                                    1, NULL, NULL, NULL, &VerticesInPath,
-                                    &ShortestDistance));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB,
+                                          Support, 0, 1, NULL, NULL, NULL,
+                                          &VerticesInPath, &ShortestDistance));
   ASSERT(VerticesInPath == 0);
   ASSERT(isinf(ShortestDistance));
 
-  FreeGraphWorkspace(&WorkspaceA);
+  LUGA2_FreeGraphWorkspace(&WorkspaceA);
   ASSERT_X(!WorkspaceA);
-  FreeGraphWorkspace(&WorkspaceB);
+  LUGA2_FreeGraphWorkspace(&WorkspaceB);
   ASSERT_X(!WorkspaceB);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalUnitWeightsCycle) {
-  GraphWorkspace      *WorkspaceA   = NULL;
-  GraphWorkspace      *WorkspaceB   = NULL;
-  GraphSupport        *Support      = NULL;
-  GraphSupportBuilder *Builder      = NULL;
-  const double        *Distance     = NULL;
-  const size_t        *Parent       = NULL;
-  size_t              *ShortestPath = NULL;
-  size_t               ShortestPathVertexCount;
+  LUGA2_GraphWorkspace      *WorkspaceA   = NULL;
+  LUGA2_GraphWorkspace      *WorkspaceB   = NULL;
+  LUGA2_GraphSupport        *Support      = NULL;
+  LUGA2_GraphSupportBuilder *Builder      = NULL;
+  const double              *Distance     = NULL;
+  const size_t              *Parent       = NULL;
+  size_t                    *ShortestPath = NULL;
+  size_t                     ShortestPathVertexCount;
 
   /*
          1
@@ -924,46 +936,48 @@ TEST(GRTPBidirectionalUnitWeightsCycle) {
          1
   */
 
-  Builder      = NewGraphSupportBuilder(4);
+  Builder      = LUGA2_NewGraphSupportBuilder(4);
   ShortestPath = (size_t *)malloc(4 * sizeof(size_t));
   ASSERT_X(ShortestPath);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(4);
+  WorkspaceA = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(4);
+  WorkspaceB = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
-                                    3, NULL, NULL, ShortestPath,
-                                    &ShortestPathVertexCount, NULL));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(
+      WorkspaceA, Support, WorkspaceB, Support, 0, 3, NULL, NULL, ShortestPath,
+      &ShortestPathVertexCount, NULL));
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceA));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceA));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceB));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceB));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceB));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceB));
   ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
   ASSERT(ShortestPathVertexCount == 3);
   ASSERT(ShortestPath[0] == 0);
@@ -971,22 +985,22 @@ TEST(GRTPBidirectionalUnitWeightsCycle) {
   ASSERT(ShortestPath[2] == 3);
 
   free(ShortestPath);
-  FreeGraphWorkspace(&WorkspaceA);
+  LUGA2_FreeGraphWorkspace(&WorkspaceA);
   ASSERT_X(!WorkspaceA);
-  FreeGraphWorkspace(&WorkspaceB);
+  LUGA2_FreeGraphWorkspace(&WorkspaceB);
   ASSERT_X(!WorkspaceB);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalDisjointComponents) {
-  GraphWorkspace      *WorkspaceA = NULL;
-  GraphWorkspace      *WorkspaceB = NULL;
-  GraphSupport        *Support    = NULL;
-  GraphSupportBuilder *Builder    = NULL;
-  const double        *Distance   = NULL;
-  const size_t        *Parent     = NULL;
-  size_t               ShortestPathVertexCount;
+  LUGA2_GraphWorkspace      *WorkspaceA = NULL;
+  LUGA2_GraphWorkspace      *WorkspaceB = NULL;
+  LUGA2_GraphSupport        *Support    = NULL;
+  LUGA2_GraphSupportBuilder *Builder    = NULL;
+  const double              *Distance   = NULL;
+  const size_t              *Parent     = NULL;
+  size_t                     ShortestPathVertexCount;
 
   /*
          1
@@ -996,67 +1010,69 @@ TEST(GRTPBidirectionalDisjointComponents) {
          1
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  WorkspaceA = NewGraphWorkspace(4);
+  WorkspaceA = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceA);
-  WorkspaceB = NewGraphWorkspace(4);
+  WorkspaceB = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(WorkspaceB);
 
-  ASSERT(GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB, Support, 0,
-                                    3, NULL, NULL, NULL,
-                                    &ShortestPathVertexCount, NULL));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(WorkspaceA, Support, WorkspaceB,
+                                          Support, 0, 3, NULL, NULL, NULL,
+                                          &ShortestPathVertexCount, NULL));
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceA));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceA));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceA));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceA));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(WorkspaceB));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(WorkspaceB));
+  ASSERT(Distance =
+             (const double *)LUGA2_GraphWorkspaceGetDistance(WorkspaceB));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(WorkspaceB));
   ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[2] == 3);
 
   ASSERT(ShortestPathVertexCount == 0);
 
-  FreeGraphWorkspace(&WorkspaceA);
+  LUGA2_FreeGraphWorkspace(&WorkspaceA);
   ASSERT_X(!WorkspaceA);
-  FreeGraphWorkspace(&WorkspaceB);
+  LUGA2_FreeGraphWorkspace(&WorkspaceB);
   ASSERT_X(!WorkspaceB);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalRejectsLongerMeeting) {
-  GraphWorkspace      *Forward  = NULL;
-  GraphWorkspace      *Backward = NULL;
-  GraphSupport        *Support  = NULL;
-  GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context  = {0};
-  size_t               EdgeIndex;
-  size_t               ShortestPath[4];
-  size_t               ShortestPathVertexCount = 0;
-  double               ShortestDistance        = -1.0;
-  const double        *Distance                = NULL;
-  const size_t        *Parent                  = NULL;
+  LUGA2_GraphWorkspace      *Forward  = NULL;
+  LUGA2_GraphWorkspace      *Backward = NULL;
+  LUGA2_GraphSupport        *Support  = NULL;
+  LUGA2_GraphSupportBuilder *Builder  = NULL;
+  CustomContext              Context  = {0};
+  size_t                     EdgeIndex;
+  size_t                     ShortestPath[4];
+  size_t                     ShortestPathVertexCount = 0;
+  double                     ShortestDistance        = -1.0;
+  const double              *Distance                = NULL;
+  const size_t              *Parent                  = NULL;
 
   /*
             A
@@ -1070,53 +1086,53 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
       through C costs 4. D hangs off A with weight 1.
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 3));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 0));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
   // A.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // B.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // D.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Forward = NewGraphWorkspace(4);
+  Forward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(4);
+  Backward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
   /*
@@ -1127,31 +1143,31 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
       smallest priorities already add up to the best distance. D is therefore
       never reached by the forward search.
   */
-  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 1, 0,
-                                    WeightFunction, (void *)&Context,
-                                    ShortestPath, &ShortestPathVertexCount,
-                                    &ShortestDistance));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Support, 1, 0, WeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 1);
   ASSERT(ShortestPath[1] == 0);
   ASSERT(fabs(ShortestDistance - (double)3.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Forward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Forward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Forward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Forward));
   ASSERT(fabs(Distance[0] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[0] == 1);
   ASSERT(fabs(Distance[1]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[2] == 1);
   ASSERT(isinf(Distance[3]));
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Backward));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
   ASSERT(fabs(Distance[2] - (double)3.0) < 10 * DBL_EPSILON);
@@ -1159,26 +1175,26 @@ TEST(GRTPBidirectionalRejectsLongerMeeting) {
   ASSERT(fabs(Distance[3] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[3] == 0);
 
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
-  GraphWorkspace      *Forward  = NULL;
-  GraphWorkspace      *Backward = NULL;
-  GraphSupport        *Support  = NULL;
-  GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context  = {0};
-  size_t               EdgeIndex;
-  size_t               ShortestPath[4];
-  size_t               ShortestPathVertexCount = 0;
-  double               ShortestDistance        = -1.0;
-  const double        *Distance                = NULL;
-  const size_t        *Parent                  = NULL;
+  LUGA2_GraphWorkspace      *Forward  = NULL;
+  LUGA2_GraphWorkspace      *Backward = NULL;
+  LUGA2_GraphSupport        *Support  = NULL;
+  LUGA2_GraphSupportBuilder *Builder  = NULL;
+  CustomContext              Context  = {0};
+  size_t                     EdgeIndex;
+  size_t                     ShortestPath[4];
+  size_t                     ShortestPathVertexCount = 0;
+  double                     ShortestDistance        = -1.0;
+  const double              *Distance                = NULL;
+  const size_t              *Parent                  = NULL;
 
   /*
             A
@@ -1191,53 +1207,53 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
       Two routes from B to A cost 3: the direct edge and B - C - A.
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 3));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 0));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
   // A.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // B.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // C.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
   // D.
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Forward = NewGraphWorkspace(4);
+  Forward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(4);
+  Backward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
   /*
@@ -1246,31 +1262,31 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
       strictly shorter rendezvous may replace the recorded one, so the answer
       keeps the direct edge instead of switching to the equal-length detour.
   */
-  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 1, 0,
-                                    WeightFunction, (void *)&Context,
-                                    ShortestPath, &ShortestPathVertexCount,
-                                    &ShortestDistance));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Support, 1, 0, WeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 1);
   ASSERT(ShortestPath[1] == 0);
   ASSERT(fabs(ShortestDistance - (double)3.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Forward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Forward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Forward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Forward));
   ASSERT(fabs(Distance[0] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[0] == 1);
   ASSERT(fabs(Distance[1]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[1] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[2] == 1);
   ASSERT(isinf(Distance[3]));
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Backward));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
   ASSERT(fabs(Distance[2] - (double)2.0) < 10 * DBL_EPSILON);
@@ -1278,24 +1294,24 @@ TEST(GRTPBidirectionalKeepsFirstMeetingOnTie) {
   ASSERT(fabs(Distance[3] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[3] == 0);
 
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalRejectsNegativeWeight) {
-  GraphWorkspace      *Forward  = NULL;
-  GraphWorkspace      *Backward = NULL;
-  GraphSupport        *Support  = NULL;
-  GraphSupportBuilder *Builder  = NULL;
-  CustomContext        Context  = {0};
-  size_t               EdgeIndex;
-  size_t               ShortestPath[2]         = {7, 7};
-  size_t               ShortestPathVertexCount = 42;
-  double               ShortestDistance        = -1.0;
+  LUGA2_GraphWorkspace      *Forward  = NULL;
+  LUGA2_GraphWorkspace      *Backward = NULL;
+  LUGA2_GraphSupport        *Support  = NULL;
+  LUGA2_GraphSupportBuilder *Builder  = NULL;
+  CustomContext              Context  = {0};
+  size_t                     EdgeIndex;
+  size_t                     ShortestPath[2]         = {7, 7};
+  size_t                     ShortestPathVertexCount = 42;
+  double                     ShortestDistance        = -1.0;
 
   /*
       A <---(-3)---> B
@@ -1305,72 +1321,72 @@ TEST(GRTPBidirectionalRejectsNegativeWeight) {
       answer, because a rejected search leaves them reusable.
   */
 
-  Builder = NewGraphSupportBuilder(2);
+  Builder = LUGA2_NewGraphSupportBuilder(2);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-3.0;
 
-  Forward = NewGraphWorkspace(2);
+  Forward = LUGA2_NewGraphWorkspace(2);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(2);
+  Backward = LUGA2_NewGraphWorkspace(2);
   ASSERT_X(Backward);
 
-  ASSERT(!GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
-                                     WeightFunction, (void *)&Context,
-                                     ShortestPath, &ShortestPathVertexCount,
-                                     &ShortestDistance));
+  ASSERT(!LUGA2_GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Support, 0, 1, WeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
   ASSERT(ShortestPathVertexCount == 42);
   ASSERT(ShortestPath[0] == 7);
   ASSERT(ShortestPath[1] == 7);
   ASSERT(ShortestDistance == -1.0);
 
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 0, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  ASSERT_X(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 1,
-                                      WeightFunction, (void *)&Context,
-                                      ShortestPath, &ShortestPathVertexCount,
-                                      &ShortestDistance));
+  ASSERT_X(LUGA2_GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Support, 0, 1, WeightFunction,
+      (void *)&Context, ShortestPath, &ShortestPathVertexCount,
+      &ShortestDistance));
 
   ASSERT(ShortestPathVertexCount == 2);
   ASSERT(ShortestPath[0] == 0);
   ASSERT(ShortestPath[1] == 1);
   ASSERT(fabs(ShortestDistance - (double)3.0) < 10 * DBL_EPSILON);
 
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 typedef struct {
-  const GraphSupport *Support;
-  double              Weights[4];
-  size_t              Calls;
-  size_t              ForeignSupportCalls;
-  size_t              MissingEdgeCalls;
+  const LUGA2_GraphSupport *Support;
+  double                    Weights[4];
+  size_t                    Calls;
+  size_t                    ForeignSupportCalls;
+  size_t                    MissingEdgeCalls;
 } AsymmetricContext;
 
-static double AsymmetricWeightFunction(const GraphSupport *Support,
-                                       const size_t        Origin,
-                                       const size_t        Destination,
-                                       void               *UserContext) {
+static double AsymmetricWeightFunction(const LUGA2_GraphSupport *Support,
+                                       const size_t              Origin,
+                                       const size_t              Destination,
+                                       void                     *UserContext) {
   AsymmetricContext *Context = (AsymmetricContext *)UserContext;
   size_t             EdgeIndex;
 
@@ -1379,7 +1395,8 @@ static double AsymmetricWeightFunction(const GraphSupport *Support,
     Context->ForeignSupportCalls++;
     return (double)0.0;
   }
-  if (!GraphSupportGetEdgeIndex(Support, Origin, Destination, &EdgeIndex)) {
+  if (!LUGA2_GraphSupportGetEdgeIndex(Support, Origin, Destination,
+                                      &EdgeIndex)) {
     Context->MissingEdgeCalls++;
     return (double)0.0;
   }
@@ -1387,19 +1404,19 @@ static double AsymmetricWeightFunction(const GraphSupport *Support,
 }
 
 TEST(GRTPBidirectionalAsymmetricWeights) {
-  GraphWorkspace      *Forward          = NULL;
-  GraphWorkspace      *Backward         = NULL;
-  GraphSupport        *Support          = NULL;
-  GraphSupport        *Transpose        = NULL;
-  GraphSupportBuilder *Builder          = NULL;
-  GraphSupportBuilder *TransposeBuilder = NULL;
-  AsymmetricContext    Context          = {0};
-  size_t               EdgeIndex;
-  size_t               ShortestPath[3]         = {7, 7, 7};
-  size_t               ShortestPathVertexCount = 42;
-  double               ShortestDistance        = -1.0;
-  const double        *Distance                = NULL;
-  const size_t        *Parent                  = NULL;
+  LUGA2_GraphWorkspace      *Forward          = NULL;
+  LUGA2_GraphWorkspace      *Backward         = NULL;
+  LUGA2_GraphSupport        *Support          = NULL;
+  LUGA2_GraphSupport        *Transpose        = NULL;
+  LUGA2_GraphSupportBuilder *Builder          = NULL;
+  LUGA2_GraphSupportBuilder *TransposeBuilder = NULL;
+  AsymmetricContext          Context          = {0};
+  size_t                     EdgeIndex;
+  size_t                     ShortestPath[3]         = {7, 7, 7};
+  size_t                     ShortestPathVertexCount = 42;
+  double                     ShortestDistance        = -1.0;
+  const double              *Distance                = NULL;
+  const size_t              *Parent                  = NULL;
 
   /*
 
@@ -1413,39 +1430,39 @@ TEST(GRTPBidirectionalAsymmetricWeights) {
       C -> B edge in the forward table.
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
   // B -> A and C -> B.
-  TransposeBuilder = NewGraphSupportBuilder(3);
+  TransposeBuilder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(TransposeBuilder);
-  ASSERT_X(GraphSupportBuilderAddEdge(TransposeBuilder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(TransposeBuilder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(TransposeBuilder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(TransposeBuilder, 2, 1));
 
-  Transpose = NewGraphSupport(TransposeBuilder);
+  Transpose = LUGA2_NewGraphSupport(TransposeBuilder);
   ASSERT_X(Transpose);
-  FreeGraphSupportBuilder(&TransposeBuilder);
+  LUGA2_FreeGraphSupportBuilder(&TransposeBuilder);
   ASSERT_X(!TransposeBuilder);
 
   Context.Support = Support;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)3.0;
 
-  Forward = NewGraphWorkspace(3);
+  Forward = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(3);
+  Backward = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Backward);
 
-  ASSERT_X(GraphBidirectionalDijkstra(
+  ASSERT_X(LUGA2_GraphBidirectionalDijkstra(
       Forward, Support, Backward, Transpose, 0, 2, AsymmetricWeightFunction,
       (void *)&Context, ShortestPath, &ShortestPathVertexCount,
       &ShortestDistance));
@@ -1461,14 +1478,14 @@ TEST(GRTPBidirectionalAsymmetricWeights) {
       root, B sits 3 away through the mirrored B -> C, and A is unreachable
       because nothing leaves B once C is settled.
   */
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Backward));
   ASSERT(fabs(Distance[2]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[0]));
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 2);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
 
   /*
       Every invocation saw the forward support and one of its edges in its
@@ -1478,29 +1495,29 @@ TEST(GRTPBidirectionalAsymmetricWeights) {
   ASSERT(Context.ForeignSupportCalls == 0);
   ASSERT(Context.MissingEdgeCalls == 0);
 
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphSupport(&Transpose);
+  LUGA2_FreeGraphSupport(&Transpose);
   ASSERT_X(!Transpose);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalTransposedSupport) {
-  GraphWorkspace      *Forward   = NULL;
-  GraphWorkspace      *Backward  = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupport        *Transpose = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  AsymmetricContext    Context   = {0};
-  size_t               EdgeIndex;
-  size_t               ShortestPath[4]         = {7, 7, 7, 7};
-  size_t               ShortestPathVertexCount = 42;
-  double               ShortestDistance        = -1.0;
-  const double        *Distance                = NULL;
-  const size_t        *Parent                  = NULL;
+  LUGA2_GraphWorkspace      *Forward   = NULL;
+  LUGA2_GraphWorkspace      *Backward  = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupport        *Transpose = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  AsymmetricContext          Context   = {0};
+  size_t                     EdgeIndex;
+  size_t                     ShortestPath[4]         = {7, 7, 7, 7};
+  size_t                     ShortestPathVertexCount = 42;
+  double                     ShortestDistance        = -1.0;
+  const double              *Distance                = NULL;
+  const size_t              *Parent                  = NULL;
 
   /*
 
@@ -1519,42 +1536,42 @@ TEST(GRTPBidirectionalTransposedSupport) {
       2 -> 0 as the mirrored 0 -> 2, so the answer is 0 -> 1 -> 3 at 101.
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Transpose = NewGraphSupportTranspose(Support);
+  Transpose = LUGA2_NewGraphSupportTranspose(Support);
   ASSERT_X(Transpose);
-  ASSERT(GraphSupportGetVertexCount(Transpose) == 4);
-  ASSERT(GraphSupportGetEdgeCount(Transpose) == 4);
-  ASSERT_X(GraphSupportGetEdgeIndex(Transpose, 1, 0, &EdgeIndex));
-  ASSERT_X(GraphSupportGetEdgeIndex(Transpose, 2, 3, &EdgeIndex));
-  ASSERT(!GraphSupportGetEdgeIndex(Transpose, 0, 1, &EdgeIndex));
+  ASSERT(LUGA2_GraphSupportGetVertexCount(Transpose) == 4);
+  ASSERT(LUGA2_GraphSupportGetEdgeCount(Transpose) == 4);
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Transpose, 1, 0, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Transpose, 2, 3, &EdgeIndex));
+  ASSERT(!LUGA2_GraphSupportGetEdgeIndex(Transpose, 0, 1, &EdgeIndex));
 
   Context.Support = Support;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)100.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 3, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
 
-  Forward = NewGraphWorkspace(4);
+  Forward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(4);
+  Backward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
-  ASSERT_X(GraphBidirectionalDijkstra(
+  ASSERT_X(LUGA2_GraphBidirectionalDijkstra(
       Forward, Support, Backward, Transpose, 0, 3, AsymmetricWeightFunction,
       (void *)&Context, ShortestPath, &ShortestPathVertexCount,
       &ShortestDistance));
@@ -1572,16 +1589,16 @@ TEST(GRTPBidirectionalTransposedSupport) {
       0 -> 1, and 2 is unreachable because nothing leaves it towards the
       target.
   */
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Backward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Backward));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Backward));
   ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[0] - (double)101.0) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[2]));
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 3);
   ASSERT(Parent[0] == 1);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
   /*
 
@@ -1594,25 +1611,25 @@ TEST(GRTPBidirectionalTransposedSupport) {
   ASSERT(Context.ForeignSupportCalls == 0);
   ASSERT(Context.MissingEdgeCalls == 0);
 
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphSupport(&Transpose);
+  LUGA2_FreeGraphSupport(&Transpose);
   ASSERT_X(!Transpose);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBidirectionalUnequalWorkspaces) {
-  GraphWorkspace      *Forward  = NULL;
-  GraphWorkspace      *Backward = NULL;
-  GraphSupport        *Support  = NULL;
-  GraphSupportBuilder *Builder  = NULL;
-  const double        *Distance = NULL;
-  size_t               Path[4];
-  size_t               VerticesInPath;
-  double               ShortestDistance;
+  LUGA2_GraphWorkspace      *Forward  = NULL;
+  LUGA2_GraphWorkspace      *Backward = NULL;
+  LUGA2_GraphSupport        *Support  = NULL;
+  LUGA2_GraphSupportBuilder *Builder  = NULL;
+  const double              *Distance = NULL;
+  size_t                     Path[4];
+  size_t                     VerticesInPath;
+  double                     ShortestDistance;
 
   /*
 
@@ -1624,28 +1641,28 @@ TEST(GRTPBidirectionalUnequalWorkspaces) {
 
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Forward = NewGraphWorkspace(6);
+  Forward = LUGA2_NewGraphWorkspace(6);
   ASSERT_X(Forward);
-  Backward = NewGraphWorkspace(4);
+  Backward = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Backward);
 
-  ASSERT(GraphBidirectionalDijkstra(Forward, Support, Backward, Support, 0, 3,
-                                    NULL, NULL, Path, &VerticesInPath,
-                                    &ShortestDistance));
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(Forward, Support, Backward, Support,
+                                          0, 3, NULL, NULL, Path,
+                                          &VerticesInPath, &ShortestDistance));
 
   ASSERT(VerticesInPath == 4);
   ASSERT(Path[0] == 0);
@@ -1655,19 +1672,19 @@ TEST(GRTPBidirectionalUnequalWorkspaces) {
   ASSERT(fabs(ShortestDistance - (double)3.0) < 10 * DBL_EPSILON);
 
   // Each search reports its tree over the graph it walked.
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Forward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Forward));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Backward));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Backward));
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[3]) < 10 * DBL_EPSILON);
 
-  FreeGraphWorkspace(&Backward);
+  LUGA2_FreeGraphWorkspace(&Backward);
   ASSERT_X(!Backward);
-  FreeGraphWorkspace(&Forward);
+  LUGA2_FreeGraphWorkspace(&Forward);
   ASSERT_X(!Forward);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
@@ -1683,11 +1700,11 @@ TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalUnequalWorkspaces);
 
 TEST(GRTPBellmanFordIsolatedVertices) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  const double        *Distance  = NULL;
-  const size_t        *Parent    = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  const double              *Distance  = NULL;
+  const size_t              *Parent    = NULL;
 
   /*
 
@@ -1699,47 +1716,47 @@ TEST(GRTPBellmanFordIsolatedVertices) {
 
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(!GraphBellmanFord(Workspace, Support, 1, (const size_t[]){8}, NULL,
-                           NULL, NULL));
-  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
-                          NULL, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(!LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){8},
+                                 NULL, NULL, NULL));
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                NULL, NULL, NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(isinf(Distance[1]));
   ASSERT(isinf(Distance[2]));
   ASSERT(isinf(Distance[3]));
 
-  ASSERT(Parent[0] == UnreachableVertex);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBellmanFordUnitWeightsCycle) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  const double        *Distance  = NULL;
-  const size_t        *Parent    = NULL;
-  bool                 NegativeCycles;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  const double              *Distance  = NULL;
+  const size_t              *Parent    = NULL;
+  bool                       NegativeCycles;
 
   /*
          1
@@ -1751,63 +1768,63 @@ TEST(GRTPBellmanFordUnitWeightsCycle) {
          1
   */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
   // A.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 2));
   // B.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 3));
   // C.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 0));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 0));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
   // D.
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 3, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 3, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
-                          NULL, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                NULL, NULL, NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[2] - (double)1.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[3] - (double)2.0) < 10 * DBL_EPSILON);
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 0);
   ASSERT((Parent[3] == 1) || (Parent[3] == 2));
 
-  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0}, NULL,
-                          NULL, &NegativeCycles));
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                NULL, NULL, &NegativeCycles));
   ASSERT(!NegativeCycles);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBellmanFordDirectedDisjointComponents) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
-  bool                 NegativeCycles;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
+  bool                       NegativeCycles;
 
   /*
    *  A --5--> B
@@ -1815,33 +1832,34 @@ TEST(GRTPBellmanFordDirectedDisjointComponents) {
    *  C --2--> D
    */
 
-  Builder = NewGraphSupportBuilder(4);
+  Builder = LUGA2_NewGraphSupportBuilder(4);
   ASSERT_X(Builder);
 
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 3));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 3));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)5.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 3, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 3, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)2.0;
 
-  Workspace = NewGraphWorkspace(4);
+  Workspace = LUGA2_NewGraphWorkspace(4);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                          WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                WeightFunction, (void *)&Context,
+                                &NegativeCycles));
   ASSERT(!NegativeCycles);
-  Distance = GraphWorkspaceGetDistance(Workspace);
-  Parent   = GraphWorkspaceGetParent(Workspace);
+  Distance = LUGA2_GraphWorkspaceGetDistance(Workspace);
+  Parent   = LUGA2_GraphWorkspaceGetParent(Workspace);
   ASSERT(Distance);
   ASSERT(Parent);
 
@@ -1850,26 +1868,26 @@ TEST(GRTPBellmanFordDirectedDisjointComponents) {
   ASSERT(isinf(Distance[2]));
   ASSERT(isinf(Distance[3]));
 
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == UnreachableVertex);
-  ASSERT(Parent[3] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[3] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBellmanFordNegativeCycle) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  bool                 NegativeCycles;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  bool                       NegativeCycles;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
    *  A --1--> B --(-2)--> C
@@ -1878,56 +1896,57 @@ TEST(GRTPBellmanFordNegativeCycle) {
    *             +---(-2)---+
    */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
 
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 2, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 2, 1));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
 
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)1.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-2.0;
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 2, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-2.0;
 
-  Workspace = NewGraphWorkspace(3);
+  Workspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
-  ASSERT(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                          WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                WeightFunction, (void *)&Context,
+                                &NegativeCycles));
   ASSERT(NegativeCycles);
 
-  Distance = GraphWorkspaceGetDistance(Workspace);
-  Parent   = GraphWorkspaceGetParent(Workspace);
+  Distance = LUGA2_GraphWorkspaceGetDistance(Workspace);
+  Parent   = LUGA2_GraphWorkspaceGetParent(Workspace);
   ASSERT(Distance);
   ASSERT(Parent);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBellmanFordNonFiniteWeights) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  size_t               ChainEdgeIndex;
-  bool                 NegativeCycles;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  size_t                     ChainEdgeIndex;
+  bool                       NegativeCycles;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
       A ---(?)---> B ---1---> C
@@ -1938,67 +1957,71 @@ TEST(GRTPBellmanFordNonFiniteWeights) {
       weight then prices the whole chain normally on the same workspace.
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &ChainEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &ChainEdgeIndex));
   Context.Weights[ChainEdgeIndex] = (double)1.0;
 
-  Workspace = NewGraphWorkspace(3);
+  Workspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
   Context.Weights[EdgeIndex] = (double)NAN;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(Distance[1] == INFINITY);
   ASSERT(Distance[2] == INFINITY);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)INFINITY;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(Distance[1] == INFINITY);
   ASSERT(Distance[2] == INFINITY);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)-INFINITY;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(Distance[1] == INFINITY);
   ASSERT(Distance[2] == INFINITY);
-  ASSERT(Parent[1] == UnreachableVertex);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[1] == LUGA2_UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
   Context.Weights[EdgeIndex] = (double)2.0;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(fabs(Distance[1] - (double)2.0) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[2] - (double)3.0) < 10 * DBL_EPSILON);
   ASSERT(Parent[1] == 0);
   ASSERT(Parent[2] == 1);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
@@ -2007,14 +2030,14 @@ TEST(GRTPBellmanFordNonFiniteWeights) {
 // candidate is discarded, so that vertex stays unreachable, and a negative
 // saturation is not mistaken for a negative cycle.
 TEST(GRTPBellmanFordSaturatingWeights) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               FirstEdgeIndex, SecondEdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
-  bool                 NegativeCycles;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     FirstEdgeIndex, SecondEdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
+  bool                       NegativeCycles;
 
   /*
 
@@ -2022,99 +2045,101 @@ TEST(GRTPBellmanFordSaturatingWeights) {
 
   */
 
-  Builder = NewGraphSupportBuilder(3);
+  Builder = LUGA2_NewGraphSupportBuilder(3);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 1, 2));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
 
-  Workspace = NewGraphWorkspace(3);
+  Workspace = LUGA2_NewGraphWorkspace(3);
   ASSERT_X(Workspace);
 
   Context.Weights[FirstEdgeIndex]  = (double)DBL_MAX;
   Context.Weights[SecondEdgeIndex] = (double)DBL_MAX;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(Distance[1] == DBL_MAX);
   ASSERT(Distance[2] == INFINITY);
   ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
   Context.Weights[FirstEdgeIndex]  = (double)-DBL_MAX;
   Context.Weights[SecondEdgeIndex] = (double)-DBL_MAX;
-  ASSERT_X(GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
-                            WeightFunction, (void *)&Context, &NegativeCycles));
+  ASSERT_X(LUGA2_GraphBellmanFord(Workspace, Support, 1, (const size_t[]){0},
+                                  WeightFunction, (void *)&Context,
+                                  &NegativeCycles));
   ASSERT(!NegativeCycles);
   ASSERT(Distance[1] == -DBL_MAX);
   ASSERT(Distance[2] == INFINITY);
   ASSERT(Parent[1] == 0);
-  ASSERT(Parent[2] == UnreachableVertex);
+  ASSERT(Parent[2] == LUGA2_UnreachableVertex);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
 TEST(GRTPBellmanFordMultiOriginNegativeEdge) {
-  GraphWorkspace      *Workspace = NULL;
-  GraphSupport        *Support   = NULL;
-  GraphSupportBuilder *Builder   = NULL;
-  CustomContext        Context   = {0};
-  size_t               EdgeIndex;
-  const double        *Distance = NULL;
-  const size_t        *Parent   = NULL;
+  LUGA2_GraphWorkspace      *Workspace = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     EdgeIndex;
+  const double              *Distance = NULL;
+  const size_t              *Parent   = NULL;
 
   /*
    *  A --(-1)--> B
    */
 
-  Builder = NewGraphSupportBuilder(2);
+  Builder = LUGA2_NewGraphSupportBuilder(2);
   ASSERT_X(Builder);
-  ASSERT_X(GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
 
-  Support = NewGraphSupport(Builder);
+  Support = LUGA2_NewGraphSupport(Builder);
   ASSERT_X(Support);
-  FreeGraphSupportBuilder(&Builder);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
   ASSERT_X(!Builder);
 
-  Context.EdgeCount = GraphSupportGetEdgeCount(Support);
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
   ASSERT_X(Context.EdgeCount < MAX_EDGES);
-  ASSERT_X(GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &EdgeIndex));
   Context.Weights[EdgeIndex] = (double)-1.0;
 
-  Workspace = NewGraphWorkspace(2);
+  Workspace = LUGA2_NewGraphWorkspace(2);
   ASSERT_X(Workspace);
 
   // Both ends are sources, and the negative edge between them relaxes B
   // through A: B is a source whose predecessor is the other source instead
-  // of UnreachableVertex.
-  ASSERT(GraphBellmanFord(Workspace, Support, 2, (const size_t[]){0, 1},
-                          WeightFunction, (void *)&Context, NULL));
-  ASSERT(Distance = (const double *)GraphWorkspaceGetDistance(Workspace));
-  ASSERT(Parent = (const size_t *)GraphWorkspaceGetParent(Workspace));
+  // of LUGA2_UnreachableVertex.
+  ASSERT(LUGA2_GraphBellmanFord(Workspace, Support, 2, (const size_t[]){0, 1},
+                                WeightFunction, (void *)&Context, NULL));
+  ASSERT(Distance = (const double *)LUGA2_GraphWorkspaceGetDistance(Workspace));
+  ASSERT(Parent = (const size_t *)LUGA2_GraphWorkspaceGetParent(Workspace));
 
   ASSERT(fabs(Distance[0]) < 10 * DBL_EPSILON);
   ASSERT(fabs(Distance[1] - (double)-1.0) < 10 * DBL_EPSILON);
-  ASSERT(Parent[0] == UnreachableVertex);
+  ASSERT(Parent[0] == LUGA2_UnreachableVertex);
   ASSERT(Parent[1] == 0);
 
-  FreeGraphWorkspace(&Workspace);
+  LUGA2_FreeGraphWorkspace(&Workspace);
   ASSERT_X(!Workspace);
-  FreeGraphSupport(&Support);
+  LUGA2_FreeGraphSupport(&Support);
   ASSERT_X(!Support);
 }
 
