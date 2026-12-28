@@ -1,0 +1,4 @@
+[submodule "gccSrc"]
+	path = gccSrc
+	url = https://github.com/irukoa/gcc.git
+	branch = Patch

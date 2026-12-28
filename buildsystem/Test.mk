@@ -8,13 +8,15 @@ TESTEXE := test/Run_Tests.x
 TESTOBJ := test/obj
 TESTREP := test/reports
 
+GCOV := $(dir $(FC))gcov
+
 TESTCOMMONSRC  := test/TSD
 TESTCOMMONOBJ  := test/commonobj
 TESTCOMMONSRCS := $(wildcard $(TESTCOMMONSRC)/*.c)
 TESTCOMMONOBJS := $(patsubst $(TESTCOMMONSRC)/%.c,$(TESTCOMMONOBJ)/%.o,$(TESTCOMMONSRCS))
 TESTINC        := -I$(TESTCOMMONSRC)
 
-LDTESTFLAGS := -pthread
+LDTESTFLAGS := -pthread $(LDFLAGS)
 LDTESTLIBS  := -llapack -lblas
 
 # Common objects.
@@ -40,10 +42,10 @@ $(TESTEXE): $(OBJS) $(TESTCOMMONOBJS) $(TESTOBJS)
 		$(info $(call cls,Test binary: $@)) $(FC) $(FFLAGS) $(INC) $(TESTINC) $(DEFS) $^ -o $@ $(LDTESTFLAGS) $(LDTESTLIBS)
 
 runtest: $(TESTEXE)
-		./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
+		GCOV="$(GCOV)" ./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
 
 coverage: $(TESTEXE)
-		./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
+		GCOV="$(GCOV)" ./buildsystem/TestRun.sh "$(TESTREP)" "$(OBJ)" "$(TESTEXE)" $(TARGS)
 		firefox "$(TESTREP)/index.html"
 
 $(TESTOBJ) $(TESTCOMMONOBJ):
