@@ -1114,6 +1114,66 @@ TEST_E(GRTPFortranAliasFinalization)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranRejectedNewDestroysPreviousEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphSupportTranspose, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder, EmptyBuilder
+  type(GraphSupport)        :: Support, Transpose, EmptySupport
+  type(GraphWorkspace)      :: Workspace
+
+  !Every owning handle releases what it holds before the replacement is asked
+  !for, so a refused New leaves the object uninitialized and the previous one
+  !gone. The New of MAC alone keeps the container it already held.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  call Builder%New(0_C_SIZE_T)
+  ASSERT(.not.Builder%Initialized())
+  ASSERT(Builder%EdgeCount() == 0_C_SIZE_T)
+  ASSERT(.not.Builder%HasEdge(0_C_SIZE_T, 1_C_SIZE_T))
+
+  !A refused support construction destroys the support already built.
+  call Builder%New(2_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+
+  call Support%New(EmptyBuilder)
+  ASSERT(.not.Support%Initialized())
+  ASSERT(Support%VertexCount() == 0_C_SIZE_T)
+  ASSERT(Support%EdgeCount() == 0_C_SIZE_T)
+
+  !The same for the workspace and for the transpose destination.
+  call Workspace%New(3_C_SIZE_T)
+  ASSERT_X(Workspace%Initialized())
+
+  call Workspace%New(0_C_SIZE_T)
+  ASSERT(.not.Workspace%Initialized())
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+
+  call GraphSupportTranspose(Transpose, EmptySupport)
+  ASSERT(.not.Transpose%Initialized())
+  ASSERT(.not.EmptySupport%Initialized())
+  ASSERT(Support%Initialized())
+  ASSERT(Support%EdgeCount() == 0_C_SIZE_T)
+
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+#endif
+END_TEST_E
+
 TEST_E(GRTPFortranNewGraphWorkspaceZeroCapacity)
 #ifdef TSD_FORTRAN_IMPL
   use GraphUtilities, only: GraphWorkspace, C_SIZE_T
@@ -1377,7 +1437,8 @@ TEST_SUITE(GRTPFortranWorkspaceSuite,
 
 #ifdef TSD_KERNEL
 TEST_SUITE(GRTPFortranOwnershipSuite,
-           GRTPFortranAliasFinalization);
+           GRTPFortranAliasFinalization,
+           GRTPFortranRejectedNewDestroysPreviousEdgeCase);
 #endif
 
 TEST_E(GRTPFortranBidirectionalNominal)

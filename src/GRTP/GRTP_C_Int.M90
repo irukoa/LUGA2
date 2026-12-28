@@ -201,7 +201,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: Origin
       integer(C_SIZE_T), intent(in), value :: Destination
-      integer(C_SIZE_T), intent(out)       :: EdgeIndex
+      integer(C_SIZE_T), intent(inout)     :: EdgeIndex
 
       logical(C_BOOL) :: HasEdge
     end function GraphSupportGetEdgeIndex
@@ -214,8 +214,8 @@ submodule (GraphUtilities) GRTP_C_Interfaces
       import C_PTR, C_SIZE_T, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: EdgeIndex
-      integer(C_SIZE_T), intent(out)       :: Origin
-      integer(C_SIZE_T), intent(out)       :: Destination
+      integer(C_SIZE_T), intent(inout)     :: Origin
+      integer(C_SIZE_T), intent(inout)     :: Destination
 
       logical(C_BOOL) :: HasEdge
     end function GraphSupportGetEdgeVertices

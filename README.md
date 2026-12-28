@@ -190,10 +190,10 @@ The C headers use `size_t` for counts, sizes, and zero-based identifiers. The Fo
 
 C callers must therefore keep such arguments within `HUGE(0_C_SIZE_T)`. This applies to the C entry points implemented in Fortran:
 
-- `EINT`, `EINT_P`, and `ExtrapolationDriver`: `Count`.
-- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`; `PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `MadsMinimization`: `Dimension` and `MaxIterations`.
-- `HermitianEigendecomposition`, `SchurDecomposition`, `SVDecomposition`, and `GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `DegeneracyGrouping`: `Dimension`.
-- `TBCrystalHamiltonian` and `TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
+- `LUGA2_EINT`, `LUGA2_EINT_P`, and `LUGA2_ExtrapolationDriver`: `Count`.
+- `LUGA2_BisectionRootFinding`, `LUGA2_GoldenSectionMinimization`, `LUGA2_BrentRootFinding`, and `LUGA2_BrentMinimization`: `Dimension` and `MaxIterations`; `LUGA2_PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `LUGA2_MadsMinimization`: `Dimension` and `MaxIterations`.
+- `LUGA2_HermitianEigendecomposition`, `LUGA2_SchurDecomposition`, `LUGA2_SVDecomposition`, and `LUGA2_GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `LUGA2_DegeneracyGrouping`: `Dimension`.
+- `LUGA2_TBCrystalHamiltonian` and `LUGA2_TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
 
 The limit is normally theoretical rather than practical. An actual array must fit in memory, so for an element type of `k` bytes the largest possible element count is already at most `SIZE_MAX / k`. On LP64 that is below `HUGE(0_C_SIZE_T)` for `k >= 3`, and for a `double` array (`k = 8`) it is `2^61 - 1`. Only a byte-sized element type could in principle produce a count at or above the boundary. The C prototypes keep `size_t` for ABI compatibility and for the language-level contract; they do not promise that a Fortran implementation accepts the full unsigned range. LDW's LAPACK-backed decompositions additionally cap their dimensions at `INT32_MAX`, as required by the LAPACK ABI.
 
@@ -203,4 +203,4 @@ When using the Fortran interface, it is recommended that the library and applica
 
 The public interface files are designed to remain stable and separate from the implementation. Applications should depend only on the distributed headers and Fortran interface modules and should not rely on internal implementation details.
 
-The interface documentation states the contract for the nominal path. What the library does outside it — saturation, subnormal widths, wrapped dimensions, allocation-failure side effects, and the corners of the build and installation scripts — is catalogued case by case in `CONTRACT.md`.
+The interface documentation states the contract for the nominal path. What the library does outside it — saturation, subnormal widths, wrapped dimensions, allocation-failure side effects, and the corners of the build and installation scripts — is catalogued case by case in `CONTRACT.md`. That annex is a repository document and is not installed with the library.
