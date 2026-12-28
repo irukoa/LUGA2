@@ -434,6 +434,56 @@ TEST(EINTExtrapolationDriverMixedSignExtremeNominal) {
   ASSERT(fabs(Result + Expected) <= Tolerance * Expected);
 }
 
+TEST(EINTExtrapolationDriverNearUnityOverflowNominal) {
+  const double Huge    = (double)0.9 * DBL_MAX;
+  const double Spacing = nextafter(Huge, DBL_MAX) - Huge;
+  const double Above   = (double)1.0 + (double)2.0 * DBL_EPSILON;
+  const double Below   = (double)1.0 - (double)2.0 * DBL_EPSILON;
+  double       Approximations[2];
+  double       Expected, Result;
+
+  // Beta slightly above one: the middle form overflows on entries near HUGE,
+  // and the scaled retry recovers the finite exact value.
+  Approximations[0] = Huge;
+  Approximations[1] = Huge - (double)4.0 * Spacing;
+  Expected          = -(double)1.7976931348623255E307;
+  Result = LUGA2_ExtrapolationDriver(2, Approximations, Above, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(Result == Expected);
+
+  // The mirror image returns the positive value.
+  Approximations[0] = -Huge;
+  Approximations[1] = -Huge + (double)4.0 * Spacing;
+  Expected          = (double)1.7976931348623255E307;
+  Result = LUGA2_ExtrapolationDriver(2, Approximations, Above, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(Result == Expected);
+
+  // Beta slightly below one: the direct-product fallback used to collapse to
+  // zero; the scaled retry recovers the finite exact value.
+  Approximations[0] = Huge;
+  Approximations[1] = Huge + (double)4.0 * Spacing;
+  Expected          = -(double)1.7976931348623095E307;
+  Result = LUGA2_ExtrapolationDriver(2, Approximations, Below, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(Result == Expected);
+
+  // A spurious infinity is not reported when the exact value is finite.
+  Approximations[0] = (double)0.6 * DBL_MAX;
+  Approximations[1] = Approximations[0] - (double)6.0 * Spacing;
+  Expected          = -(double)1.6179238213760858E308;
+  Result = LUGA2_ExtrapolationDriver(2, Approximations, Above, (double)1.0);
+  ASSERT(isfinite(Result));
+  ASSERT(Result == Expected);
+
+  // Genuine overflow still returns an infinity of the sign of the answer.
+  Approximations[0] = Huge;
+  Approximations[1] = Huge - (double)8.0 * Spacing;
+  Result = LUGA2_ExtrapolationDriver(2, Approximations, Above, (double)1.0);
+  ASSERT(isinf(Result));
+  ASSERT(Result < (double)0.0);
+}
+
 TEST_SUITE(EINTExtrapolationDriverNominalSuite,
            EINTExtrapolationDriverExactNominal,
            EINTExtrapolationDriverPrimeDivisorNominal,
@@ -441,6 +491,7 @@ TEST_SUITE(EINTExtrapolationDriverNominalSuite,
            EINTExtrapolationDriverExtremeFiniteNominal,
            EINTExtrapolationDriverConstantHugeNominal,
            EINTExtrapolationDriverMixedSignExtremeNominal,
+           EINTExtrapolationDriverNearUnityOverflowNominal,
            EINTExtrapolationDriverSingleApproximationNominal,
            EINTExtrapolationDriverQuadratureAgreementNominal);
 

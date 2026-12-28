@@ -226,7 +226,8 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
             cycle
           endif
           !The middle form is stable near BetaPower = 1; if it overflows, the
-          !direct or scaled form recovers a finite exact entry.
+          !same form on the entries scaled by 1/4 recovers a finite exact
+          !result, the binary scaling being exact.
           if (BetaPower < 0.5_rk) then
             Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
               (1.0_rk - BetaPower)
@@ -234,13 +235,10 @@ submodule (ExtrapolationIntegration) EINT_F_Implementation
             Work(j) = Work(j + 1_sk) + &
               (Entry - Work(j + 1_sk)) / (1.0_rk - BetaPower)
             if (.not.IEEE_IS_FINITE(Work(j))) then
-              if (BetaPower < 1.0_rk) then
-                Work(j) = (Entry - BetaPower * Work(j + 1_sk)) / &
-                  (1.0_rk - BetaPower)
-              else
-                Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &
-                  (1.0_rk / BetaPower - 1.0_rk)
-              endif
+              Work(j) = 4.0_rk * (Work(j + 1_sk) / 4.0_rk + &
+                                  (Entry / 4.0_rk - &
+                                   Work(j + 1_sk) / 4.0_rk) / &
+                                  (1.0_rk - BetaPower))
             endif
           else
             Work(j) = (Entry / BetaPower - Work(j + 1_sk)) / &

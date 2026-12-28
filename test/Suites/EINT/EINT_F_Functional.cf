@@ -668,6 +668,64 @@ TEST_E(EINTFortranExtrapolationDriverMixedSignExtremeNominal)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranExtrapolationDriverNearUnityOverflowNominal)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: ExtrapolationDriver
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+
+  real(rk), parameter :: MaxFinite = huge(1.0_rk)
+  real(rk), parameter :: NearHuge  = 0.9_rk * MaxFinite
+  real(rk), parameter :: Above     = 1.0_rk + 2.0_rk * epsilon(1.0_rk)
+  real(rk), parameter :: Below     = 1.0_rk - 2.0_rk * epsilon(1.0_rk)
+
+  real(rk) :: Approximations(2), Expected, Result, Spacing
+
+  Spacing = nearest(NearHuge, 1.0_rk) - NearHuge
+
+  !Beta slightly above one: the middle form overflows on entries near HUGE,
+  !and the scaled retry recovers the finite exact value.
+  Approximations = [NearHuge, NearHuge - 4.0_rk * Spacing]
+  Expected       = -1.7976931348623255E307_rk
+  Result         = ExtrapolationDriver(Approximations, Above, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= 0.0_rk)
+
+  !The mirror image returns the positive value.
+  Approximations = [-NearHuge, -NearHuge + 4.0_rk * Spacing]
+  Expected       = 1.7976931348623255E307_rk
+  Result         = ExtrapolationDriver(Approximations, Above, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= 0.0_rk)
+
+  !Beta slightly below one: the direct-product fallback used to collapse to
+  !zero; the scaled retry recovers the finite exact value.
+  Approximations = [NearHuge, NearHuge + 4.0_rk * Spacing]
+  Expected       = -1.7976931348623095E307_rk
+  Result         = ExtrapolationDriver(Approximations, Below, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= 0.0_rk)
+
+  !A spurious infinity is not reported when the exact value is finite.
+  Approximations = [0.6_rk * MaxFinite, &
+    0.6_rk * MaxFinite - 6.0_rk * Spacing]
+  Expected       = -1.6179238213760858E308_rk
+  Result         = ExtrapolationDriver(Approximations, Above, 1.0_rk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - Expected) <= 0.0_rk)
+
+  !Genuine overflow still returns an infinity of the sign of the answer.
+  Approximations = [NearHuge, NearHuge - 8.0_rk * Spacing]
+  Result         = ExtrapolationDriver(Approximations, Above, 1.0_rk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(Result < -MaxFinite)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINTFortranExtrapolationDriverNominalSuite,
            EINTFortranExtrapolationDriverExactNominal,
@@ -676,6 +734,7 @@ TEST_SUITE(EINTFortranExtrapolationDriverNominalSuite,
            EINTFortranExtrapolationDriverExtremeFiniteNominal,
            EINTFortranExtrapolationDriverConstantHugeNominal,
            EINTFortranExtrapolationDriverMixedSignExtremeNominal,
+           EINTFortranExtrapolationDriverNearUnityOverflowNominal,
            EINTFortranExtrapolationDriverSingleApproximationNominal,
            EINTFortranExtrapolationDriverQuadratureAgreementNominal);
 #endif
