@@ -33,7 +33,7 @@ submodule (OverrideAllocators:OvAlloc_C_Interfaces) OvAlloc_F_Implementation
       Success = .false.
       return
     endif
-    Success = logical(LUGA2AllocatorOverrideSet(C_LOC(Buffer), Bytes))
+    Success = logical(LUGA2_AllocatorOverrideSet(C_LOC(Buffer), Bytes))
   end procedure AllocatorOverrideSetBuffer
 
   module procedure AllocatorOverrideSetAddress
@@ -41,11 +41,11 @@ submodule (OverrideAllocators:OvAlloc_C_Interfaces) OvAlloc_F_Implementation
       Success = .false.
       return
     endif
-    Success = logical(LUGA2AllocatorOverrideSet(Ptr, Size))
+    Success = logical(LUGA2_AllocatorOverrideSet(Ptr, Size))
   end procedure AllocatorOverrideSetAddress
 
   module procedure AllocatorReset
-    call LUGA2AllocatorReset()
+    call LUGA2_AllocatorReset()
   end procedure AllocatorReset
 
 end submodule OvAlloc_F_Implementation

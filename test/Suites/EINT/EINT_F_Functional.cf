@@ -1039,10 +1039,59 @@ TEST_E(EINTFortranHugeBaseEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(EINTFortranConstantHalfHugeBoundaryEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use ExtrapolationIntegration, only: EINT, EINT_P
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer, parameter :: rk = C_DOUBLE
+  integer, parameter :: sk = C_SIZE_T
+
+  real(rk) :: HalfHuge(4), HugePair(2), Result
+
+  HalfHuge = huge(1.0_rk) / 2.0_rk
+
+  !Three HUGE/2 samples keep the constant: their trapezoid sums two HUGE/2
+  !interior terms and one HUGE endpoint pair, which is HUGE before dividing.
+  Result = EINT(Array = HalfHuge(1_sk : 3_sk), Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - huge(1.0_rk) / 2.0_rk) <= 0.0_rk)
+
+  Result = EINT_P(Array = HalfHuge(1_sk : 3_sk), Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - huge(1.0_rk) / 2.0_rk) <= 0.0_rk)
+
+  !A fourth sample takes the unnormalized sum to 1.5*HUGE, so the saturation
+  !starts at N = 4 and not at N = 5, in both quadrature routines.
+  Result = EINT(Array = HalfHuge, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(Result > 0.0_rk)
+
+  Result = EINT_P(Array = HalfHuge, Base = 2_sk)
+  ASSERT(.not.IEEE_IS_FINITE(Result))
+  ASSERT(Result > 0.0_rk)
+
+  !Two HUGE samples average to HUGE through their halves and stay finite.
+  HugePair = huge(1.0_rk)
+
+  Result = EINT(Array = HugePair, Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - huge(1.0_rk)) <= 0.0_rk)
+
+  Result = EINT_P(Array = HugePair, Base = 2_sk)
+  ASSERT(IEEE_IS_FINITE(Result))
+  ASSERT(abs(Result - huge(1.0_rk)) <= 0.0_rk)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(EINTFortranEdgeCaseSuite,
            EINTFortranSampledNaNEdgeCase,
-           EINTFortranHugeBaseEdgeCase);
+           EINTFortranHugeBaseEdgeCase,
+           EINTFortranConstantHalfHugeBoundaryEdgeCase);
 
 TEST_SUITE(EINTFortranAccuracySuite,
            EINTFortranConstantLargeBaseAccuracy);

@@ -1,5 +1,5 @@
-#ifndef LapackDeferredWrappers_FH
-#define LapackDeferredWrappers_FH
+#ifndef LUGA2_LapackDeferredWrappers_FH
+#define LUGA2_LapackDeferredWrappers_FH
 
 module LapackDeferredWrappers
 
@@ -85,25 +85,23 @@ module LapackDeferredWrappers
   !< The working set is O(Dimension^2).
   !<
   !< -------------------------------------------------------------------------
-  !< DEFERRED LAPACK BINDING AND ABI CONTRACT
+  !< STORAGE LAYOUT
   !< -------------------------------------------------------------------------
   !<
-  !< The caller supplies ZHEEVDProcedure, a procedure with the interface
-  !< ZHEEVDInterface.
+  !< Inputs and outputs are stored in column-major order:
   !<
-  !< -------------------------------------------------------------------------
-  !< INFO CONVENTION
-  !< -------------------------------------------------------------------------
-  !<
-  !< Status code returned by LAPACK. 0 on success. A nonzero status from the
-  !< workspace query or from the computational call is propagated unchanged.
-  !< If Dimension > huge(1_INT32), Info is set to huge(1_INT32).
-  !< If Dimension == 0, Info is 0.
+  !<     Matrix(i, j) = Matrix[(i-1) + Dimension * (j-1)].
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
+  !< - The caller supplies ZHEEVDProcedure, a procedure with the interface
+  !<   ZHEEVDInterface.
+  !< - Info is the status code returned by LAPACK: 0 on success, and a nonzero
+  !<   status from the workspace query or from the computational call is
+  !<   propagated unchanged. If Dimension > huge(1_INT32), Info is set to
+  !<   huge(1_INT32). If Dimension == 0, Info is 0.
   !< - Unitary and Eigenvalues are valid only when Info == 0.
   !< - The routine has no global state. Concurrent calls are safe provided
   !<   the supplied ZHEEVD implementation is thread-safe.
@@ -185,25 +183,23 @@ module LapackDeferredWrappers
   !< The working set is O(Dimension^2).
   !<
   !< -------------------------------------------------------------------------
-  !< DEFERRED LAPACK BINDING AND ABI CONTRACT
+  !< STORAGE LAYOUT
   !< -------------------------------------------------------------------------
   !<
-  !< The caller supplies ZGEESProcedure, a procedure with the interface
-  !< ZGEESInterface.
+  !< Inputs and outputs are stored in column-major order:
   !<
-  !< -------------------------------------------------------------------------
-  !< INFO CONVENTION
-  !< -------------------------------------------------------------------------
-  !<
-  !< Status code returned by LAPACK. 0 on success. A nonzero status from the
-  !< workspace query or from the computational call is propagated unchanged.
-  !< If Dimension > huge(1_INT32), Info is set to huge(1_INT32).
-  !< If Dimension == 0, Info is 0.
+  !<     Matrix(i, j) = Matrix[(i-1) + Dimension * (j-1)].
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
+  !< - The caller supplies ZGEESProcedure, a procedure with the interface
+  !<   ZGEESInterface.
+  !< - Info is the status code returned by LAPACK: 0 on success, and a nonzero
+  !<   status from the workspace query or from the computational call is
+  !<   propagated unchanged. If Dimension > huge(1_INT32), Info is set to
+  !<   huge(1_INT32). If Dimension == 0, Info is 0.
   !< - Unitary and SchurForm are valid only when Info == 0.
   !< - The routine has no global state. Concurrent calls are safe provided
   !<   the supplied ZGEES implementation is thread-safe.
@@ -282,26 +278,24 @@ module LapackDeferredWrappers
   !< The working set is O(Rows^2 + Columns^2).
   !<
   !< -------------------------------------------------------------------------
-  !< DEFERRED LAPACK BINDING AND ABI CONTRACT
+  !< STORAGE LAYOUT
   !< -------------------------------------------------------------------------
   !<
-  !< The caller supplies ZGESDDProcedure, a procedure with the interface
-  !< ZGESDDInterface.
+  !< Inputs and outputs are stored in column-major order:
   !<
-  !< -------------------------------------------------------------------------
-  !< INFO CONVENTION
-  !< -------------------------------------------------------------------------
-  !<
-  !< Status code returned by LAPACK. 0 on success. A nonzero status from the
-  !< workspace query or from the computational call is propagated unchanged.
-  !< If either dimension exceeds huge(1_INT32), Info is set to huge(1_INT32).
-  !< If either dimension is 0, Info is 0, even when the other one exceeds
-  !< huge(1_INT32).
+  !<     Matrix(i, j) = Matrix[(i-1) + Rows * (j-1)].
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
+  !< - The caller supplies ZGESDDProcedure, a procedure with the interface
+  !<   ZGESDDInterface.
+  !< - Info is the status code returned by LAPACK: 0 on success, and a nonzero
+  !<   status from the workspace query or from the computational call is
+  !<   propagated unchanged. If either dimension exceeds huge(1_INT32), Info
+  !<   is set to huge(1_INT32). If either dimension is 0, Info is 0, even
+  !<   when the other one exceeds huge(1_INT32).
   !< - UnitaryU, SingularValues and UnitaryVH are valid only when Info == 0.
   !< - This routine returns conjugate(transpose(V)) = V^(-1), not V.
   !< - The routine has no global state. Concurrent calls are safe provided
@@ -396,25 +390,23 @@ module LapackDeferredWrappers
   !< The working set is O(Dimension^2).
   !<
   !< -------------------------------------------------------------------------
-  !< DEFERRED LAPACK BINDING AND ABI CONTRACT
+  !< STORAGE LAYOUT
   !< -------------------------------------------------------------------------
   !<
-  !< The caller supplies ZGGESProcedure, a procedure with the interface
-  !< ZGGESInterface.
+  !< Inputs and outputs are stored in column-major order:
   !<
-  !< -------------------------------------------------------------------------
-  !< INFO CONVENTION
-  !< -------------------------------------------------------------------------
-  !<
-  !< Status code returned by LAPACK. 0 on success. A nonzero status from the
-  !< workspace query or from the computational call is propagated unchanged.
-  !< If Dimension exceeds huge(1_INT32), Info is set to huge(1_INT32).
-  !< If Dimension == 0, Info is 0.
+  !<     Matrix(i, j) = Matrix[(i-1) + Dimension * (j-1)].
   !<
   !< -------------------------------------------------------------------------
   !< NOTES
   !< -------------------------------------------------------------------------
   !<
+  !< - The caller supplies ZGGESProcedure, a procedure with the interface
+  !<   ZGGESInterface.
+  !< - Info is the status code returned by LAPACK: 0 on success, and a nonzero
+  !<   status from the workspace query or from the computational call is
+  !<   propagated unchanged. If Dimension exceeds huge(1_INT32), Info is set
+  !<   to huge(1_INT32). If Dimension == 0, Info is 0.
   !< - UnitaryU, EigenvaluesA, EigenvaluesB and UnitaryVH are valid only
   !<   when Info == 0.
   !< - This routine returns conjugate(transpose(V)) = V^(-1), not V.
@@ -478,7 +470,7 @@ module LapackDeferredWrappers
   interface
     module subroutine HermitianEigendecomposition_C(Dimension, Matrix, Unitary, &
                                                     Eigenvalues, ZHEEVDProcedure, Info) &
-      bind(C, name="HermitianEigendecomposition")
+      bind(C, name="LUGA2_HermitianEigendecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -501,7 +493,7 @@ module LapackDeferredWrappers
     module subroutine SchurDecomposition_C(Dimension, Matrix, Unitary, &
                                            SchurForm, ZGEESProcedure, &
                                            Info) &
-      bind(C, name="SchurDecomposition")
+      bind(C, name="LUGA2_SchurDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -525,7 +517,7 @@ module LapackDeferredWrappers
     module subroutine SVDecomposition_C(Rows, Columns, Matrix, &
                                         UnitaryU, SingularValues, UnitaryVH, &
                                         ZGESDDProcedure, Info) &
-      bind(C, name="SVDecomposition")
+      bind(C, name="LUGA2_SVDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -550,7 +542,7 @@ module LapackDeferredWrappers
                                                       UnitaryU, EigenvaluesA, EigenvaluesB, UnitaryVH, &
                                                       ZGGESProcedure, &
                                                       Info) &
-      bind(C, name="GeneralizedSchurDecomposition")
+      bind(C, name="LUGA2_GeneralizedSchurDecomposition")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR, &
                                              C_FUNPTR
 
@@ -575,7 +567,7 @@ module LapackDeferredWrappers
   interface
     module subroutine DegeneracyGrouping_C(Dimension, Eigenvalues, &
                                            DegeneracyThreshold, Degeneracies) &
-      bind(C, name="DegeneracyGrouping")
+      bind(C, name="LUGA2_DegeneracyGrouping")
       use, intrinsic :: ISO_C_BINDING, only: C_PTR
 
       integer(C_SIZE_T), intent(in), value :: Dimension

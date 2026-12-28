@@ -1,5 +1,5 @@
-#ifndef TBCI_C_Interfaces_H
-#define TBCI_C_Interfaces_H
+#ifndef LUGA2_TBCI_C_Interfaces_H
+#define LUGA2_TBCI_C_Interfaces_H
 
 #include "src/TBCI/TightBindingCrystalInterpolation.M90"
 
@@ -11,7 +11,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
 
   interface
     subroutine FreeTBCrystal(OpaqueHandle) &
-      bind(C, name="FreeTBCrystal")
+      bind(C, name="LUGA2_FreeTBCrystal")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeTBCrystal
@@ -20,7 +20,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     function NewTBCrystal(Dimensionality, SiteCount, BandCount) &
       result(OpaqueHandle) &
-      bind(C, name="NewTBCrystal")
+      bind(C, name="LUGA2_NewTBCrystal")
       import C_SIZE_T, C_PTR
       integer(C_SIZE_T), intent(in), value :: Dimensionality
       integer(C_SIZE_T), intent(in), value :: SiteCount
@@ -33,7 +33,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCrystalGetDimensionality(OpaqueHandle) &
       result(Dimensionality) &
-      bind(C, name="TBCrystalGetDimensionality")
+      bind(C, name="LUGA2_TBCrystalGetDimensionality")
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -44,7 +44,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCrystalGetSiteCount(OpaqueHandle) &
       result(SiteCount) &
-      bind(C, name="TBCrystalGetSiteCount")
+      bind(C, name="LUGA2_TBCrystalGetSiteCount")
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -55,7 +55,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCrystalGetBandCount(OpaqueHandle) &
       result(BandCount) &
-      bind(C, name="TBCrystalGetBandCount")
+      bind(C, name="LUGA2_TBCrystalGetBandCount")
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -67,7 +67,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     pure function TBCrystalSetDirectLatticeVal(OpaqueHandle, VectorId, &
                                                ComponentId, Val) &
       result(Success) &
-      bind(C, name="TBCrystalSetDirectLatticeVal")
+      bind(C, name="LUGA2_TBCrystalSetDirectLatticeVal")
       import C_PTR, C_SIZE_T, C_DOUBLE, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: VectorId
@@ -82,7 +82,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     function TBCrystalGetDirectLatticeVal(OpaqueHandle, VectorId, &
                                           ComponentId, Val) &
       result(Success) &
-      bind(C, name="TBCrystalGetDirectLatticeVal")
+      bind(C, name="LUGA2_TBCrystalGetDirectLatticeVal")
       import C_PTR, C_SIZE_T, C_DOUBLE, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: VectorId
@@ -97,7 +97,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     pure function TBCrystalSetSiteVal(OpaqueHandle, SiteId, ComponentId, &
                                       Val) &
       result(Success) &
-      bind(C, name="TBCrystalSetSiteVal")
+      bind(C, name="LUGA2_TBCrystalSetSiteVal")
       import C_PTR, C_SIZE_T, C_LONG, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: SiteId
@@ -112,7 +112,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     function TBCrystalGetSiteVal(OpaqueHandle, SiteId, ComponentId, &
                                  Val) &
       result(Success) &
-      bind(C, name="TBCrystalGetSiteVal")
+      bind(C, name="LUGA2_TBCrystalGetSiteVal")
       import C_PTR, C_SIZE_T, C_LONG, C_BOOL
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: SiteId
@@ -127,7 +127,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     pure function TBCrystalSetTBHamiltonian(OpaqueHandle, BandId1, BandId2, &
                                             SiteId, Val) &
       result(Success) &
-      bind(C, name="TBCrystalSetTBHamiltonian")
+      bind(C, name="LUGA2_TBCrystalSetTBHamiltonian")
       import C_PTR, C_SIZE_T, C_DOUBLE_COMPLEX, C_BOOL
       type(C_PTR),               intent(in), value :: OpaqueHandle
       integer(C_SIZE_T),         intent(in), value :: BandId1
@@ -143,7 +143,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
     function TBCrystalGetTBHamiltonian(OpaqueHandle, BandId1, BandId2, &
                                        SiteId, Val) &
       result(Success) &
-      bind(C, name="TBCrystalGetTBHamiltonian")
+      bind(C, name="LUGA2_TBCrystalGetTBHamiltonian")
       import C_PTR, C_SIZE_T, C_DOUBLE_COMPLEX, C_BOOL
       type(C_PTR),               intent(in), value :: OpaqueHandle
       integer(C_SIZE_T),         intent(in), value :: BandId1
@@ -160,7 +160,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
                                                  BandId2, SiteId, ComponentId, &
                                                  Val) &
       result(Success) &
-      bind(C, name="TBCrystalSetTBPositionOperator")
+      bind(C, name="LUGA2_TBCrystalSetTBPositionOperator")
       import C_PTR, C_SIZE_T, C_DOUBLE_COMPLEX, C_BOOL
       type(C_PTR),               intent(in), value :: OpaqueHandle
       integer(C_SIZE_T),         intent(in), value :: BandId1
@@ -178,7 +178,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
                                             BandId2, SiteId, &
                                             ComponentId, Val) &
       result(Success) &
-      bind(C, name="TBCrystalGetTBPositionOperator")
+      bind(C, name="LUGA2_TBCrystalGetTBPositionOperator")
       import C_PTR, C_SIZE_T, C_DOUBLE_COMPLEX, C_BOOL
       type(C_PTR),               intent(in), value :: OpaqueHandle
       integer(C_SIZE_T),         intent(in), value :: BandId1
@@ -196,7 +196,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCI_InternalGetDirectLatticePtr(OpaqueHandle) &
       result(InternalHandle) &
-      bind(C, name="TBCI_InternalGetDirectLatticePtr")
+      bind(C, name="LUGA2_TBCI_InternalGetDirectLatticePtr")
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -207,7 +207,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCI_InternalGetSiteCoordsPtr(OpaqueHandle) &
       result(InternalHandle) &
-      bind(C, name="TBCI_InternalGetSiteCoordsPtr")
+      bind(C, name="LUGA2_TBCI_InternalGetSiteCoordsPtr")
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -218,7 +218,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCI_InternalGetTBHamiltonianPtr(OpaqueHandle) &
       result(InternalHandle) &
-      bind(C, name="TBCI_InternalGetTBHamiltonianPtr")
+      bind(C, name="LUGA2_TBCI_InternalGetTBHamiltonianPtr")
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -229,7 +229,7 @@ submodule (TightBindingCrystalInterpolation) TBCI_C_Interfaces
   interface
     pure function TBCI_InternalGetPositionOpPtr(OpaqueHandle) &
       result(InternalHandle) &
-      bind(C, name="TBCI_InternalGetPositionOpPtr")
+      bind(C, name="LUGA2_TBCI_InternalGetPositionOpPtr")
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
 

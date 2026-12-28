@@ -3,7 +3,7 @@
 #include "src/GRTP/PriorityQueues.h"
 #include <stdint.h>
 
-struct IndexedMinBinaryHeap {
+struct LUGA2_IndexedMinBinaryHeap {
   size_t  Capacity;
   size_t  ActualSize;
   size_t *Heap;
@@ -11,9 +11,9 @@ struct IndexedMinBinaryHeap {
   double *Priority;
 };
 
-static void IndexedMinBinaryHeapSwap(IndexedMinBinaryHeap *HeapInstance,
-                                     size_t                A,
-                                     size_t                B) {
+static void IndexedMinBinaryHeapSwap(LUGA2_IndexedMinBinaryHeap *HeapInstance,
+                                     size_t                      A,
+                                     size_t                      B) {
   size_t Tmp;
 
   Tmp                                           = HeapInstance->Heap[A];
@@ -23,8 +23,9 @@ static void IndexedMinBinaryHeapSwap(IndexedMinBinaryHeap *HeapInstance,
   HeapInstance->Position[HeapInstance->Heap[B]] = B;
 }
 
-static void IndexedMinBinaryHeapBubbleUp(IndexedMinBinaryHeap *HeapInstance,
-                                         size_t                Element) {
+static void
+IndexedMinBinaryHeapBubbleUp(LUGA2_IndexedMinBinaryHeap *HeapInstance,
+                             size_t                      Element) {
   size_t Parent;
 
   while (Element > 0) {
@@ -38,8 +39,9 @@ static void IndexedMinBinaryHeapBubbleUp(IndexedMinBinaryHeap *HeapInstance,
   }
 }
 
-static void IndexedMinBinaryHeapBubbleDown(IndexedMinBinaryHeap *HeapInstance,
-                                           size_t                Element) {
+static void
+IndexedMinBinaryHeapBubbleDown(LUGA2_IndexedMinBinaryHeap *HeapInstance,
+                               size_t                      Element) {
   size_t Left;
   size_t Right;
   size_t Smallest;
@@ -66,52 +68,54 @@ static void IndexedMinBinaryHeapBubbleDown(IndexedMinBinaryHeap *HeapInstance,
   }
 }
 
-void FreeIndexedMinBinaryHeap(IndexedMinBinaryHeap **HeapInstanceReference) {
+void LUGA2_FreeIndexedMinBinaryHeap(
+    LUGA2_IndexedMinBinaryHeap **HeapInstanceReference) {
   if (!HeapInstanceReference) {
     return;
   }
   if (*HeapInstanceReference) {
-    Core_Free((*HeapInstanceReference)->Priority);
-    Core_Free((*HeapInstanceReference)->Position);
-    Core_Free((*HeapInstanceReference)->Heap);
-    Core_Free((*HeapInstanceReference));
+    LUGA2_Core_Free((*HeapInstanceReference)->Priority);
+    LUGA2_Core_Free((*HeapInstanceReference)->Position);
+    LUGA2_Core_Free((*HeapInstanceReference)->Heap);
+    LUGA2_Core_Free((*HeapInstanceReference));
     *HeapInstanceReference = NULL;
   }
 }
 
-IndexedMinBinaryHeap *NewIndexedMinBinaryHeap(const size_t Capacity) {
-  IndexedMinBinaryHeap *HeapInstance = NULL;
-  size_t                Size;
-  bool                  AllocatedHeapInstance = false;
-  bool                  AllocatedHeap         = false;
-  bool                  AllocatedPosition     = false;
+LUGA2_IndexedMinBinaryHeap *
+LUGA2_NewIndexedMinBinaryHeap(const size_t Capacity) {
+  LUGA2_IndexedMinBinaryHeap *HeapInstance = NULL;
+  size_t                      Size;
+  bool                        AllocatedHeapInstance = false;
+  bool                        AllocatedHeap         = false;
+  bool                        AllocatedPosition     = false;
 
   if (Capacity == 0) {
     return NULL;
   }
-  HeapInstance =
-      (IndexedMinBinaryHeap *)Core_Malloc(sizeof(IndexedMinBinaryHeap));
+  HeapInstance = (LUGA2_IndexedMinBinaryHeap *)LUGA2_Core_Malloc(
+      sizeof(LUGA2_IndexedMinBinaryHeap));
   if (!HeapInstance) {
     goto cleanup;
   }
   AllocatedHeapInstance = true;
-  if (Core_MulOverflow(Capacity, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(Capacity, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  HeapInstance->Heap = (size_t *)Core_Malloc(Size);
+  HeapInstance->Heap = (size_t *)LUGA2_Core_Malloc(Size);
   if (!HeapInstance->Heap) {
     goto cleanup;
   }
   AllocatedHeap          = true;
-  HeapInstance->Position = (size_t *)Core_Malloc(Size);
+  HeapInstance->Position = (size_t *)LUGA2_Core_Malloc(Size);
   if (!HeapInstance->Position) {
     goto cleanup;
   }
   AllocatedPosition = true;
-  if (Core_MulOverflow(Capacity, sizeof(double), &Size)) {
+  if (LUGA2_Core_MulOverflow(Capacity, sizeof(double), &Size)) {
     goto cleanup;
   }
-  HeapInstance->Priority = (double *)Core_Malloc(Size);
+  HeapInstance->Priority = (double *)LUGA2_Core_Malloc(Size);
   if (!HeapInstance->Priority) {
     goto cleanup;
   }
@@ -120,15 +124,16 @@ IndexedMinBinaryHeap *NewIndexedMinBinaryHeap(const size_t Capacity) {
   return HeapInstance;
 cleanup:
   if (AllocatedPosition)
-    Core_Free(HeapInstance->Position);
+    LUGA2_Core_Free(HeapInstance->Position);
   if (AllocatedHeap)
-    Core_Free(HeapInstance->Heap);
+    LUGA2_Core_Free(HeapInstance->Heap);
   if (AllocatedHeapInstance)
-    Core_Free(HeapInstance);
+    LUGA2_Core_Free(HeapInstance);
   return NULL;
 }
 
-void IndexedMinBinaryHeapInitialize(IndexedMinBinaryHeap *HeapInstance) {
+void LUGA2_IndexedMinBinaryHeapInitialize(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance) {
   size_t i;
 
   if (!HeapInstance) {
@@ -138,11 +143,12 @@ void IndexedMinBinaryHeapInitialize(IndexedMinBinaryHeap *HeapInstance) {
   for (i = 0; i < HeapInstance->Capacity; i++) {
     HeapInstance->Heap[i]     = i;
     HeapInstance->Position[i] = i;
-    HeapInstance->Priority[i] = UnreachableDistance;
+    HeapInstance->Priority[i] = LUGA2_UnreachableDistance;
   }
 }
 
-bool IndexedMinBinaryHeapIsEmpty(const IndexedMinBinaryHeap *HeapInstance) {
+bool LUGA2_IndexedMinBinaryHeapIsEmpty(
+    const LUGA2_IndexedMinBinaryHeap *HeapInstance) {
   if (!HeapInstance) {
     return true;
   }
@@ -152,20 +158,22 @@ bool IndexedMinBinaryHeapIsEmpty(const IndexedMinBinaryHeap *HeapInstance) {
   return false;
 }
 
-bool IndexedMinBinaryHeapContains(const IndexedMinBinaryHeap *HeapInstance,
-                                  const size_t                Element) {
+bool LUGA2_IndexedMinBinaryHeapContains(
+    const LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    const size_t                      Element) {
   if (!HeapInstance) {
     return false;
   }
   if (Element >= HeapInstance->Capacity) {
     return false;
   }
-  return (bool)(HeapInstance->Position[Element] != UnreachableVertex);
+  return (bool)(HeapInstance->Position[Element] != LUGA2_UnreachableVertex);
 }
 
-bool IndexedMinBinaryHeapDecreaseKey(IndexedMinBinaryHeap *HeapInstance,
-                                     const size_t          Element,
-                                     const double          NewPriority) {
+bool LUGA2_IndexedMinBinaryHeapDecreaseKey(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    const size_t                Element,
+    const double                NewPriority) {
   if (!HeapInstance) {
     return false;
   }
@@ -175,7 +183,7 @@ bool IndexedMinBinaryHeapDecreaseKey(IndexedMinBinaryHeap *HeapInstance,
   if (NewPriority >= HeapInstance->Priority[Element]) {
     return false;
   }
-  if (HeapInstance->Position[Element] == UnreachableVertex) {
+  if (HeapInstance->Position[Element] == LUGA2_UnreachableVertex) {
     return false;
   }
   HeapInstance->Priority[Element] = NewPriority;
@@ -183,9 +191,10 @@ bool IndexedMinBinaryHeapDecreaseKey(IndexedMinBinaryHeap *HeapInstance,
   return true;
 }
 
-bool IndexedMinBinaryHeapExtractMinimum(IndexedMinBinaryHeap *HeapInstance,
-                                        size_t               *Element,
-                                        double               *Priority) {
+bool LUGA2_IndexedMinBinaryHeapExtractMinimum(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    size_t                     *Element,
+    double                     *Priority) {
   size_t Minimum;
 
   if (!HeapInstance) {
@@ -200,7 +209,7 @@ bool IndexedMinBinaryHeapExtractMinimum(IndexedMinBinaryHeap *HeapInstance,
   if (HeapInstance->ActualSize > 0) {
     IndexedMinBinaryHeapBubbleDown(HeapInstance, 0);
   }
-  HeapInstance->Position[Minimum] = UnreachableVertex;
+  HeapInstance->Position[Minimum] = LUGA2_UnreachableVertex;
   if (Element) {
     *Element = Minimum;
   }
@@ -210,9 +219,10 @@ bool IndexedMinBinaryHeapExtractMinimum(IndexedMinBinaryHeap *HeapInstance,
   return true;
 }
 
-bool IndexedMinBinaryHeapPeekMinimum(IndexedMinBinaryHeap *HeapInstance,
-                                     size_t               *Element,
-                                     double               *Priority) {
+bool LUGA2_IndexedMinBinaryHeapPeekMinimum(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    size_t                     *Element,
+    double                     *Priority) {
   size_t Minimum;
 
   if (!HeapInstance) {

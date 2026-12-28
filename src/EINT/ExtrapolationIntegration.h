@@ -1,5 +1,5 @@
-#ifndef ExtrapolationIntegration_CH
-#define ExtrapolationIntegration_CH
+#ifndef LUGA2_ExtrapolationIntegration_CH
+#define LUGA2_ExtrapolationIntegration_CH
 
 #include <stddef.h>
 
@@ -8,7 +8,7 @@
  * uniform grid on the interval [a, b] using extrapolated quadrature.
  *
  * @details
- * EINT computes the normalized integral (mean value) of a function over a
+ * LUGA2_EINT computes the normalized integral (mean value) of a function over a
  * uniform grid on the interval [a, b]:
  *
  *     I = (1 / (b - a)) * ∫_a^b f(x) dx.
@@ -88,9 +88,9 @@
  * @return
  *     Approximated value of the normalized integral.
  */
-double EINT(const size_t Count,
-            const double Array[Count],
-            const size_t Base);
+double LUGA2_EINT(const size_t Count,
+                  const double Array[Count],
+                  const size_t Base);
 
 /**
  * @brief Computes the normalized integral (mean value) of a function on a
@@ -98,8 +98,8 @@ double EINT(const size_t Count,
  * parallel.
  *
  * @details
- * OpenMP version of EINT(): the same normalized integral computed with the
- * same extrapolation sequence:
+ * OpenMP version of LUGA2_EINT(): the same normalized integral computed with
+ * the same extrapolation sequence:
  *
  *     I = (1 / (b - a)) * ∫_a^b f(x) dx.
  *
@@ -125,11 +125,11 @@ double EINT(const size_t Count,
  * @return
  *     Approximated value of the normalized integral.
  *
- * @see EINT
+ * @see LUGA2_EINT
  */
-double EINT_P(const size_t Count,
-              const double Array[Count],
-              const size_t Base);
+double LUGA2_EINT_P(const size_t Count,
+                    const double Array[Count],
+                    const size_t Base);
 
 /**
  * @brief Richardson extrapolation of a sequence of step-size dependent
@@ -235,9 +235,9 @@ double EINT_P(const size_t Count,
  *     finite, or a power of Beta is non-positive or not finite, or the
  *     non-finite table entry when the table is abandoned.
  */
-double ExtrapolationDriver(const size_t Count,
-                           const double Approximations[Count],
-                           const double StepDivisor,
-                           const double ExponentFactor);
+double LUGA2_ExtrapolationDriver(const size_t Count,
+                                 const double Approximations[Count],
+                                 const double StepDivisor,
+                                 const double ExponentFactor);
 
 #endif

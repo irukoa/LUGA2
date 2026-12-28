@@ -30,15 +30,15 @@ static bool AlignOverrideSize(const size_t Size,
                               size_t      *Result) {
   size_t Padded;
 
-  if (Core_AddOverflow(Size, LUGA2MemAlignment - 1, &Padded)) {
+  if (LUGA2_Core_AddOverflow(Size, LUGA2_MemAlignment - 1, &Padded)) {
     return true;
   }
-  *Result = (Padded / LUGA2MemAlignment) * LUGA2MemAlignment;
+  *Result = (Padded / LUGA2_MemAlignment) * LUGA2_MemAlignment;
   return false;
 }
 
-bool LUGA2AllocatorOverrideSet(const void  *Ptr,
-                               const size_t Size) {
+bool LUGA2_AllocatorOverrideSet(const void  *Ptr,
+                                const size_t Size) {
   uintptr_t Raw;
   size_t    Padding;
 
@@ -46,9 +46,10 @@ bool LUGA2AllocatorOverrideSet(const void  *Ptr,
     return false;
   }
   // The base is aligned up so every block inherits the alignment; the padding
-  // comes out of Size, so at most LUGA2MemAlignment - 1 usable bytes are lost.
-  Raw     = (uintptr_t)Ptr;
-  Padding = (LUGA2MemAlignment - (Raw % LUGA2MemAlignment)) % LUGA2MemAlignment;
+  // comes out of Size, so at most LUGA2_MemAlignment - 1 usable bytes are lost.
+  Raw = (uintptr_t)Ptr;
+  Padding =
+      (LUGA2_MemAlignment - (Raw % LUGA2_MemAlignment)) % LUGA2_MemAlignment;
   if (Padding >= Size) {
     return false;
   }
@@ -59,21 +60,21 @@ bool LUGA2AllocatorOverrideSet(const void  *Ptr,
   return true;
 }
 
-void LUGA2AllocatorReset(void) {
+void LUGA2_AllocatorReset(void) {
   OverrideAllocations      = false;
   OverridedAllocator       = NULL;
   OverridedAllocatorSize   = 0;
   OverridedAllocatorOffset = 0;
 }
 
-void Core_Free(void *Ptr) {
+void LUGA2_Core_Free(void *Ptr) {
   if (!IsOverrideBlock(Ptr)) {
     free(Ptr);
   }
 }
 
 APIDEF(void *,
-       Core_Malloc,
+       LUGA2_Core_Malloc,
        const size_t Size) {
   const size_t         HeaderSize = sizeof(OverrideBlockHeader);
   OverrideBlockHeader *Header;
@@ -91,9 +92,9 @@ APIDEF(void *,
   // every term is checked before a byte of the buffer is committed.
   if ((Size > OverridedAllocatorSize) ||
       AlignOverrideSize(Size, &AlignedSize) ||
-      Core_AddOverflow(HeaderSize, AlignedSize, &BlockSize) ||
+      LUGA2_Core_AddOverflow(HeaderSize, AlignedSize, &BlockSize) ||
       (BlockSize > OverridedAllocatorSize) ||
-      Core_AddOverflow(OverridedAllocatorOffset, BlockSize, &NewOffset) ||
+      LUGA2_Core_AddOverflow(OverridedAllocatorOffset, BlockSize, &NewOffset) ||
       (NewOffset > OverridedAllocatorSize)) {
     return NULL;
   }
@@ -105,7 +106,7 @@ APIDEF(void *,
 }
 
 APIDEF(void *,
-       Core_Realloc,
+       LUGA2_Core_Realloc,
        void        *Ptr,
        const size_t NewSize) {
   const size_t         HeaderSize = sizeof(OverrideBlockHeader);
@@ -123,7 +124,7 @@ APIDEF(void *,
     return NULL;
   }
   if (Ptr == NULL) {
-    return Core_Malloc(NewSize);
+    return LUGA2_Core_Malloc(NewSize);
   }
   if (!IsOverrideBlock(Ptr)) {
     return (void *)realloc(Ptr, NewSize);
@@ -137,12 +138,12 @@ APIDEF(void *,
   // Grow the newest block where it stands.
   BlockOffset = (size_t)((uint8_t *)Header - OverridedAllocator);
   if ((!AlignOverrideSize(OldSize, &OldAligned)) &&
-      (!Core_AddOverflow(HeaderSize, OldAligned, &BlockSize)) &&
-      (!Core_AddOverflow(BlockOffset, BlockSize, &BlockEnd)) &&
+      (!LUGA2_Core_AddOverflow(HeaderSize, OldAligned, &BlockSize)) &&
+      (!LUGA2_Core_AddOverflow(BlockOffset, BlockSize, &BlockEnd)) &&
       (BlockEnd == OverridedAllocatorOffset)) {
     if ((!AlignOverrideSize(NewSize, &NewAligned)) &&
-        (!Core_AddOverflow(HeaderSize, NewAligned, &BlockSize)) &&
-        (!Core_AddOverflow(BlockOffset, BlockSize, &NewOffset)) &&
+        (!LUGA2_Core_AddOverflow(HeaderSize, NewAligned, &BlockSize)) &&
+        (!LUGA2_Core_AddOverflow(BlockOffset, BlockSize, &NewOffset)) &&
         (NewOffset <= OverridedAllocatorSize)) {
       Header->Size             = NewSize;
       OverridedAllocatorOffset = NewOffset;
@@ -150,7 +151,7 @@ APIDEF(void *,
     }
     return NULL;
   }
-  New = Core_Malloc(NewSize);
+  New = LUGA2_Core_Malloc(NewSize);
   if (New == NULL) {
     return NULL;
   }
@@ -159,7 +160,7 @@ APIDEF(void *,
 }
 
 APIDEF(bool,
-       Core_AddOverflow,
+       LUGA2_Core_AddOverflow,
        const size_t A,
        const size_t B,
        size_t      *Res) {
@@ -167,7 +168,7 @@ APIDEF(bool,
 }
 
 APIDEF(bool,
-       Core_MulOverflow,
+       LUGA2_Core_MulOverflow,
        const size_t A,
        const size_t B,
        size_t      *Res) {
@@ -176,18 +177,18 @@ APIDEF(bool,
 
 // Fortran-side wrappers.
 
-void FortranFree(void *Ptr) { Core_Free(Ptr); }
+void LUGA2_FortranFree(void *Ptr) { LUGA2_Core_Free(Ptr); }
 
-void *FortranMalloc(const size_t Size) { return Core_Malloc(Size); }
+void *LUGA2_FortranMalloc(const size_t Size) { return LUGA2_Core_Malloc(Size); }
 
-bool FortranAddOverflow(const size_t A,
-                        const size_t B,
-                        size_t      *Res) {
-  return Core_AddOverflow(A, B, Res);
+bool LUGA2_FortranAddOverflow(const size_t A,
+                              const size_t B,
+                              size_t      *Res) {
+  return LUGA2_Core_AddOverflow(A, B, Res);
 }
 
-bool FortranMulOverflow(const size_t A,
-                        const size_t B,
-                        size_t      *Res) {
-  return Core_MulOverflow(A, B, Res);
+bool LUGA2_FortranMulOverflow(const size_t A,
+                              const size_t B,
+                              size_t      *Res) {
+  return LUGA2_Core_MulOverflow(A, B, Res);
 }

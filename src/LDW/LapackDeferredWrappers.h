@@ -1,5 +1,5 @@
-#ifndef LapackDeferredWrappers_CH
-#define LapackDeferredWrappers_CH
+#ifndef LUGA2_LapackDeferredWrappers_CH
+#define LUGA2_LapackDeferredWrappers_CH
 
 #include <complex.h>
 #include <stddef.h>
@@ -8,8 +8,8 @@
  * C size_t arguments reach the Fortran implementation as integer(C_SIZE_T).
  * A value above HUGE(0_C_SIZE_T) arrives as a negative integer and is rejected
  * before any array view is formed. The LAPACK-backed routines also reject
- * dimensions above INT32_MAX; DegeneracyGrouping only rejects wrapped/negative
- * values. See "C size_t arguments" in README.md.
+ * dimensions above INT32_MAX; LUGA2_DegeneracyGrouping only rejects
+ * wrapped/negative values. See "C size_t arguments" in README.md.
  */
 
 /**
@@ -30,7 +30,7 @@
  * @note
  * Avoid passing expressions with side effects (e.g., x++).
  */
-#define LDW_MIN(a, b) ((a) < (b) ? (a) : (b))
+#define LUGA2_LDW_MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /**
  * @brief Opaque address of a LAPACK ZHEEVD implementation.
@@ -50,7 +50,7 @@
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void ZHEEVDSymbol(void);
+typedef void LUGA2_ZHEEVDSymbol(void);
 
 /**
  * @brief Computes the eigenvalues and eigenvectors of a complex Hermitian
@@ -58,6 +58,7 @@ typedef void ZHEEVDSymbol(void);
  * time.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -102,7 +103,7 @@ typedef void ZHEEVDSymbol(void);
  *
  * @param[in] ZHEEVDProcedure
  *     Address of a Fortran LAPACK ZHEEVD implementation. See
- *     ZHEEVDSymbol. Must not be NULL.
+ *     LUGA2_ZHEEVDSymbol. Must not be NULL.
  *
  * @param[out] Info
  *     Status code returned by LAPACK. 0 on success. A nonzero status from
@@ -119,15 +120,15 @@ typedef void ZHEEVDSymbol(void);
  * - LDW has no global state. Concurrent calls are safe provided the
  *   supplied ZHEEVD implementation is thread-safe.
  *
- * @see ZHEEVDSymbol
+ * @see LUGA2_ZHEEVDSymbol
  */
-void HermitianEigendecomposition(const size_t Dimension,
-                                 const double complex
-                                                Matrix[Dimension * Dimension],
-                                 double complex Unitary[Dimension * Dimension],
-                                 double         Eigenvalues[Dimension],
-                                 ZHEEVDSymbol   ZHEEVDProcedure,
-                                 int           *Info);
+void LUGA2_HermitianEigendecomposition(
+    const size_t         Dimension,
+    const double complex Matrix[Dimension * Dimension],
+    double complex       Unitary[Dimension * Dimension],
+    double               Eigenvalues[Dimension],
+    LUGA2_ZHEEVDSymbol   ZHEEVDProcedure,
+    int                 *Info);
 
 /**
  * @brief Opaque address of a LAPACK ZGEES implementation.
@@ -147,7 +148,7 @@ void HermitianEigendecomposition(const size_t Dimension,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void ZGEESSymbol(void);
+typedef void LUGA2_ZGEESSymbol(void);
 
 /**
  * @brief Computes the Schur form and eigenvectors of a complex
@@ -155,6 +156,7 @@ typedef void ZGEESSymbol(void);
  * time.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -196,7 +198,7 @@ typedef void ZGEESSymbol(void);
  *
  * @param[in] ZGEESProcedure
  *     Address of a Fortran LAPACK ZGEES implementation. See
- *     ZGEESSymbol. Must not be NULL.
+ *     LUGA2_ZGEESSymbol. Must not be NULL.
  *
  * @param[out] Info
  *     Status code returned by LAPACK. 0 on success. A nonzero status from
@@ -213,14 +215,15 @@ typedef void ZGEESSymbol(void);
  * - LDW has no global state. Concurrent calls are safe provided the
  *   supplied ZGEES implementation is thread-safe.
  *
- * @see ZGEESSymbol
+ * @see LUGA2_ZGEESSymbol
  */
-void SchurDecomposition(const size_t         Dimension,
-                        const double complex Matrix[Dimension * Dimension],
-                        double complex       Unitary[Dimension * Dimension],
-                        double complex       SchurForm[Dimension * Dimension],
-                        ZGEESSymbol          ZGEESProcedure,
-                        int                 *Info);
+void LUGA2_SchurDecomposition(const size_t Dimension,
+                              const double complex
+                                             Matrix[Dimension * Dimension],
+                              double complex Unitary[Dimension * Dimension],
+                              double complex SchurForm[Dimension * Dimension],
+                              LUGA2_ZGEESSymbol ZGEESProcedure,
+                              int              *Info);
 
 /**
  * @brief Opaque address of a LAPACK ZGESDD implementation.
@@ -240,7 +243,7 @@ void SchurDecomposition(const size_t         Dimension,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void ZGESDDSymbol(void);
+typedef void LUGA2_ZGESDDSymbol(void);
 
 /**
  * @brief Computes the singular value decomposition of a complex matrix.
@@ -248,6 +251,7 @@ typedef void ZGESDDSymbol(void);
  * time.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -305,7 +309,7 @@ typedef void ZGESDDSymbol(void);
  *
  * @param[in] ZGESDDProcedure
  *     Address of a Fortran LAPACK ZGESDD implementation. See
- *     ZGESDDSymbol. Must not be NULL.
+ *     LUGA2_ZGESDDSymbol. Must not be NULL.
  *
  * @param[out] Info
  *     Status code returned by LAPACK. 0 on success. A nonzero status from
@@ -324,17 +328,17 @@ typedef void ZGESDDSymbol(void);
  * - LDW has no global state. Concurrent calls are safe provided the
  *   supplied ZGESDD implementation is thread-safe.
  *
- * @see ZGESDDSymbol
+ * @see LUGA2_ZGESDDSymbol
  */
-void SVDecomposition(const size_t         Rows,
-                     const size_t         Columns,
-                     const double complex Matrix[Rows * Columns],
-                     double complex       UnitaryU[Rows * Rows],
-                     double               SingularValues[LDW_MIN(Rows,
-                                                                 Columns)],
-                     double complex       UnitaryVH[Columns * Columns],
-                     ZGESDDSymbol         ZGESDDProcedure,
-                     int                 *Info);
+void LUGA2_SVDecomposition(const size_t         Rows,
+                           const size_t         Columns,
+                           const double complex Matrix[Rows * Columns],
+                           double complex       UnitaryU[Rows * Rows],
+                           double SingularValues[LUGA2_LDW_MIN(Rows,
+                                                               Columns)],
+                           double complex     UnitaryVH[Columns * Columns],
+                           LUGA2_ZGESDDSymbol ZGESDDProcedure,
+                           int               *Info);
 
 /**
  * @brief Opaque address of a LAPACK ZGGES implementation.
@@ -354,7 +358,7 @@ void SVDecomposition(const size_t         Rows,
  * - The supplied procedure must be thread-safe if concurrent calls are
  *   intended; LDW itself keeps no global state.
  */
-typedef void ZGGESSymbol(void);
+typedef void LUGA2_ZGGESSymbol(void);
 
 /**
  * @brief Computes the generalized Schur decomposition of a complex matrix
@@ -362,6 +366,7 @@ typedef void ZGGESSymbol(void);
  * time.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -420,7 +425,7 @@ typedef void ZGGESSymbol(void);
  *     eigenvectors. The array is overwritten.
  *
  * @param[in] ZGGESProcedure
- *     Address of a Fortran LAPACK ZGGES implementation. See ZGGESSymbol.
+ *     Address of a Fortran LAPACK ZGGES implementation. See LUGA2_ZGGESSymbol.
  *     Must not be NULL.
  *
  * @param[out] Info
@@ -440,9 +445,9 @@ typedef void ZGGESSymbol(void);
  * - LDW has no global state. Concurrent calls are safe provided the
  *   supplied ZGGES implementation is thread-safe.
  *
- * @see ZGGESSymbol
+ * @see LUGA2_ZGGESSymbol
  */
-void GeneralizedSchurDecomposition(
+void LUGA2_GeneralizedSchurDecomposition(
     const size_t         Dimension,
     const double complex MatrixA[Dimension * Dimension],
     const double complex MatrixB[Dimension * Dimension],
@@ -450,7 +455,7 @@ void GeneralizedSchurDecomposition(
     double complex       EigenvaluesA[Dimension],
     double complex       EigenvaluesB[Dimension],
     double complex       UnitaryVH[Dimension * Dimension],
-    ZGGESSymbol          ZGGESProcedure,
+    LUGA2_ZGGESSymbol    ZGGESProcedure,
     int                 *Info);
 
 /**
@@ -483,9 +488,9 @@ void GeneralizedSchurDecomposition(
  * - All pointer arguments are required and must be non-NULL. If any is
  *   NULL, the function returns immediately.
  */
-void DegeneracyGrouping(const size_t Dimension,
-                        const double Eigenvalues[Dimension],
-                        const double DegeneracyThreshold,
-                        size_t       Degeneracies[Dimension]);
+void LUGA2_DegeneracyGrouping(const size_t Dimension,
+                              const double Eigenvalues[Dimension],
+                              const double DegeneracyThreshold,
+                              size_t       Degeneracies[Dimension]);
 
 #endif

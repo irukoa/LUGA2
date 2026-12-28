@@ -12,12 +12,12 @@
 #ifdef TSD_KERNEL
 CONTEXT_FN(StructuralSetup) {
   (void)ContextData;
-  Core_MulOverflow = FallibleMulOverflow;
+  LUGA2_Core_MulOverflow = FallibleMulOverflow;
   ResetFallibleMulOverflow();
 }
 CONTEXT_FN(StructuralTeardown) {
   (void)ContextData;
-  RESET_FN(Core_MulOverflow);
+  RESET_FN(LUGA2_Core_MulOverflow);
 }
 CONTEXT(StructuralCtx,
         StructuralSetup,

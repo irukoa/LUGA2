@@ -31,8 +31,8 @@ TEST(LDWDHZeroCount) {
   double         Eigenvalues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues,
-                              DummyZHEEVD, &Info);
+  LUGA2_HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues,
+                                    DummyZHEEVD, &Info);
   ASSERT(Info == 0);
 }
 
@@ -40,8 +40,8 @@ TEST(LDWDHNullMatrix) {
   double complex Unitary[1];
   double         Eigenvalues[1];
   int            Info = 1;
-  HermitianEigendecomposition((size_t)0, NULL, Unitary, Eigenvalues,
-                              DummyZHEEVD, &Info);
+  LUGA2_HermitianEigendecomposition((size_t)0, NULL, Unitary, Eigenvalues,
+                                    DummyZHEEVD, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -50,8 +50,8 @@ TEST(LDWDHNullUnitary) {
   double         Eigenvalues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  HermitianEigendecomposition((size_t)0, Matrix, NULL, Eigenvalues, DummyZHEEVD,
-                              &Info);
+  LUGA2_HermitianEigendecomposition((size_t)0, Matrix, NULL, Eigenvalues,
+                                    DummyZHEEVD, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -60,8 +60,8 @@ TEST(LDWDHNullEigenvalues) {
   int            Info = 1;
   Matrix[0]           = 0.0;
   // Eigenvalues is optional: a NULL array only skips that output.
-  HermitianEigendecomposition((size_t)0, Matrix, Unitary, NULL, DummyZHEEVD,
-                              &Info);
+  LUGA2_HermitianEigendecomposition((size_t)0, Matrix, Unitary, NULL,
+                                    DummyZHEEVD, &Info);
   ASSERT(Info == 0);
 }
 
@@ -70,8 +70,8 @@ TEST(LDWDHNullZHEEVDProcedure) {
   double         Eigenvalues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues, NULL,
-                              &Info);
+  LUGA2_HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues,
+                                    NULL, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -79,8 +79,8 @@ TEST(LDWDHNullInfo) {
   double complex Matrix[1], Unitary[1];
   double         Eigenvalues[1];
   Matrix[0] = 0.0;
-  HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues,
-                              DummyZHEEVD, NULL);
+  LUGA2_HermitianEigendecomposition((size_t)0, Matrix, Unitary, Eigenvalues,
+                                    DummyZHEEVD, NULL);
 }
 
 #pragma GCC diagnostic push
@@ -90,8 +90,8 @@ TEST(LDWDHTooLargeMatrix) {
   double         Eigenvalues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  HermitianEigendecomposition((size_t)(INT_MAX) + (size_t)1, Matrix, Unitary,
-                              Eigenvalues, DummyZHEEVD, &Info);
+  LUGA2_HermitianEigendecomposition((size_t)(INT_MAX) + (size_t)1, Matrix,
+                                    Unitary, Eigenvalues, DummyZHEEVD, &Info);
   ASSERT(Info == INT_MAX);
 }
 
@@ -105,8 +105,8 @@ TEST(LDWDHWrappedCount) {
   Matrix[0]           = 0.0;
   Unitary[0]          = 42.0;
   Eigenvalues[0]      = 42.0;
-  HermitianEigendecomposition((size_t)-1, Matrix, Unitary, Eigenvalues,
-                              DummyZHEEVD, &Info);
+  LUGA2_HermitianEigendecomposition((size_t)-1, Matrix, Unitary, Eigenvalues,
+                                    DummyZHEEVD, &Info);
   ASSERT(Info == INT_MAX);
   // The rejected dimension leaves every output untouched.
   ASSERT(Unitary[0] == 42.0);
@@ -128,14 +128,16 @@ TEST(LDWSZeroCount) {
   double complex Matrix[1], Unitary[1], SchurForm[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, DummyZGEES,
+                           &Info);
   ASSERT(Info == 0);
 }
 
 TEST(LDWSNullMatrix) {
   double complex Unitary[1], SchurForm[1];
   int            Info = 1;
-  SchurDecomposition((size_t)0, NULL, Unitary, SchurForm, DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)0, NULL, Unitary, SchurForm, DummyZGEES,
+                           &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -143,7 +145,8 @@ TEST(LDWSNullUnitary) {
   double complex Matrix[1], SchurForm[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SchurDecomposition((size_t)0, Matrix, NULL, SchurForm, DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)0, Matrix, NULL, SchurForm, DummyZGEES,
+                           &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -152,7 +155,7 @@ TEST(LDWSNullSchurForm) {
   int            Info = 1;
   Matrix[0]           = 0.0;
   // SchurForm is optional: a NULL array only skips that output.
-  SchurDecomposition((size_t)0, Matrix, Unitary, NULL, DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)0, Matrix, Unitary, NULL, DummyZGEES, &Info);
   ASSERT(Info == 0);
 }
 
@@ -160,14 +163,15 @@ TEST(LDWSNullZGEESProcedure) {
   double complex Matrix[1], Unitary[1], SchurForm[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, NULL, &Info);
+  LUGA2_SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, NULL, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
 TEST(LDWSNullInfo) {
   double complex Matrix[1], Unitary[1], SchurForm[1];
   Matrix[0] = 0.0;
-  SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, DummyZGEES, NULL);
+  LUGA2_SchurDecomposition((size_t)0, Matrix, Unitary, SchurForm, DummyZGEES,
+                           NULL);
 }
 
 #pragma GCC diagnostic push
@@ -176,8 +180,8 @@ TEST(LDWSTooLargeMatrix) {
   double complex Matrix[1], Unitary[1], SchurForm[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SchurDecomposition((size_t)(INT_MAX) + (size_t)1, Matrix, Unitary, SchurForm,
-                     DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)(INT_MAX) + (size_t)1, Matrix, Unitary,
+                           SchurForm, DummyZGEES, &Info);
   ASSERT(Info == INT_MAX);
 }
 
@@ -187,7 +191,8 @@ TEST(LDWSWrappedCount) {
   Matrix[0]           = 0.0;
   Unitary[0]          = 42.0;
   SchurForm[0]        = 42.0;
-  SchurDecomposition((size_t)-1, Matrix, Unitary, SchurForm, DummyZGEES, &Info);
+  LUGA2_SchurDecomposition((size_t)-1, Matrix, Unitary, SchurForm, DummyZGEES,
+                           &Info);
   ASSERT(Info == INT_MAX);
   // The rejected dimension leaves every output untouched.
   ASSERT(Unitary[0] == 42.0);
@@ -210,8 +215,8 @@ TEST(LDWSVDZeroCount) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == 0);
 }
 
@@ -221,8 +226,8 @@ TEST(LDWSVDZeroColumnCount) {
   int            Info = 1;
   Matrix[0]           = 0.0;
   // A single zero dimension is enough for the empty decomposition.
-  SVDecomposition((size_t)0, (size_t)3, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)3, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == 0);
 }
 
@@ -233,13 +238,15 @@ TEST(LDWSVDZeroDimensionPrecedence) {
   Matrix[0]           = 0.0;
   // A zero dimension decides the answer on its own: the other dimension is
   // not range-checked, so an oversized one still leaves Info at 0.
-  SVDecomposition((size_t)0, (size_t)(INT_MAX) + (size_t)1, Matrix, UnitaryU,
-                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)(INT_MAX) + (size_t)1, Matrix,
+                        UnitaryU, SingularValues, UnitaryVH, DummyZGESDD,
+                        &Info);
   ASSERT(Info == 0);
 
   Info = 1;
-  SVDecomposition((size_t)(INT_MAX) + (size_t)1, (size_t)0, Matrix, UnitaryU,
-                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)(INT_MAX) + (size_t)1, (size_t)0, Matrix,
+                        UnitaryU, SingularValues, UnitaryVH, DummyZGESDD,
+                        &Info);
   ASSERT(Info == 0);
 }
 
@@ -247,8 +254,8 @@ TEST(LDWSVDNullMatrix) {
   double complex UnitaryU[1], UnitaryVH[1];
   double         SingularValues[1];
   int            Info = 1;
-  SVDecomposition((size_t)0, (size_t)0, NULL, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, NULL, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -257,8 +264,8 @@ TEST(LDWSVDNullUnitaryU) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)0, (size_t)0, Matrix, NULL, SingularValues, UnitaryVH,
-                  DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, NULL, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -267,8 +274,8 @@ TEST(LDWSVDNullSingularValues) {
   int            Info = 1;
   Matrix[0]           = 0.0;
   // SingularValues is optional: a NULL array only skips that output.
-  SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, NULL, UnitaryVH,
-                  DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, NULL, UnitaryVH,
+                        DummyZGESDD, &Info);
   ASSERT(Info == 0);
 }
 
@@ -277,8 +284,8 @@ TEST(LDWSVDNullUnitaryVH) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues, NULL,
-                  DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
+                        NULL, DummyZGESDD, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -287,8 +294,8 @@ TEST(LDWSVDNullZGESDDProcedure) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, NULL, &Info);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, NULL, &Info);
   ASSERT(Info == 1); // Info unchanged.
 }
 
@@ -296,8 +303,8 @@ TEST(LDWSVDNullInfo) {
   double complex Matrix[1], UnitaryU[1], UnitaryVH[1];
   double         SingularValues[1];
   Matrix[0] = 0.0;
-  SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, NULL);
+  LUGA2_SVDecomposition((size_t)0, (size_t)0, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, NULL);
 }
 
 #pragma GCC diagnostic push
@@ -307,8 +314,9 @@ TEST(LDWSVDTooLargeRowCount) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)(INT_MAX) + (size_t)1, (size_t)1, Matrix, UnitaryU,
-                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)(INT_MAX) + (size_t)1, (size_t)1, Matrix,
+                        UnitaryU, SingularValues, UnitaryVH, DummyZGESDD,
+                        &Info);
   ASSERT(Info == INT_MAX);
 }
 
@@ -317,8 +325,9 @@ TEST(LDWSVDTooLargeColumnCount) {
   double         SingularValues[1];
   int            Info = 1;
   Matrix[0]           = 0.0;
-  SVDecomposition((size_t)1, (size_t)(INT_MAX) + (size_t)1, Matrix, UnitaryU,
-                  SingularValues, UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)1, (size_t)(INT_MAX) + (size_t)1, Matrix,
+                        UnitaryU, SingularValues, UnitaryVH, DummyZGESDD,
+                        &Info);
   ASSERT(Info == INT_MAX);
 }
 
@@ -330,8 +339,8 @@ TEST(LDWSVDWrappedRowCount) {
   UnitaryU[0]         = 42.0;
   SingularValues[0]   = 42.0;
   UnitaryVH[0]        = 42.0;
-  SVDecomposition((size_t)-1, (size_t)1, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)-1, (size_t)1, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == INT_MAX);
   // The rejected dimension leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -347,8 +356,8 @@ TEST(LDWSVDWrappedColumnCount) {
   UnitaryU[0]         = 42.0;
   SingularValues[0]   = 42.0;
   UnitaryVH[0]        = 42.0;
-  SVDecomposition((size_t)1, (size_t)-1, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, DummyZGESDD, &Info);
+  LUGA2_SVDecomposition((size_t)1, (size_t)-1, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, DummyZGESDD, &Info);
   ASSERT(Info == INT_MAX);
   // The rejected dimension leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -378,9 +387,9 @@ TEST(LDWGSZeroCount) {
   int            Info = 1;
   MatrixA[0]          = 0.0;
   MatrixB[0]          = 0.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, &Info);
   ASSERT(Info == 0);
 }
 
@@ -390,8 +399,8 @@ TEST(LDWGSZeroCountNoEigenvalues) {
   MatrixA[0]          = 0.0;
   MatrixB[0]          = 0.0;
   // Both eigenvalue arrays are optional and may be omitted together.
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU, NULL,
-                                NULL, UnitaryVH, DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      NULL, NULL, UnitaryVH, DummyZGGES, &Info);
   ASSERT(Info == 0);
 }
 
@@ -402,9 +411,9 @@ TEST(LDWGSZeroCountEigenvaluesA) {
   MatrixA[0]          = 0.0;
   MatrixB[0]          = 0.0;
   // The denominator output is optional on its own.
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, NULL, UnitaryVH, DummyZGGES,
-                                &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, NULL, UnitaryVH, DummyZGGES,
+                                      &Info);
   ASSERT(Info == 0);
 }
 
@@ -415,8 +424,9 @@ TEST(LDWGSZeroCountEigenvaluesB) {
   MatrixA[0]          = 0.0;
   MatrixB[0]          = 0.0;
   // The numerator output is optional on its own.
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU, NULL,
-                                EigenvaluesB, UnitaryVH, DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      NULL, EigenvaluesB, UnitaryVH, DummyZGGES,
+                                      &Info);
   ASSERT(Info == 0);
 }
 
@@ -429,8 +439,9 @@ TEST(LDWGSZeroCountNullUnitaryU) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, NULL, EigenvaluesA,
-                                EigenvaluesB, UnitaryVH, DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, NULL,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, &Info);
   ASSERT(Info == 1); // Info unchanged.
   // A rejected call leaves every output untouched.
   ASSERT(UnitaryVH[0] == 42.0);
@@ -447,9 +458,9 @@ TEST(LDWGSZeroCountNullMatrixA) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)0, NULL, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, NULL, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, &Info);
   ASSERT(Info == 1); // Info unchanged.
   // A rejected call leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -467,9 +478,9 @@ TEST(LDWGSZeroCountNullMatrixB) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, NULL, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, NULL, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, &Info);
   ASSERT(Info == 1); // Info unchanged.
   // A rejected call leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -487,9 +498,9 @@ TEST(LDWGSZeroCountNullUnitaryVH) {
   UnitaryU[0]         = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, NULL, DummyZGGES,
-                                &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, NULL,
+                                      DummyZGGES, &Info);
   ASSERT(Info == 1); // Info unchanged.
   // A rejected call leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -507,9 +518,9 @@ TEST(LDWGSZeroCountNullZGGESProcedure) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH, NULL,
-                                &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      NULL, &Info);
   ASSERT(Info == 1); // Info unchanged.
   // A rejected call leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -523,9 +534,9 @@ TEST(LDWGSZeroCountNullInfo) {
   double complex EigenvaluesA[1], EigenvaluesB[1];
   MatrixA[0] = 0.0;
   MatrixB[0] = 0.0;
-  GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, NULL);
+  LUGA2_GeneralizedSchurDecomposition((size_t)0, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, NULL);
 }
 
 #pragma GCC diagnostic push
@@ -540,9 +551,9 @@ TEST(LDWGSTooLargeMatrix) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)(INT_MAX) + (size_t)1, MatrixA, MatrixB,
-                                UnitaryU, EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition(
+      (size_t)(INT_MAX) + (size_t)1, MatrixA, MatrixB, UnitaryU, EigenvaluesA,
+      EigenvaluesB, UnitaryVH, DummyZGGES, &Info);
   ASSERT(Info == INT_MAX);
   // The rejected dimension leaves every output untouched.
   ASSERT(UnitaryU[0] == 42.0);
@@ -561,9 +572,9 @@ TEST(LDWGSWrappedCount) {
   UnitaryVH[0]        = 42.0;
   EigenvaluesA[0]     = 42.0;
   EigenvaluesB[0]     = 42.0;
-  GeneralizedSchurDecomposition((size_t)-1, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH,
-                                DummyZGGES, &Info);
+  LUGA2_GeneralizedSchurDecomposition((size_t)-1, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      DummyZGGES, &Info);
   ASSERT(Info == INT_MAX);
   ASSERT(UnitaryU[0] == 42.0);
   ASSERT(UnitaryVH[0] == 42.0);
@@ -590,7 +601,7 @@ TEST(LDWDegenZeroCount) {
   double E[1] = {0.0};
   size_t D[1];
   D[0] = 12;
-  DegeneracyGrouping((size_t)0, E, (double)0.1, D);
+  LUGA2_DegeneracyGrouping((size_t)0, E, (double)0.1, D);
   ASSERT(D[0] == 12);
 }
 
@@ -602,7 +613,7 @@ TEST(LDWDegenWrappedCount) {
   double E[1] = {0.0};
   size_t D[1];
   D[0] = 12;
-  DegeneracyGrouping((size_t)-1, E, (double)0.1, D);
+  LUGA2_DegeneracyGrouping((size_t)-1, E, (double)0.1, D);
   ASSERT(D[0] == 12);
 }
 #pragma GCC diagnostic pop
@@ -611,14 +622,14 @@ TEST(LDWDegenNegativeThr) {
   double E[1] = {0.0};
   size_t D[1];
   D[0] = 12;
-  DegeneracyGrouping((size_t)1, E, (double)-0.1, D);
+  LUGA2_DegeneracyGrouping((size_t)1, E, (double)-0.1, D);
   ASSERT(D[0] == 12);
 }
 
 TEST(LDWDegenNaNThr) {
   double E[3] = {0.0, 1.0, 2.0};
   size_t D[3] = {12, 12, 12};
-  DegeneracyGrouping((size_t)3, E, (double)NAN, D);
+  LUGA2_DegeneracyGrouping((size_t)3, E, (double)NAN, D);
   ASSERT(D[0] == 12);
   ASSERT(D[1] == 12);
   ASSERT(D[2] == 12);
@@ -627,13 +638,13 @@ TEST(LDWDegenNaNThr) {
 TEST(LDWDegenNullEig) {
   size_t D[1];
   D[0] = 12;
-  DegeneracyGrouping((size_t)1, NULL, (double)0.1, D);
+  LUGA2_DegeneracyGrouping((size_t)1, NULL, (double)0.1, D);
   ASSERT(D[0] == 12);
 }
 
 TEST(LDWDegenNullDeg) {
   double E[1] = {0.0};
-  DegeneracyGrouping((size_t)1, E, (double)0.1, NULL);
+  LUGA2_DegeneracyGrouping((size_t)1, E, (double)0.1, NULL);
 }
 
 TEST_SUITE(LDWDegenEdgeCaseSuite,
@@ -696,8 +707,8 @@ TEST(LDWHermitianEigendecompositionReference) {
   Matrix[7] = 1.0 * I;  // (2, 3)
   Matrix[8] = 3.0;      // (3, 3)
 
-  HermitianEigendecomposition(Dimension, Matrix, Unitary, Eigenvalues, zheevd_,
-                              &Info);
+  LUGA2_HermitianEigendecomposition(Dimension, Matrix, Unitary, Eigenvalues,
+                                    zheevd_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -770,7 +781,8 @@ TEST(LDWSchurReference) {
     Original[i] = Matrix[i];
   }
 
-  SchurDecomposition(Dimension, Matrix, Unitary, SchurForm, zgees_, &Info);
+  LUGA2_SchurDecomposition(Dimension, Matrix, Unitary, SchurForm, zgees_,
+                           &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -884,7 +896,8 @@ TEST(LDWSchurCongruence) {
     Original[i] = Matrix[i];
   }
 
-  SchurDecomposition(Dimension, Matrix, Unitary, SchurForm, zgees_, &Info);
+  LUGA2_SchurDecomposition(Dimension, Matrix, Unitary, SchurForm, zgees_,
+                           &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1020,8 +1033,8 @@ TEST(LDWSVDReference) {
     Original[i] = Matrix[i];
   }
 
-  SVDecomposition(Dimension, Dimension, Matrix, UnitaryU, SingularValues,
-                  UnitaryVH, zgesdd_, &Info);
+  LUGA2_SVDecomposition(Dimension, Dimension, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, zgesdd_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1114,8 +1127,8 @@ TEST(LDWSVDCongruenceTall) {
     Original[i] = Matrix[i];
   }
 
-  SVDecomposition(Rows, Columns, Matrix, UnitaryU, SingularValues, UnitaryVH,
-                  zgesdd_, &Info);
+  LUGA2_SVDecomposition(Rows, Columns, Matrix, UnitaryU, SingularValues,
+                        UnitaryVH, zgesdd_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1213,9 +1226,9 @@ TEST(LDWGeneralizedSchurReference) {
     BOriginal[i] = MatrixB[i];
   }
 
-  GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH, zgges_,
-                                &Info);
+  LUGA2_GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      zgges_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1353,9 +1366,9 @@ TEST(LDWGeneralizedSchurCongruence) {
     BOriginal[i] = MatrixB[i];
   }
 
-  GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, EigenvaluesB, UnitaryVH, zgges_,
-                                &Info);
+  LUGA2_GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, EigenvaluesB, UnitaryVH,
+                                      zgges_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1459,8 +1472,8 @@ TEST(LDWGeneralizedSchurOptionalEigenvalues) {
   MatrixB[8] = 3.0; // (3, 3)
 
   // Both eigenvalue arrays omitted: the Schur vectors are still computed.
-  GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU, NULL,
-                                NULL, UnitaryVH, zgges_, &Info);
+  LUGA2_GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
+                                      NULL, NULL, UnitaryVH, zgges_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1486,8 +1499,9 @@ TEST(LDWGeneralizedSchurOptionalEigenvalues) {
   }
 
   // Only the numerators omitted: the denominators are still returned.
-  GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU, NULL,
-                                EigenvaluesB, UnitaryVH, zgges_, &Info);
+  LUGA2_GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
+                                      NULL, EigenvaluesB, UnitaryVH, zgges_,
+                                      &Info);
   ASSERT(Info == 0);
   if (Info == 0) {
     for (j = 0; j < Dimension; j++) {
@@ -1496,8 +1510,9 @@ TEST(LDWGeneralizedSchurOptionalEigenvalues) {
   }
 
   // Only the denominators omitted: the numerators are still returned.
-  GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
-                                EigenvaluesA, NULL, UnitaryVH, zgges_, &Info);
+  LUGA2_GeneralizedSchurDecomposition(Dimension, MatrixA, MatrixB, UnitaryU,
+                                      EigenvaluesA, NULL, UnitaryVH, zgges_,
+                                      &Info);
   ASSERT(Info == 0);
 }
 
@@ -1526,8 +1541,8 @@ TEST(LDWSVDOptionalSingularValues) {
     Sigma[i]    = (i == 0 || i == 3) ? 2.0 : 0.0;
   }
 
-  SVDecomposition(Dimension, Dimension, Matrix, UnitaryU, NULL, UnitaryVH,
-                  zgesdd_, &Info);
+  LUGA2_SVDecomposition(Dimension, Dimension, Matrix, UnitaryU, NULL, UnitaryVH,
+                        zgesdd_, &Info);
   ASSERT(Info == 0);
   if (Info != 0) {
     return;
@@ -1554,7 +1569,7 @@ TEST(LDWDegeneracyGroupingReference) {
   size_t D[9], i;
   size_t Ref[9] = {3, 0, 0, 4, 0, 0, 0, 2, 0};
 
-  DegeneracyGrouping((size_t)9, E, (double)0.3, D);
+  LUGA2_DegeneracyGrouping((size_t)9, E, (double)0.3, D);
   for (i = 0; i < 9; i++) {
     ASSERT(D[i] == Ref[i]);
   }

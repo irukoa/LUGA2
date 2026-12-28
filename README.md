@@ -114,9 +114,9 @@ MCI's Fortran buffer arguments use `unsigned(C_UINT8_T)`. With GFortran, applica
 
 ## Allocator Override (Core)
 
-`OverrideAllocators.h` controls LUGA2's heap allocations: `LUGA2AllocatorOverrideSet(Ptr, Size)` makes every block LUGA2 allocates for the calling thread come from the caller's buffer instead of the heap, one after another in ascending address order, and answers `false` for a buffer it refuses. The buffer is per thread, has to outlive the blocks taken from it, and is not reclaimed until `LUGA2AllocatorReset`: `Size` has to cover every block handed out since the `Set`, not the peak held at once, and a request that does not fit is refused rather than served from the heap. `LUGA2AllocatorReset` restores heap allocation.
+`OverrideAllocators.h` controls LUGA2's heap allocations: `LUGA2_AllocatorOverrideSet(Ptr, Size)` makes every block LUGA2 allocates for the calling thread come from the caller's buffer instead of the heap, one after another in ascending address order, and answers `false` for a buffer it refuses. The buffer is per thread, has to outlive the blocks taken from it, and is not reclaimed until `LUGA2_AllocatorReset`: `Size` has to cover every block handed out since the `Set`, not the peak held at once, and a request that does not fit is refused rather than served from the heap. `LUGA2_AllocatorReset` restores heap allocation.
 
-For Fortran, `OverrideAllocators.F90` exposes the same control: `AllocatorOverrideSet(Buffer)` registers the storage of a contiguous integer array that is a pointer or a target, `AllocatorOverrideSet(Ptr, Size)` registers `Size` bytes at a `C_PTR` address and is the form for a buffer of any other type, and `AllocatorReset` restores heap allocation. Both forms answer true when the buffer is registered and false when the call is refused, under the same per-thread, lifetime and no-reclamation rules as `LUGA2AllocatorOverrideSet`.
+For Fortran, `OverrideAllocators.F90` exposes the same control: `AllocatorOverrideSet(Buffer)` registers the storage of a contiguous integer array that is a pointer or a target, `AllocatorOverrideSet(Ptr, Size)` registers `Size` bytes at a `C_PTR` address and is the form for a buffer of any other type, and `AllocatorReset` restores heap allocation. Both forms answer true when the buffer is registered and false when the call is refused, under the same per-thread, lifetime and no-reclamation rules as `LUGA2_AllocatorOverrideSet`.
 
 # Building and Installation
 
@@ -190,10 +190,10 @@ The C headers use `size_t` for counts, sizes, and zero-based identifiers. The Fo
 
 C callers must therefore keep such arguments within `HUGE(0_C_SIZE_T)`. This applies to the C entry points implemented in Fortran:
 
-- `EINT`, `EINT_P`, and `ExtrapolationDriver`: `Count`.
-- `BisectionRootFinding`, `GoldenSectionMinimization`, `BrentRootFinding`, and `BrentMinimization`: `Dimension` and `MaxIterations`; `PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `MadsMinimization`: `Dimension` and `MaxIterations`.
-- `HermitianEigendecomposition`, `SchurDecomposition`, `SVDecomposition`, and `GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `DegeneracyGrouping`: `Dimension`.
-- `TBCrystalHamiltonian` and `TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
+- `LUGA2_EINT`, `LUGA2_EINT_P`, and `LUGA2_ExtrapolationDriver`: `Count`.
+- `LUGA2_BisectionRootFinding`, `LUGA2_GoldenSectionMinimization`, `LUGA2_BrentRootFinding`, and `LUGA2_BrentMinimization`: `Dimension` and `MaxIterations`; `LUGA2_PowellMinimization`: `Dimension`, `MaxIterations`, and `MinimizerMaxIterations`; `LUGA2_MadsMinimization`: `Dimension` and `MaxIterations`.
+- `LUGA2_HermitianEigendecomposition`, `LUGA2_SchurDecomposition`, `LUGA2_SVDecomposition`, and `LUGA2_GeneralizedSchurDecomposition`: `Dimension`, `Rows`, and `Columns`; `LUGA2_DegeneracyGrouping`: `Dimension`.
+- `LUGA2_TBCrystalHamiltonian` and `LUGA2_TBCrystalPositionOperator`: `Dimensionality`, `Derivative`, `ArraySize`, and `ArrayShapeSize`.
 
 The limit is normally theoretical rather than practical. An actual array must fit in memory, so for an element type of `k` bytes the largest possible element count is already at most `SIZE_MAX / k`. On LP64 that is below `HUGE(0_C_SIZE_T)` for `k >= 3`, and for a `double` array (`k = 8`) it is `2^61 - 1`. Only a byte-sized element type could in principle produce a count at or above the boundary. The C prototypes keep `size_t` for ABI compatibility and for the language-level contract; they do not promise that a Fortran implementation accepts the full unsigned range. LDW's LAPACK-backed decompositions additionally cap their dimensions at `INT32_MAX`, as required by the LAPACK ABI.
 
@@ -202,3 +202,5 @@ The limit is normally theoretical rather than practical. An actual array must fi
 When using the Fortran interface, it is recommended that the library and application are built using the same compiler toolchain and compatible compilation settings.
 
 The public interface files are designed to remain stable and separate from the implementation. Applications should depend only on the distributed headers and Fortran interface modules and should not rely on internal implementation details.
+
+The interface documentation states the contract for the nominal path. What the library does outside it — saturation, subnormal widths, wrapped dimensions, allocation-failure side effects, and the corners of the build and installation scripts — is catalogued case by case in `CONTRACT.md`. That annex is a repository document and is not installed with the library.

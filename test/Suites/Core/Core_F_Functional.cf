@@ -415,7 +415,7 @@ TEST_E(CoreFortranAllocatorOverridePaddingContract)
 
   !The base sits one byte into an aligned array, so it costs padding: the
   !smallest Size the call accepts is that padding plus the one byte the
-  !buffer keeps, and the padding is at most LUGA2MemAlignment - 1 bytes.
+  !buffer keeps, and the padding is at most LUGA2_MemAlignment - 1 bytes.
   Smallest = 0_C_SIZE_T
   do Bytes = 1_C_SIZE_T, 64_C_SIZE_T
     if (AllocatorOverrideSet(C_LOC(Raw(2)), Bytes)) then
@@ -563,6 +563,37 @@ TEST_E(CoreFortranAllocatorOverrideContiguousContract)
 #endif
 END_TEST_E
 
+TEST_E(CoreFortranCheckedArithmeticNominal)
+#ifdef TSD_FORTRAN_IMPL
+  !< The Fortran face of the checked arithmetic reports the carry of the C
+  !< operation. A C_SIZE_T is signed on the Fortran side, so the values above
+  !< huge(0_C_SIZE_T) are written negative and the wrap of a sum or a product
+  !< of them is still detected.
+  use CoreFortran, only: FortranAddOverflow, FortranMulOverflow, C_SIZE_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  integer(C_SIZE_T) :: Res
+
+  !A sum and a product which hold report no overflow and write the result.
+  ASSERT(.not.FortranAddOverflow(2_C_SIZE_T, 3_C_SIZE_T, Res))
+  ASSERT(Res == 5_C_SIZE_T)
+  ASSERT(.not.FortranMulOverflow(3_C_SIZE_T, 4_C_SIZE_T, Res))
+  ASSERT(Res == 12_C_SIZE_T)
+
+  !The largest signed value doubled still fits in a size_t: it comes back in
+  !two-complement form, negative, and multiplying it again overflows.
+  ASSERT(.not.FortranMulOverflow(huge(0_C_SIZE_T), 2_C_SIZE_T, Res))
+  ASSERT(Res == -2_C_SIZE_T)
+  ASSERT(FortranMulOverflow(huge(0_C_SIZE_T), 4_C_SIZE_T, Res))
+
+  !-1 is the largest unsigned size_t, so one more wraps and doubling wraps.
+  ASSERT(FortranAddOverflow(-1_C_SIZE_T, 1_C_SIZE_T, Res))
+  ASSERT(FortranMulOverflow(-1_C_SIZE_T, 2_C_SIZE_T, Res))
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(CoreFortranAllocatorOverrideNominalSuite,
            CoreFortranAllocatorOverrideSetBufferNominal,
@@ -580,4 +611,9 @@ TEST_SUITE(CoreFortranAllocatorOverrideContractSuite,
            CoreFortranAllocatorOverrideHugeSizeContract,
            CoreFortranAllocatorOverrideExhaustionContract,
            CoreFortranAllocatorOverrideContiguousContract);
+#endif
+
+#ifdef TSD_KERNEL
+TEST_SUITE(CoreFortranCheckedArithmeticSuite,
+           CoreFortranCheckedArithmeticNominal);
 #endif

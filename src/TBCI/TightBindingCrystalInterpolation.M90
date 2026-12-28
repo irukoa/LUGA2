@@ -1,5 +1,5 @@
-#ifndef TightBindingCrystalInterpolation_FH
-#define TightBindingCrystalInterpolation_FH
+#ifndef LUGA2_TightBindingCrystalInterpolation_FH
+#define LUGA2_TightBindingCrystalInterpolation_FH
 
 module TightBindingCrystalInterpolation
 
@@ -76,12 +76,15 @@ module TightBindingCrystalInterpolation
     end subroutine FortranCopyTBCrystal
   end interface
 
+  !< Releases the crystal and leaves it uninitialized.
+  !Note: Safe to call on a crystal which is already uninitialized.
   interface
     module subroutine FortranFreeTBCrystal(Crystal)
       class(TBCrystal), intent(inout) :: Crystal
     end subroutine FortranFreeTBCrystal
   end interface
 
+  !< Finalizes the crystal: an owner releases its handle.
   interface
     module subroutine FortranFreeTBCrystal_Final(Crystal)
       type(TBCrystal), intent(inout) :: Crystal
@@ -107,6 +110,9 @@ module TightBindingCrystalInterpolation
     end subroutine FortranNewTBCrystal
   end interface
 
+  !< Reports whether the crystal is initialized and has not been freed since.
+  !Note: The flag is not a validity proof: an alias whose original was freed
+  !      or renewed still reports .true..
   interface
     pure module function FortranTBCrystalInitialized(Crystal) &
       result(Initialized)
@@ -116,6 +122,8 @@ module TightBindingCrystalInterpolation
     end function FortranTBCrystalInitialized
   end interface
 
+  !< Returns the number of spatial dimensions of the crystal.
+  !Note: 0 when the crystal is not initialized.
   interface
     pure module function FortranTBCrystalGetDimensionality(Crystal) &
       result(Dimensionality)
@@ -125,6 +133,8 @@ module TightBindingCrystalInterpolation
     end function FortranTBCrystalGetDimensionality
   end interface
 
+  !< Returns the number of lattice sites of the crystal.
+  !Note: 0 when the crystal is not initialized.
   interface
     pure module function FortranTBCrystalGetSiteCount(Crystal) &
       result(SiteCount)
@@ -134,6 +144,8 @@ module TightBindingCrystalInterpolation
     end function FortranTBCrystalGetSiteCount
   end interface
 
+  !< Returns the number of bands of the crystal.
+  !Note: 0 when the crystal is not initialized.
   interface
     pure module function FortranTBCrystalGetBandCount(Crystal) &
       result(BandCount)
@@ -499,7 +511,7 @@ module TightBindingCrystalInterpolation
                                            KPoint, Derivative, ArraySize, &
                                            Array, ArrayShapeSize, &
                                            ArrayShape) &
-      bind(C, name="TBCrystalHamiltonian") &
+      bind(C, name="LUGA2_TBCrystalHamiltonian") &
       result(Success)
       use, intrinsic :: ISO_C_BINDING, only: C_BOOL
 
@@ -525,7 +537,7 @@ module TightBindingCrystalInterpolation
     module function TBCrystalPositionOperator_C(Crystal, Dimensionality, &
                                                 KPoint, Derivative, ArraySize, &
                                                 Array, ArrayShapeSize, ArrayShape) &
-      bind(C, name="TBCrystalPositionOperator") &
+      bind(C, name="LUGA2_TBCrystalPositionOperator") &
       result(Success)
       use, intrinsic :: ISO_C_BINDING, only: C_BOOL
 

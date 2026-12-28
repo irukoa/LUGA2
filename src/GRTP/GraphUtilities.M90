@@ -1,5 +1,5 @@
-#ifndef GraphUtilities_FH
-#define GraphUtilities_FH
+#ifndef LUGA2_GraphUtilities_FH
+#define LUGA2_GraphUtilities_FH
 
 module GraphUtilities
 
@@ -15,12 +15,12 @@ module GraphUtilities
 
   !< Absence of a predecessor, in the parent array of a workspace: a source
   !< and a vertex no source reaches hold it.
-  !< The value comes from the C implementation, which exports it as C_SIZE_MAX.
-  integer(C_SIZE_T), protected, bind(C, name="C_SIZE_MAX"), public :: UnreachableVertex
+  !< The value comes from the C implementation, which exports it as LUGA2_C_SIZE_MAX.
+  integer(C_SIZE_T), protected, bind(C, name="LUGA2_C_SIZE_MAX"), public :: UnreachableVertex
 
   !< Distance to a vertex no source reaches: positive infinity.
-  !< The value comes from the C implementation, which exports it as C_INFINITY.
-  real(C_DOUBLE), protected, bind(C, name="C_INFINITY"), public :: UnreachableDistance
+  !< The value comes from the C implementation, which exports it as LUGA2_C_INFINITY.
+  real(C_DOUBLE), protected, bind(C, name="LUGA2_C_INFINITY"), public :: UnreachableDistance
 
   !< GRAPH TOPOLOGY.
 
@@ -60,13 +60,13 @@ module GraphUtilities
 
   !< Frees the builder and leaves it uninitialized.
   interface
-    pure module subroutine FortranFreeGraphSupportBuilder(Builder)
+    module subroutine FortranFreeGraphSupportBuilder(Builder)
       class(GraphSupportBuilder), intent(inout) :: Builder
     end subroutine FortranFreeGraphSupportBuilder
   end interface
 
   interface
-    pure module subroutine FortranFreeGraphSupportBuilder_Final(Builder)
+    module subroutine FortranFreeGraphSupportBuilder_Final(Builder)
       type(GraphSupportBuilder), intent(inout) :: Builder
     end subroutine FortranFreeGraphSupportBuilder_Final
   end interface
@@ -75,7 +75,7 @@ module GraphUtilities
   interface
     !Note: A zero VertexCount is rejected: the builder is left uninitialized,
     !      and Initialized reports which way it went.
-    pure module subroutine FortranNewGraphSupportBuilder(Builder, VertexCount)
+    module subroutine FortranNewGraphSupportBuilder(Builder, VertexCount)
       class(GraphSupportBuilder), intent(inout) :: Builder
       integer(C_SIZE_T),          intent(in)    :: VertexCount
     end subroutine FortranNewGraphSupportBuilder
@@ -225,13 +225,13 @@ module GraphUtilities
 
   !< Frees the graph and leaves the support uninitialized.
   interface
-    pure module subroutine FortranFreeGraphSupport(Support)
+    module subroutine FortranFreeGraphSupport(Support)
       class(GraphSupport), intent(inout) :: Support
     end subroutine FortranFreeGraphSupport
   end interface
 
   interface
-    pure module subroutine FortranFreeGraphSupport_Final(Support)
+    module subroutine FortranFreeGraphSupport_Final(Support)
       type(GraphSupport), intent(inout) :: Support
     end subroutine FortranFreeGraphSupport_Final
   end interface
@@ -246,7 +246,7 @@ module GraphUtilities
     !      the two may be changed and freed in either order.
     !Note: The support is left uninitialized when the builder is not
     !      initialized or the allocation fails.
-    pure module subroutine FortranNewGraphSupport(Support, Builder)
+    module subroutine FortranNewGraphSupport(Support, Builder)
       class(GraphSupport),        intent(inout) :: Support
       class(GraphSupportBuilder), intent(in)    :: Builder
     end subroutine FortranNewGraphSupport
@@ -265,7 +265,7 @@ module GraphUtilities
     !Note: Transpose is left uninitialized when Support is not initialized or
     !      the allocation fails.
     !Note: Transpose being the same variable as Support is a no-op.
-    pure module subroutine GraphSupportTranspose(Transpose, Support)
+    module subroutine GraphSupportTranspose(Transpose, Support)
       class(GraphSupport), intent(inout) :: Transpose
       class(GraphSupport), intent(in)    :: Support
     end subroutine GraphSupportTranspose
@@ -455,13 +455,13 @@ module GraphUtilities
 
   !< Frees the workspace and leaves it uninitialized.
   interface
-    pure module subroutine FortranFreeGraphWorkspace(Workspace)
+    module subroutine FortranFreeGraphWorkspace(Workspace)
       class(GraphWorkspace), intent(inout) :: Workspace
     end subroutine FortranFreeGraphWorkspace
   end interface
 
   interface
-    pure module subroutine FortranFreeGraphWorkspace_Final(Workspace)
+    module subroutine FortranFreeGraphWorkspace_Final(Workspace)
       type(GraphWorkspace), intent(inout) :: Workspace
     end subroutine FortranFreeGraphWorkspace_Final
   end interface
@@ -476,7 +476,7 @@ module GraphUtilities
     !Note: A workspace wider than the graph it is paired with is accepted, and
     !      the entries at or beyond the vertex count of that graph are neither
     !      read nor written.
-    pure module subroutine FortranNewGraphWorkspace(Workspace, VertexCount)
+    module subroutine FortranNewGraphWorkspace(Workspace, VertexCount)
       class(GraphWorkspace), intent(inout) :: Workspace
       integer(C_SIZE_T),     intent(in)    :: VertexCount
     end subroutine FortranNewGraphWorkspace
@@ -640,6 +640,8 @@ module GraphUtilities
     !      which the next computation overwrites.
     !Note: Several shortest paths may be optimal, and a tie between two
     !      meetings of equal length keeps the one the searches reached first.
+    !Note: Source and Target may name the same vertex: the path is that vertex,
+    !      the distance is zero, and both trees are rooted there.
     !Note: The outputs are assigned only when the function returns .TRUE., and
     !      ShortestPath must hold one entry per vertex of the graph: a shorter
     !      buffer is a rejection that writes nothing; an unreachable Target is a

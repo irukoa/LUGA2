@@ -1,5 +1,5 @@
-#ifndef MAC_C_Interfaces_H
-#define MAC_C_Interfaces_H
+#ifndef LUGA2_MAC_C_Interfaces_H
+#define LUGA2_MAC_C_Interfaces_H
 
 #include "src/MAC/MultidimensionalArrayContainers.M90"
 
@@ -9,7 +9,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     subroutine FreeMAC(OpaqueHandle) &
-      bind(C, name="FreeMAC")
+      bind(C, name="LUGA2_FreeMAC")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
     end subroutine FreeMAC
@@ -17,7 +17,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     function NewMAC(Rank, Shape, Layout) result(OpaqueHandle) &
-      bind(C, name="NewMAC")
+      bind(C, name="LUGA2_NewMAC")
       import C_SIZE_T, C_PTR, MACLayout
       integer(C_SIZE_T),  intent(in), value :: Rank
       integer(C_SIZE_T),  intent(in)        :: Shape(Rank)
@@ -29,7 +29,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure function MACGetRank(OpaqueHandle) result(Rank) &
-      bind(C, name="MACGetRank")
+      bind(C, name="LUGA2_MACGetRank")
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -39,7 +39,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure function MACGetShape(OpaqueHandle) result(Shape) &
-      bind(C, name="MACGetShape")
+      bind(C, name="LUGA2_MACGetShape")
       import C_PTR
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -49,7 +49,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure function MACGetElementCount(OpaqueHandle) result(ElementCount) &
-      bind(C, name="MACGetElementCount")
+      bind(C, name="LUGA2_MACGetElementCount")
       import C_PTR, C_SIZE_T
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -59,7 +59,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure function MACGetLayout(OpaqueHandle) result(Layout) &
-      bind(C, name="MACGetLayout")
+      bind(C, name="LUGA2_MACGetLayout")
       import C_PTR, MACLayout
       type(C_PTR), intent(in), value :: OpaqueHandle
 
@@ -69,7 +69,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure subroutine MACFlatToMultidimensional(OpaqueHandle, Rank, FlatIndex, MultidimensionalIndex) &
-      bind(C, name="MACFlatToMultidimensional")
+      bind(C, name="LUGA2_MACFlatToMultidimensional")
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: Rank
@@ -80,7 +80,7 @@ submodule (MultidimensionalArrayContainers) MAC_C_Interfaces
 
   interface
     pure subroutine MACMultidimensionalToFlat(OpaqueHandle, Rank, MultidimensionalIndex, FlatIndex) &
-      bind(C, name="MACMultidimensionalToFlat")
+      bind(C, name="LUGA2_MACMultidimensionalToFlat")
       import C_PTR, C_SIZE_T
       type(C_PTR),       intent(in), value :: OpaqueHandle
       integer(C_SIZE_T), intent(in), value :: Rank

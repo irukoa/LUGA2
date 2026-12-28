@@ -1,32 +1,40 @@
-#ifndef PriorityQueues_H
-#define PriorityQueues_H
+#ifndef LUGA2_PriorityQueues_H
+#define LUGA2_PriorityQueues_H
 
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef struct IndexedMinBinaryHeap IndexedMinBinaryHeap;
+typedef struct LUGA2_IndexedMinBinaryHeap LUGA2_IndexedMinBinaryHeap;
 
-void FreeIndexedMinBinaryHeap(IndexedMinBinaryHeap **HeapInstanceReference);
+void LUGA2_FreeIndexedMinBinaryHeap(
+    LUGA2_IndexedMinBinaryHeap **HeapInstanceReference);
 
-IndexedMinBinaryHeap *NewIndexedMinBinaryHeap(const size_t Capacity);
+LUGA2_IndexedMinBinaryHeap *
+LUGA2_NewIndexedMinBinaryHeap(const size_t Capacity);
 
-void IndexedMinBinaryHeapInitialize(IndexedMinBinaryHeap *HeapInstance);
+void LUGA2_IndexedMinBinaryHeapInitialize(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance);
 
-bool IndexedMinBinaryHeapIsEmpty(const IndexedMinBinaryHeap *HeapInstance);
+bool LUGA2_IndexedMinBinaryHeapIsEmpty(
+    const LUGA2_IndexedMinBinaryHeap *HeapInstance);
 
-bool IndexedMinBinaryHeapContains(const IndexedMinBinaryHeap *HeapInstance,
-                                  const size_t                Element);
+bool LUGA2_IndexedMinBinaryHeapContains(
+    const LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    const size_t                      Element);
 
-bool IndexedMinBinaryHeapDecreaseKey(IndexedMinBinaryHeap *HeapInstance,
-                                     const size_t          Element,
-                                     const double          NewPriority);
+bool LUGA2_IndexedMinBinaryHeapDecreaseKey(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    const size_t                Element,
+    const double                NewPriority);
 
-bool IndexedMinBinaryHeapExtractMinimum(IndexedMinBinaryHeap *HeapInstance,
-                                        size_t               *Element,
-                                        double               *Priority);
+bool LUGA2_IndexedMinBinaryHeapExtractMinimum(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    size_t                     *Element,
+    double                     *Priority);
 
-bool IndexedMinBinaryHeapPeekMinimum(IndexedMinBinaryHeap *HeapInstance,
-                                     size_t               *Element,
-                                     double               *Priority);
+bool LUGA2_IndexedMinBinaryHeapPeekMinimum(
+    LUGA2_IndexedMinBinaryHeap *HeapInstance,
+    size_t                     *Element,
+    double                     *Priority);
 
 #endif

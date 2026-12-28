@@ -519,8 +519,8 @@ TEST(FOAOneDimensionalNominal) {
   const double Tolerance     = (double)1.0E-9;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, QuadraticObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, QuadraticObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(!isnan(Root[0]));
@@ -538,8 +538,8 @@ TEST(FOAMultidimensionalSegmentNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(2, A, B, SumObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(2, A, B, SumObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(Converged);
 
   // The first midpoint is (2, 3), where the objective vanishes exactly.
@@ -555,11 +555,11 @@ TEST(FOAReversedPivotNominal) {
   const double Tolerance     = (double)1.0E-9;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
-                                   Tolerance, Fwd, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
+                                         Tolerance, Fwd, NULL);
   ASSERT(Converged);
-  Converged = BisectionRootFinding(1, B, A, LineObjective, MaxIterations,
-                                   Tolerance, Bwd, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, B, A, LineObjective, MaxIterations,
+                                         Tolerance, Bwd, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Fwd[0] - (double)2.0) <= (double)1.0E-9);
@@ -575,8 +575,8 @@ TEST(FOAContextForwardingNominal) {
   double       Constant      = (double)9.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, OffsetObjective, MaxIterations,
-                                   Tolerance, Root, &Constant);
+  Converged = LUGA2_BisectionRootFinding(
+      1, A, B, OffsetObjective, MaxIterations, Tolerance, Root, &Constant);
   ASSERT(Converged);
 
   // The zero of x^2 - 9 on [0, 5] is 3, not the zero of x^2 - 1.
@@ -592,8 +592,8 @@ TEST(FOANullContextNominal) {
 
   ObservedNullContext = false;
 
-  Converged = BisectionRootFinding(1, A, B, NullContextObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, NullContextObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(ObservedNullContext);
@@ -611,8 +611,8 @@ TEST(FOACallbackProtocolNominal) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 5);
@@ -632,8 +632,8 @@ TEST(FOASquareOneDimensionalNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, SquareObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, SquareObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)1.0) <= 1.0E-12);
@@ -649,8 +649,8 @@ TEST(FOABowlMultidimensionalNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(2, A, B, BowlObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      2, A, B, BowlObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)2.0) <= 1.0E-12);
@@ -666,11 +666,11 @@ TEST(FOAReversedPivotMinimizationNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(2, A, B, BowlObjective, MaxIterations,
-                                        Tolerance, ForwardMinimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      2, A, B, BowlObjective, MaxIterations, Tolerance, ForwardMinimum, NULL);
   ASSERT(Converged);
-  Converged = GoldenSectionMinimization(2, B, A, BowlObjective, MaxIterations,
-                                        Tolerance, BackwardMinimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      2, B, A, BowlObjective, MaxIterations, Tolerance, BackwardMinimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(ForwardMinimum[0] - (double)2.0) <= 1.0E-12);
@@ -687,8 +687,8 @@ TEST(FOAMinimumContextForwardingNominal) {
   const double Tolerance     = (double)1.0E-12;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, TargetObjective, MaxIterations,
-                                        Tolerance, Minimum, &Target);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, TargetObjective, MaxIterations, Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)3.0) <= 1.0E-12);
@@ -703,7 +703,7 @@ TEST(FOAMinimumNullContextNominal) {
 
   ObservedNullContext = false;
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, NullContextObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -721,7 +721,7 @@ TEST(FOAMinimumCallbackProtocolNominal) {
 
   ResetRecording();
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -741,8 +741,8 @@ TEST(FOABrentRootOneDimensionalNominal) {
   const double Tolerance     = (double)1.0E-9;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, QuadraticObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, QuadraticObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(!isnan(Root[0]));
@@ -761,8 +761,8 @@ TEST(FOABrentRootMultidimensionalSegmentNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentRootFinding(2, A, B, SumObjective, MaxIterations, Tolerance,
-                               Root, NULL);
+  Converged = LUGA2_BrentRootFinding(2, A, B, SumObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -777,11 +777,11 @@ TEST(FOABrentRootReversedPivotNominal) {
   const double Tolerance     = (double)1.0E-9;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, LineObjective, MaxIterations, Tolerance,
-                               Fwd, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, LineObjective, MaxIterations,
+                                     Tolerance, Fwd, NULL);
   ASSERT(Converged);
-  Converged = BrentRootFinding(1, B, A, LineObjective, MaxIterations, Tolerance,
-                               Bwd, NULL);
+  Converged = LUGA2_BrentRootFinding(1, B, A, LineObjective, MaxIterations,
+                                     Tolerance, Bwd, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Fwd[0] - (double)2.0) <= (double)1.0E-9);
@@ -797,8 +797,8 @@ TEST(FOABrentRootContextForwardingNominal) {
   double       Constant      = (double)9.0;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, OffsetObjective, MaxIterations,
-                               Tolerance, Root, &Constant);
+  Converged = LUGA2_BrentRootFinding(1, A, B, OffsetObjective, MaxIterations,
+                                     Tolerance, Root, &Constant);
   ASSERT(Converged);
 
   // The zero of x^2 - 9 on [0, 5] is 3, not the zero of x^2 - 1.
@@ -813,8 +813,8 @@ TEST(FOABrentMinimumSquareNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, SquareObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, SquareObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(!isnan(Minimum[0]));
@@ -831,8 +831,8 @@ TEST(FOABrentMinimumBowlNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(2, A, B, BowlObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(2, A, B, BowlObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)2.0) <= 1.0E-12);
@@ -846,11 +846,11 @@ TEST(FOABrentMinimumReversedPivotNominal) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, SquareObjective, MaxIterations,
-                                Tolerance, Fwd, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, SquareObjective, MaxIterations,
+                                      Tolerance, Fwd, NULL);
   ASSERT(Converged);
-  Converged = BrentMinimization(1, B, A, SquareObjective, MaxIterations,
-                                Tolerance, Bwd, NULL);
+  Converged = LUGA2_BrentMinimization(1, B, A, SquareObjective, MaxIterations,
+                                      Tolerance, Bwd, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Fwd[0] - (double)1.0) <= 1.0E-12);
@@ -865,8 +865,8 @@ TEST(FOABrentMinimumContextForwardingNominal) {
   const double Tolerance     = (double)1.0E-12;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, TargetObjective, MaxIterations,
-                                Tolerance, Minimum, &Target);
+  Converged = LUGA2_BrentMinimization(1, A, B, TargetObjective, MaxIterations,
+                                      Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)3.0) <= (double)1.0E-12);
@@ -884,9 +884,9 @@ TEST(FOAPowellBowlMultidimensionalNominal) {
   const size_t MinimizerMaxIterations = 200;
   bool         Converged;
 
-  Converged = PowellMinimization(2, A, B, BowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, BowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Result[0] - (double)2.0) <= (double)1.0E-10);
@@ -905,9 +905,9 @@ TEST(FOAPowellBrentMinimizerNominal) {
   const size_t MinimizerMaxIterations = 200;
   bool         Converged;
 
-  Converged = PowellMinimization(2, A, B, BowlObjective, MaxIterations,
-                                 Tolerance, BrentMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(2, A, B, BowlObjective, MaxIterations,
+                                       Tolerance, LUGA2_BrentMinimization,
+                                       MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Result[0] - (double)2.0) <= (double)1.0E-12);
@@ -928,9 +928,9 @@ TEST(FOAPowellClippedExtrapolationNominal) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(BowlEvaluations > 0);
@@ -952,8 +952,8 @@ TEST(FOAMadsBowlMultidimensionalNominal) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(BowlEvaluations > 0);
@@ -977,9 +977,9 @@ TEST(FOAPowellFiveDimensionalNominal) {
   const size_t MinimizerMaxIterations = 400;
   bool         Converged;
 
-  Converged = PowellMinimization(5, A, B, CoupledBowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      5, A, B, CoupledBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Result[0] - (double)1.0) <= (double)1.0E-10);
@@ -1004,8 +1004,8 @@ TEST(FOAMadsFiveDimensionalNominal) {
   const double Tolerance     = (double)1.0E-12;
   bool         Converged;
 
-  Converged = MadsMinimization(5, A, B, CoupledBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(5, A, B, CoupledBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Result[0] - (double)1.0) <= (double)1.0E-10);
@@ -1056,8 +1056,8 @@ TEST(FOAMinimumAtPivotEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, TargetObjective, MaxIterations,
-                                        Tolerance, Minimum, &Target);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, TargetObjective, MaxIterations, Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(Minimum[0] >= (double)2.0);
@@ -1068,8 +1068,8 @@ TEST(FOAMinimumAtPivotEdgeCase) {
   B[0]   = (double)3.0;
   Target = (double)3.0;
 
-  Converged = GoldenSectionMinimization(1, A, B, TargetObjective, MaxIterations,
-                                        Tolerance, Minimum, &Target);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, TargetObjective, MaxIterations, Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(Minimum[0] <= (double)3.0);
@@ -1084,8 +1084,8 @@ TEST(FOAToleranceNotResidualEdgeCase) {
   const double Tolerance     = (double)1.0E-3;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, SteepObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, SteepObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)0.7) <= (double)1.0E-3);
@@ -1100,8 +1100,8 @@ TEST(FOAMinimumIterationCapAccuracyEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, SquareObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, SquareObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(fabs(Minimum[0] - (double)1.0) <= 0.0082);
@@ -1111,7 +1111,7 @@ TEST(FOAMinimumIterationCapAccuracyEdgeCase) {
   B[0] = (double)4.0;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1127,8 +1127,8 @@ TEST(FOAExtremePivotEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, AbsObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, AbsObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(!isnan(Minimum[0]));
@@ -1147,8 +1147,8 @@ TEST(FOAMinimumOverflowEdgeCase) {
 
   feclearexcept(FE_OVERFLOW);
 
-  Converged = GoldenSectionMinimization(1, A, B, AbsObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, AbsObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fetestexcept(FE_OVERFLOW) == 0);
@@ -1171,7 +1171,7 @@ TEST(FOAMinimumHugeBracketEdgeCase) {
   ResetRecording();
   feclearexcept(FE_OVERFLOW);
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordedVObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1191,14 +1191,14 @@ TEST(FOABisectionInfiniteValueEdgeCase) {
 
   feclearexcept(FE_INVALID);
 
-  Converged = BisectionRootFinding(1, A, B, InfiniteStepObjective,
-                                   MaxIterations, Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, InfiniteStepObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
   ASSERT(!isnan(Root[0]));
   ASSERT(fabs(Root[0] - (double)2.0) <= 1.0E-12);
 
-  Converged = BrentRootFinding(1, A, B, InfiniteStepObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, InfiniteStepObjective,
+                                     MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
   ASSERT(!isnan(Root[0]));
   ASSERT(fabs(Root[0] - (double)2.0) <= 1.0E-12);
@@ -1217,8 +1217,8 @@ TEST(FOABisectionInfiniteToleranceEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -1236,7 +1236,7 @@ TEST(FOAGoldenSectionInfiniteToleranceEdgeCase) {
 
   ResetRecording();
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1256,8 +1256,8 @@ TEST(FOARootOverflowEdgeCase) {
 
   feclearexcept(FE_OVERFLOW);
 
-  Converged = BisectionRootFinding(1, A, B, TargetLineObjective, MaxIterations,
-                                   Tolerance, Root, &Target);
+  Converged = LUGA2_BisectionRootFinding(
+      1, A, B, TargetLineObjective, MaxIterations, Tolerance, Root, &Target);
   ASSERT(Converged);
 
   ASSERT(fetestexcept(FE_OVERFLOW) == 0);
@@ -1275,7 +1275,7 @@ TEST(FOAMinimumCollapsedBracketEdgeCase) {
 
   ResetRecording();
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, ConstantObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1292,7 +1292,7 @@ TEST(FOANonUnimodalEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, DeceptiveObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1311,7 +1311,7 @@ TEST(FOAToleranceCoversSegmentEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, (double)4.0, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1322,7 +1322,7 @@ TEST(FOAToleranceCoversSegmentEdgeCase) {
   // points are evaluated, and one more after the width of the bracket has
   // fallen to 2.472, which leaves the midpoint of [0, 0.618] of the segment.
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, (double)3.9, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1339,7 +1339,7 @@ TEST(FOAFlatObjectiveEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, ConstantObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
@@ -1355,7 +1355,7 @@ TEST(FOAMinimumNaNAtStartEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, AlwaysNaNObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1371,8 +1371,8 @@ TEST(FOANaNEncounteredEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, NaNObjective, MaxIterations,
-                                        Tolerance, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, NaNObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1391,8 +1391,8 @@ TEST(FOAMinimumNaNInsideLoopEdgeCase) {
   // first, and the new point lies below the edge at 1.
   ResetRecording();
   Converged =
-      GoldenSectionMinimization(1, A, B, RecordingLowEdgeNaNObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+      LUGA2_GoldenSectionMinimization(1, A, B, RecordingLowEdgeNaNObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1402,8 +1402,8 @@ TEST(FOAMinimumNaNInsideLoopEdgeCase) {
   // first, and the new point lies above the edge at 2.7.
   ResetRecording();
   Converged =
-      GoldenSectionMinimization(1, A, B, RecordingPartialNaNObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+      LUGA2_GoldenSectionMinimization(1, A, B, RecordingPartialNaNObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1419,8 +1419,8 @@ TEST(FOAExactZeroAtPivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -1431,8 +1431,8 @@ TEST(FOAExactZeroAtPivotEdgeCase) {
   B[0] = (double)2.0;
 
   ResetRecording();
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -1447,8 +1447,8 @@ TEST(FOAExactZeroAtMidpointEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -1463,8 +1463,8 @@ TEST(FOACollapsedBracketEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, UlpStepObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, UlpStepObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(Converged);
 
   // The midpoint of the two ends rounds back to the left one: the bracket
@@ -1481,8 +1481,8 @@ TEST(FOAIterationCapAccuracyEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(Root[0] == (double)2.1875);
@@ -1497,8 +1497,8 @@ TEST(FOASignOnlyObjectiveEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, StepObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, StepObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Root[0] - (double)2.0) <= DBL_EPSILON);
@@ -1513,11 +1513,11 @@ TEST(FOAScaledSignObjectiveEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, HugeStepObjective, MaxIterations,
-                                   Tolerance, Huge, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, HugeStepObjective,
+                                         MaxIterations, Tolerance, Huge, NULL);
   ASSERT(Converged);
-  Converged = BisectionRootFinding(1, A, B, TinyStepObjective, MaxIterations,
-                                   Tolerance, Tiny, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, TinyStepObjective,
+                                         MaxIterations, Tolerance, Tiny, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Huge[0] - (double)2.0) <= (double)1.0E-12);
@@ -1534,14 +1534,14 @@ TEST(FOANaNObjectiveEdgeCase) {
   bool         Converged;
 
   // NaN at a pivot.
-  Converged = BisectionRootFinding(1, A, B, NaNObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, NaNObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
   // NaN at a midpoint.
-  Converged = BisectionRootFinding(1, Low, High, GapNaNObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, Low, High, GapNaNObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 }
@@ -1560,8 +1560,8 @@ TEST(FOAOverlappingRootEdgeCase) {
   ResetRecording();
 
   // Root aliases the left pivot, whose value the fill turns into NaN.
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, A, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, A, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(A[0]));
@@ -1573,8 +1573,8 @@ TEST(FOAOverlappingRootEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, B, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, B, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(B[0]));
@@ -1588,8 +1588,8 @@ TEST(FOANaNPivotEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, LineObjective, MaxIterations,
+                                         Tolerance, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Root[0]));
@@ -1604,8 +1604,8 @@ TEST(FOAInfinitePivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1616,8 +1616,8 @@ TEST(FOAInfinitePivotEdgeCase) {
   B[0] = (double)INFINITY;
 
   ResetRecording();
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   Tolerance, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, Tolerance, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1632,13 +1632,13 @@ TEST(FOAUnbracketedPivotEdgeCase) {
   const size_t MaxIterations = 100;
   bool         Converged;
 
-  Converged = BisectionRootFinding(1, A, B, QuadraticObjective, MaxIterations,
-                                   0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, QuadraticObjective,
+                                         MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
-  Converged = BisectionRootFinding(1, Low, High, ConstantObjective,
-                                   MaxIterations, 0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, Low, High, ConstantObjective,
+                                         MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 }
@@ -1652,8 +1652,8 @@ TEST(FOANegativeToleranceEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   (double)-1.0E-6, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(
+      1, A, B, RecordingObjective, MaxIterations, (double)-1.0E-6, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1668,8 +1668,8 @@ TEST(FOANaNToleranceEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   (double)NAN, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(
+      1, A, B, RecordingObjective, MaxIterations, (double)NAN, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1683,8 +1683,8 @@ TEST(FOAZeroIterationsEdgeCase) {
 
   ResetRecording();
 
-  Converged =
-      BisectionRootFinding(1, A, B, RecordingObjective, 0, 0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective, 0, 0.0,
+                                         Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1699,7 +1699,8 @@ TEST(FOAEmptySpaceEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(0, NULL, NULL, NULL, 100, 0.0, Root, NULL);
+  Converged =
+      LUGA2_BisectionRootFinding(0, NULL, NULL, NULL, 100, 0.0, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1718,17 +1719,17 @@ TEST(FOAWrappedDimensionEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding((size_t)-1, NULL, NULL, RecordingObjective,
-                                   100, 0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(
+      (size_t)-1, NULL, NULL, RecordingObjective, 100, 0.0, Root, NULL);
   ASSERT(Converged);
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       (size_t)-1, NULL, NULL, RecordingObjective, 100, 0.0, Minimum, NULL);
   ASSERT(Converged);
-  Converged = BrentRootFinding((size_t)-1, NULL, NULL, RecordingObjective, 100,
-                               0.0, Root, NULL);
+  Converged = LUGA2_BrentRootFinding((size_t)-1, NULL, NULL, RecordingObjective,
+                                     100, 0.0, Root, NULL);
   ASSERT(Converged);
-  Converged = BrentMinimization((size_t)-1, NULL, NULL, RecordingObjective, 100,
-                                0.0, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(
+      (size_t)-1, NULL, NULL, RecordingObjective, 100, 0.0, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1747,17 +1748,17 @@ TEST(FOAWrappedIterationsEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, Wrapped, 0.0,
-                                   Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective, Wrapped,
+                                         0.0, Root, NULL);
   ASSERT(!Converged);
-  Converged = GoldenSectionMinimization(1, A, B, RecordingObjective, Wrapped,
-                                        0.0, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(1, A, B, RecordingObjective,
+                                              Wrapped, 0.0, Minimum, NULL);
   ASSERT(!Converged);
-  Converged =
-      BrentRootFinding(1, A, B, RecordingObjective, Wrapped, 0.0, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, Wrapped, 0.0,
+                                     Root, NULL);
   ASSERT(!Converged);
-  Converged = BrentMinimization(1, A, B, RecordingObjective, Wrapped, 0.0,
-                                Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective, Wrapped, 0.0,
+                                      Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1774,13 +1775,13 @@ TEST(FOANullPivotEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, NULL, B, RecordingObjective,
-                                   MaxIterations, 0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, NULL, B, RecordingObjective,
+                                         MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
-  Converged = BisectionRootFinding(1, A, NULL, RecordingObjective,
-                                   MaxIterations, 0.0, Root, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, NULL, RecordingObjective,
+                                         MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
@@ -1794,7 +1795,7 @@ TEST(FOANullObjectiveEdgeCase) {
   bool         Converged;
 
   Converged =
-      BisectionRootFinding(1, A, B, NULL, MaxIterations, 0.0, Root, NULL);
+      LUGA2_BisectionRootFinding(1, A, B, NULL, MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Root[0]));
@@ -1808,8 +1809,8 @@ TEST(FOANullRootEdgeCase) {
 
   ResetRecording();
 
-  Converged = BisectionRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                                   0.0, NULL, NULL);
+  Converged = LUGA2_BisectionRootFinding(1, A, B, RecordingObjective,
+                                         MaxIterations, 0.0, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1822,8 +1823,8 @@ TEST(FOAMinimumOverlappingBufferEdgeCase) {
   const size_t MaxIterations = 200;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, SquareObjective, MaxIterations,
-                                        (double)0.0, A, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, SquareObjective, MaxIterations, (double)0.0, A, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(A[0]));
@@ -1838,7 +1839,7 @@ TEST(FOAMinimumNaNPivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1855,7 +1856,7 @@ TEST(FOAMinimumInfinitePivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1867,7 +1868,7 @@ TEST(FOAMinimumInfinitePivotEdgeCase) {
   B[0] = (double)INFINITY;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1882,7 +1883,7 @@ TEST(FOAMinimumNegativeToleranceEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, (double)-1.0, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1897,7 +1898,7 @@ TEST(FOAMinimumNaNToleranceEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(
+  Converged = LUGA2_GoldenSectionMinimization(
       1, A, B, RecordingObjective, MaxIterations, (double)NAN, Minimum, NULL);
   ASSERT(!Converged);
 
@@ -1911,8 +1912,8 @@ TEST(FOAMinimumZeroIterationsEdgeCase) {
   bool   Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(1, A, B, RecordingObjective, 0,
-                                        (double)0.0, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(1, A, B, RecordingObjective, 0,
+                                              (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1924,8 +1925,8 @@ TEST(FOAMinimumEmptySpaceEdgeCase) {
   ResetRecording();
   bool Converged;
 
-  Converged = GoldenSectionMinimization(0, NULL, NULL, RecordingObjective, 100,
-                                        (double)0.0, NULL, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(0, NULL, NULL, RecordingObjective,
+                                              100, (double)0.0, NULL, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1938,17 +1939,17 @@ TEST(FOAMinimumNullPivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged =
-      GoldenSectionMinimization(1, NULL, B, RecordingObjective, MaxIterations,
-                                (double)0.0, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(1, NULL, B, RecordingObjective,
+                                              MaxIterations, (double)0.0,
+                                              Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged =
-      GoldenSectionMinimization(1, A, NULL, RecordingObjective, MaxIterations,
-                                (double)0.0, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(1, A, NULL, RecordingObjective,
+                                              MaxIterations, (double)0.0,
+                                              Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1961,8 +1962,8 @@ TEST(FOAMinimumNullObjectiveEdgeCase) {
   const size_t MaxIterations = 100;
   bool         Converged;
 
-  Converged = GoldenSectionMinimization(1, A, B, NULL, MaxIterations,
-                                        (double)0.0, Minimum, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(1, A, B, NULL, MaxIterations,
+                                              (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -1975,8 +1976,8 @@ TEST(FOAMinimumNullResultEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = GoldenSectionMinimization(1, A, B, RecordingObjective,
-                                        MaxIterations, (double)0.0, NULL, NULL);
+  Converged = LUGA2_GoldenSectionMinimization(
+      1, A, B, RecordingObjective, MaxIterations, (double)0.0, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
@@ -1993,8 +1994,8 @@ TEST(FOABrentRootSecantEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 3);
@@ -2014,8 +2015,8 @@ TEST(FOABrentRootExactZeroAtPivotEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -2027,8 +2028,8 @@ TEST(FOABrentRootExactZeroAtPivotEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == (double)2.0);
@@ -2043,8 +2044,8 @@ TEST(FOABrentRootSignOnlyEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, StepObjective, MaxIterations, Tolerance,
-                               Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, StepObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Root[0] - (double)2.0) <= (double)1.0E-12);
@@ -2059,8 +2060,8 @@ TEST(FOABrentRootCollapsedBracketEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, UlpStepObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, UlpStepObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(Converged);
 
   ASSERT(Root[0] == A[0] || Root[0] == B[0]);
@@ -2077,8 +2078,8 @@ TEST(FOABrentRootSpacingStepEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, OffsetObjective, MaxIterations,
-                               Tolerance, Root, &Offset);
+  Converged = LUGA2_BrentRootFinding(1, A, B, OffsetObjective, MaxIterations,
+                                     Tolerance, Root, &Offset);
   ASSERT(Converged);
 
   ASSERT(fabs(Root[0] - sqrt((double)2.0)) <=
@@ -2096,14 +2097,14 @@ TEST(FOABrentRootNaNObjectiveEdgeCase) {
   bool         Converged;
 
   // NaN at a pivot.
-  Converged = BrentRootFinding(1, A, B, NaNObjective, MaxIterations, Tolerance,
-                               Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, NaNObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
   // NaN at an interpolated point.
-  Converged = BrentRootFinding(1, Low, High, GapNaNObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, Low, High, GapNaNObjective,
+                                     MaxIterations, Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 }
@@ -2117,8 +2118,8 @@ TEST(FOABrentMinimumIterationCapAccuracyEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, DeceptiveObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, DeceptiveObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(Minimum[0] == (double)2.0);
@@ -2136,8 +2137,8 @@ TEST(FOABrentMinimumParabolicConvergenceEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingSquareObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingSquareObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount > (size_t)4);
@@ -2154,8 +2155,9 @@ TEST(FOABrentMinimumToleranceCoversSegmentEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingSquareObjective,
-                                MaxIterations, (double)4.0, Minimum, NULL);
+  Converged =
+      LUGA2_BrentMinimization(1, A, B, RecordingSquareObjective, MaxIterations,
+                              (double)4.0, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -2176,8 +2178,8 @@ TEST(FOABrentMinimumToleranceNudgeEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingSquareObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingSquareObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   // The midpoint and one estimate per iteration: the cap ends a search which
@@ -2200,16 +2202,16 @@ TEST(FOABrentMinimumToleranceExitEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingSquareObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingSquareObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   Count = RecordedCount;
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingSquareObjective, WideCap,
-                                Tolerance, Wide, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingSquareObjective,
+                                      WideCap, Tolerance, Wide, NULL);
   ASSERT(Converged);
 
   // The same evaluations for ten times the cap, and far fewer than the cap
@@ -2230,8 +2232,8 @@ TEST(FOABrentMinimumFlatObjectiveEdgeCase) {
   const double Tolerance     = (double)0.3;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, ConstantObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, ConstantObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   // The midpoint is a minimizer like every other point of the segment, so the
@@ -2250,8 +2252,8 @@ TEST(FOABrentMinimumAtPivotEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, TargetObjective, MaxIterations,
-                                Tolerance, Minimum, &Target);
+  Converged = LUGA2_BrentMinimization(1, A, B, TargetObjective, MaxIterations,
+                                      Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(Minimum[0] >= (double)2.0);
@@ -2262,8 +2264,8 @@ TEST(FOABrentMinimumAtPivotEdgeCase) {
   B[0]   = (double)3.0;
   Target = (double)3.0;
 
-  Converged = BrentMinimization(1, A, B, TargetObjective, MaxIterations,
-                                Tolerance, Minimum, &Target);
+  Converged = LUGA2_BrentMinimization(1, A, B, TargetObjective, MaxIterations,
+                                      Tolerance, Minimum, &Target);
   ASSERT(Converged);
 
   ASSERT(Minimum[0] <= (double)3.0);
@@ -2278,8 +2280,8 @@ TEST(FOABrentMinimumNonUnimodalEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, DeceptiveObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, DeceptiveObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fabs(Minimum[0] - (double)2.5) <= (double)1.0E-6);
@@ -2296,13 +2298,13 @@ TEST(FOABrentMinimumAsymmetricVEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, AsymmetricVObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, AsymmetricVObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(Converged);
   ASSERT(fabs(Minimum[0] - (double)0.8) <= (double)1.0E-12);
 
-  Converged = BrentMinimization(1, A, B, SlopedVObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, SlopedVObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
   ASSERT(fabs(Minimum[0] - (double)0.4) <= (double)1.0E-12);
 }
@@ -2317,8 +2319,8 @@ TEST(FOABrentMinimumToleranceResolutionEdgeCase) {
   const double Tolerance     = (double)1.0E-8;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, QuarterVObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, QuarterVObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
   ASSERT(fabs(Minimum[0] - (double)0.25) <= Tolerance);
 }
@@ -2333,8 +2335,8 @@ TEST(FOABrentMinimumExtremePivotEdgeCase) {
   const double Tolerance     = (double)0.0;
   bool         Converged;
 
-  Converged = BrentMinimization(1, A, B, AbsObjective, MaxIterations, Tolerance,
-                                Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, AbsObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(!isnan(Minimum[0]));
@@ -2353,8 +2355,8 @@ TEST(FOABrentMinimumOverflowEdgeCase) {
 
   feclearexcept(FE_OVERFLOW);
 
-  Converged = BrentMinimization(1, A, B, AbsObjective, MaxIterations, Tolerance,
-                                Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, AbsObjective, MaxIterations,
+                                      Tolerance, Minimum, NULL);
   ASSERT(Converged);
 
   ASSERT(fetestexcept(FE_OVERFLOW) == 0);
@@ -2372,8 +2374,8 @@ TEST(FOABrentMinimumNaNObjectiveEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, AlwaysNaNObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, AlwaysNaNObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -2392,8 +2394,8 @@ TEST(FOABrentMinimumNaNEncounteredEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingPartialNaNObjective,
-                                MaxIterations, Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingPartialNaNObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Minimum[0]));
@@ -2414,9 +2416,9 @@ TEST(FOAPowellCollapsedBoxEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(PointsOutsideBox == 0);
@@ -2442,9 +2444,9 @@ TEST(FOAPowellWideBoxEdgeCase) {
   WatchBox(A, B);
   feclearexcept(FE_INVALID);
 
-  Converged = PowellMinimization(2, A, B, WatchedRampObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedRampObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(PointsOutsideBox == 0);
@@ -2472,8 +2474,8 @@ TEST(FOAMadsCollapsedBoxEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(BowlEvaluations == 1);
@@ -2543,8 +2545,8 @@ TEST(FOABrentOverlappingBufferEdgeCase) {
   ResetRecording();
 
   // The root aliases the left pivot, whose value the fill turns into NaN.
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, A, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, A, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(A[0]));
@@ -2556,8 +2558,8 @@ TEST(FOABrentOverlappingBufferEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, B, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, B, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(B[0]));
@@ -2569,8 +2571,8 @@ TEST(FOABrentOverlappingBufferEdgeCase) {
 
   ResetRecording();
 
-  Converged = BrentMinimization(1, A, B, RecordingObjective, MaxIterations,
-                                Tolerance, A, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective,
+                                      MaxIterations, Tolerance, A, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(A[0]));
@@ -2586,15 +2588,15 @@ TEST(FOABrentNonFinitePivotEdgeCase) {
   bool         Converged;
 
   ResetRecording();
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(RecordedCount == 0);
   ASSERT(isnan(Root[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(RecordedCount == 0);
   ASSERT(isnan(Minimum[0]));
@@ -2604,15 +2606,15 @@ TEST(FOABrentNonFinitePivotEdgeCase) {
   B[0] = (double)INFINITY;
 
   ResetRecording();
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
-                               Tolerance, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, MaxIterations,
+                                     Tolerance, Root, NULL);
   ASSERT(!Converged);
   ASSERT(RecordedCount == 0);
   ASSERT(isnan(Root[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, MaxIterations,
-                                Tolerance, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective,
+                                      MaxIterations, Tolerance, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(RecordedCount == 0);
   ASSERT(isnan(Minimum[0]));
@@ -2626,13 +2628,13 @@ TEST(FOABrentRootUnbracketedPivotEdgeCase) {
   const size_t MaxIterations = 100;
   bool         Converged;
 
-  Converged = BrentRootFinding(1, A, B, QuadraticObjective, MaxIterations, 0.0,
-                               Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, QuadraticObjective, MaxIterations,
+                                     0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
-  Converged = BrentRootFinding(1, Low, High, ConstantObjective, MaxIterations,
-                               0.0, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, Low, High, ConstantObjective,
+                                     MaxIterations, 0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 }
@@ -2646,51 +2648,52 @@ TEST(FOABrentRootRejectionEdgeCase) {
   bool   Converged;
 
   ResetRecording();
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, 100,
-                               (double)-1.0E-6, Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, 100,
+                                     (double)-1.0E-6, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
   ResetRecording();
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, 100, (double)NAN,
-                               Root, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, 100,
+                                     (double)NAN, Root, NULL);
+  ASSERT(!Converged);
+  ASSERT(isnan(Root[0]));
+
+  ResetRecording();
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, 0,
+                                     (double)0.0, Root, NULL);
+  ASSERT(!Converged);
+  ASSERT(isnan(Root[0]));
+
+  ResetRecording();
+  Converged = LUGA2_BrentRootFinding(1, NULL, B, RecordingObjective, 100,
+                                     (double)0.0, Root, NULL);
+  ASSERT(!Converged);
+  ASSERT(isnan(Root[0]));
+
+  ResetRecording();
+  Converged = LUGA2_BrentRootFinding(1, A, NULL, RecordingObjective, 100,
+                                     (double)0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
   ResetRecording();
   Converged =
-      BrentRootFinding(1, A, B, RecordingObjective, 0, (double)0.0, Root, NULL);
+      LUGA2_BrentRootFinding(1, A, B, NULL, 100, (double)0.0, Root, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Root[0]));
 
   ResetRecording();
-  Converged = BrentRootFinding(1, NULL, B, RecordingObjective, 100, (double)0.0,
-                               Root, NULL);
-  ASSERT(!Converged);
-  ASSERT(isnan(Root[0]));
-
-  ResetRecording();
-  Converged = BrentRootFinding(1, A, NULL, RecordingObjective, 100, (double)0.0,
-                               Root, NULL);
-  ASSERT(!Converged);
-  ASSERT(isnan(Root[0]));
-
-  ResetRecording();
-  Converged = BrentRootFinding(1, A, B, NULL, 100, (double)0.0, Root, NULL);
-  ASSERT(!Converged);
-  ASSERT(isnan(Root[0]));
-
-  ResetRecording();
-  Converged = BrentRootFinding(1, A, B, RecordingObjective, 100, (double)0.0,
-                               NULL, NULL);
+  Converged = LUGA2_BrentRootFinding(1, A, B, RecordingObjective, 100,
+                                     (double)0.0, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
 
   // An empty space has no component to write: the caller buffer is untouched.
   ResetRecording();
-  Converged =
-      BrentRootFinding(0, NULL, NULL, NULL, 100, (double)0.0, Result, NULL);
+  Converged = LUGA2_BrentRootFinding(0, NULL, NULL, NULL, 100, (double)0.0,
+                                     Result, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -2705,51 +2708,52 @@ TEST(FOABrentMinimumRejectionEdgeCase) {
   bool   Converged;
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, 100,
-                                (double)-1.0E-6, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective, 100,
+                                      (double)-1.0E-6, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, 100, (double)NAN,
-                                Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective, 100,
+                                      (double)NAN, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, 0, (double)0.0,
-                                Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective, 0,
+                                      (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, NULL, B, RecordingObjective, 100,
-                                (double)0.0, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, NULL, B, RecordingObjective, 100,
+                                      (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, NULL, RecordingObjective, 100,
-                                (double)0.0, Minimum, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, NULL, RecordingObjective, 100,
+                                      (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, NULL, 100, (double)0.0, Minimum, NULL);
+  Converged =
+      LUGA2_BrentMinimization(1, A, B, NULL, 100, (double)0.0, Minimum, NULL);
   ASSERT(!Converged);
   ASSERT(isnan(Minimum[0]));
 
   ResetRecording();
-  Converged = BrentMinimization(1, A, B, RecordingObjective, 100, (double)0.0,
-                                NULL, NULL);
+  Converged = LUGA2_BrentMinimization(1, A, B, RecordingObjective, 100,
+                                      (double)0.0, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(RecordedCount == 0);
 
   // An empty space has no component to write: the caller buffer is untouched.
   ResetRecording();
-  Converged =
-      BrentMinimization(0, NULL, NULL, NULL, 100, (double)0.0, Result, NULL);
+  Converged = LUGA2_BrentMinimization(0, NULL, NULL, NULL, 100, (double)0.0,
+                                      Result, NULL);
   ASSERT(Converged);
 
   ASSERT(RecordedCount == 0);
@@ -2769,17 +2773,17 @@ TEST(FOAPowellNullBoundEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization(
+  Converged = LUGA2_PowellMinimization(
       2, NULL, B, WatchedBowlObjective, MaxIterations, Tolerance,
-      GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(!Converged);
   ASSERT(BowlEvaluations == 0);
   ASSERT(isnan(Result[0]));
   ASSERT(isnan(Result[1]));
 
-  Converged = PowellMinimization(
+  Converged = LUGA2_PowellMinimization(
       2, A, NULL, WatchedBowlObjective, MaxIterations, Tolerance,
-      GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(!Converged);
   ASSERT(BowlEvaluations == 0);
   ASSERT(isnan(Result[0]));
@@ -2799,9 +2803,9 @@ TEST(FOAPowellNullMinimizerEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged =
-      PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                         Tolerance, NULL, MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(2, A, B, WatchedBowlObjective,
+                                       MaxIterations, Tolerance, NULL,
+                                       MinimizerMaxIterations, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2820,9 +2824,9 @@ TEST(FOAPowellNullResultEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, NULL, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2841,9 +2845,9 @@ TEST(FOAPowellInvertedBoundsEdgeCase) {
 
   WatchBox(B, A);
 
-  Converged = PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                                 Tolerance, GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, MinimizerMaxIterations, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2863,9 +2867,9 @@ TEST(FOAPowellZeroMinimizerIterationsEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged =
-      PowellMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                         Tolerance, GoldenSectionMinimization, 0, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      2, A, B, WatchedBowlObjective, MaxIterations, Tolerance,
+      LUGA2_GoldenSectionMinimization, 0, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2886,9 +2890,9 @@ TEST(FOAPowellWrappedDimensionEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization((size_t)-1, NULL, NULL, WatchedBowlObjective,
-                                 200, (double)1.0E-12,
-                                 GoldenSectionMinimization, 200, Result, NULL);
+  Converged = LUGA2_PowellMinimization(
+      (size_t)-1, NULL, NULL, WatchedBowlObjective, 200, (double)1.0E-12,
+      LUGA2_GoldenSectionMinimization, 200, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2906,8 +2910,8 @@ TEST(FOAMadsNullObjectiveEdgeCase) {
   const double Tolerance     = (double)1.0E-6;
   bool         Converged;
 
-  Converged =
-      MadsMinimization(2, A, B, NULL, MaxIterations, Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, NULL, MaxIterations, Tolerance,
+                                     Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(isnan(Result[0]));
@@ -2926,8 +2930,8 @@ TEST(FOAMadsInvertedBoundsEdgeCase) {
 
   WatchBox(B, A);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2947,8 +2951,8 @@ TEST(FOAMadsNegativeToleranceEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2968,8 +2972,8 @@ TEST(FOAMadsWrappedIterationsEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, Wrapped,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective, Wrapped,
+                                     Tolerance, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -2990,9 +2994,9 @@ TEST(FOAPowellNullObjectiveEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = PowellMinimization(2, A, B, NULL, MaxIterations, Tolerance,
-                                 GoldenSectionMinimization,
-                                 MinimizerMaxIterations, Result, NULL);
+  Converged = LUGA2_PowellMinimization(2, A, B, NULL, MaxIterations, Tolerance,
+                                       LUGA2_GoldenSectionMinimization,
+                                       MinimizerMaxIterations, Result, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -3010,8 +3014,8 @@ TEST(FOAMadsNullResultEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, NULL, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, NULL, NULL);
   ASSERT(!Converged);
 
   ASSERT(BowlEvaluations == 0);
@@ -3029,15 +3033,15 @@ TEST(FOAMadsNullBoundEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(2, NULL, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, NULL, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(!Converged);
   ASSERT(BowlEvaluations == 0);
   ASSERT(isnan(Result[0]));
   ASSERT(isnan(Result[1]));
 
-  Converged = MadsMinimization(2, A, NULL, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(2, A, NULL, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(!Converged);
   ASSERT(BowlEvaluations == 0);
   ASSERT(isnan(Result[0]));
@@ -3056,8 +3060,8 @@ TEST(FOAMadsEmptySpaceEdgeCase) {
 
   WatchBox(A, B);
 
-  Converged = MadsMinimization(0, A, B, WatchedBowlObjective, MaxIterations,
-                               Tolerance, Result, NULL);
+  Converged = LUGA2_MadsMinimization(0, A, B, WatchedBowlObjective,
+                                     MaxIterations, Tolerance, Result, NULL);
   ASSERT(Converged);
 
   ASSERT(BowlEvaluations == 0);

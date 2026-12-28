@@ -3,81 +3,84 @@
 #include "src/GRTP/PriorityQueues.h"
 #include <stdint.h>
 
-struct GraphWorkspace {
-  size_t                VertexCount;
-  IndexedMinBinaryHeap *Heap;
-  double               *Distance;
-  size_t               *Parent;
+struct LUGA2_GraphWorkspace {
+  size_t                      VertexCount;
+  LUGA2_IndexedMinBinaryHeap *Heap;
+  double                     *Distance;
+  size_t                     *Parent;
 };
 
-void FreeGraphWorkspace(GraphWorkspace **WorkspaceReference) {
+void LUGA2_FreeGraphWorkspace(LUGA2_GraphWorkspace **WorkspaceReference) {
   if (!WorkspaceReference) {
     return;
   }
   if (*WorkspaceReference) {
-    Core_Free((*WorkspaceReference)->Parent);
-    Core_Free((*WorkspaceReference)->Distance);
-    FreeIndexedMinBinaryHeap(&((*WorkspaceReference)->Heap));
-    Core_Free((*WorkspaceReference));
+    LUGA2_Core_Free((*WorkspaceReference)->Parent);
+    LUGA2_Core_Free((*WorkspaceReference)->Distance);
+    LUGA2_FreeIndexedMinBinaryHeap(&((*WorkspaceReference)->Heap));
+    LUGA2_Core_Free((*WorkspaceReference));
     *WorkspaceReference = NULL;
   }
 }
 
-GraphWorkspace *NewGraphWorkspace(const size_t VertexCount) {
-  GraphWorkspace *Workspace = NULL;
-  size_t          Size;
-  bool            AllocatedWorkspace = false;
-  bool            AllocatedHeap      = false;
-  bool            AllocatedDistance  = false;
+LUGA2_GraphWorkspace *LUGA2_NewGraphWorkspace(const size_t VertexCount) {
+  LUGA2_GraphWorkspace *Workspace = NULL;
+  size_t                Size;
+  bool                  AllocatedWorkspace = false;
+  bool                  AllocatedHeap      = false;
+  bool                  AllocatedDistance  = false;
 
   if (VertexCount == 0) {
     return NULL;
   }
-  Workspace = (GraphWorkspace *)Core_Malloc(sizeof(GraphWorkspace));
+  Workspace =
+      (LUGA2_GraphWorkspace *)LUGA2_Core_Malloc(sizeof(LUGA2_GraphWorkspace));
   if (!Workspace) {
     return NULL;
   }
   AllocatedWorkspace     = true;
   Workspace->VertexCount = VertexCount;
-  Workspace->Heap        = NewIndexedMinBinaryHeap(VertexCount);
+  Workspace->Heap        = LUGA2_NewIndexedMinBinaryHeap(VertexCount);
   if (!Workspace->Heap) {
     goto cleanup;
   }
   AllocatedHeap = true;
-  if (Core_MulOverflow(VertexCount, sizeof(double), &Size)) {
+  if (LUGA2_Core_MulOverflow(VertexCount, sizeof(double), &Size)) {
     goto cleanup;
   }
-  Workspace->Distance = (double *)Core_Malloc(Size);
+  Workspace->Distance = (double *)LUGA2_Core_Malloc(Size);
   if (!Workspace->Distance) {
     goto cleanup;
   }
   AllocatedDistance = true;
-  if (Core_MulOverflow(VertexCount, sizeof(size_t), &Size)) {
+  if (LUGA2_Core_MulOverflow(VertexCount, sizeof(size_t), &Size)) {
     goto cleanup;
   }
-  Workspace->Parent = (size_t *)Core_Malloc(Size);
+  Workspace->Parent = (size_t *)LUGA2_Core_Malloc(Size);
   if (!Workspace->Parent) {
     goto cleanup;
   }
   return Workspace;
 cleanup:
   if (AllocatedDistance)
-    Core_Free(Workspace->Distance);
+    LUGA2_Core_Free(Workspace->Distance);
   if (AllocatedHeap)
-    FreeIndexedMinBinaryHeap(&(Workspace->Heap));
+    LUGA2_FreeIndexedMinBinaryHeap(&(Workspace->Heap));
   if (AllocatedWorkspace)
-    Core_Free(Workspace);
+    LUGA2_Core_Free(Workspace);
   return NULL;
 }
 
-const double *GraphWorkspaceGetDistance(const GraphWorkspace *Workspace) {
+const double *
+LUGA2_GraphWorkspaceGetDistance(const LUGA2_GraphWorkspace *Workspace) {
   if (!Workspace) {
     return NULL;
   }
   return (const double *)Workspace->Distance;
 }
 
-const size_t *GraphWorkspaceGetParent(const GraphWorkspace *Workspace) {
+const size_t *
+LUGA2_GraphWorkspaceGetParent(const LUGA2_GraphWorkspace *Workspace) {
   if (!Workspace) {
     return NULL;
   }
@@ -98,27 +101,27 @@ typedef enum {
 // endpoints handed to the callback, so that a reverse edge is priced as the
 // forward edge it mirrors.
 static FrontierOutcome
-DijkstraExpandFrontier(const GraphSupport   *AdjacencySupport,
-                       const GraphSupport   *WeightingSupport,
-                       GraphWeightFunction   WeightFunction,
-                       const bool            ReverseEndpoints,
-                       void                 *UserContext,
-                       IndexedMinBinaryHeap *Heap,
-                       double               *Distance,
-                       size_t               *Parent,
-                       size_t               *ExpandedVertex) {
+DijkstraExpandFrontier(const LUGA2_GraphSupport   *AdjacencySupport,
+                       const LUGA2_GraphSupport   *WeightingSupport,
+                       LUGA2_GraphWeightFunction   WeightFunction,
+                       const bool                  ReverseEndpoints,
+                       void                       *UserContext,
+                       LUGA2_IndexedMinBinaryHeap *Heap,
+                       double                     *Distance,
+                       size_t                     *Parent,
+                       size_t                     *ExpandedVertex) {
   size_t        Vertex, NeighborCount, Neighbor, i;
   double        Priority, Weight, CandidateDistance;
   const size_t *NeighborIndices = NULL;
 
-  Priority = UnreachableDistance;
-  IndexedMinBinaryHeapExtractMinimum(Heap, &Vertex, &Priority);
+  Priority = LUGA2_UnreachableDistance;
+  LUGA2_IndexedMinBinaryHeapExtractMinimum(Heap, &Vertex, &Priority);
   if (isinf(Priority)) {
     return FrontierExhausted;
   }
-  NeighborCount = GraphSupportGetNeighborCount(AdjacencySupport, Vertex);
+  NeighborCount = LUGA2_GraphSupportGetNeighborCount(AdjacencySupport, Vertex);
   NeighborIndices =
-      (const size_t *)GraphSupportGetNeighbors(AdjacencySupport, Vertex);
+      (const size_t *)LUGA2_GraphSupportGetNeighbors(AdjacencySupport, Vertex);
   for (i = 0; i < NeighborCount; i++) {
     Neighbor = NeighborIndices[i];
     if (WeightFunction) {
@@ -142,7 +145,7 @@ DijkstraExpandFrontier(const GraphSupport   *AdjacencySupport,
     if (CandidateDistance < Distance[Neighbor]) {
       Distance[Neighbor] = CandidateDistance;
       Parent[Neighbor]   = Vertex;
-      IndexedMinBinaryHeapDecreaseKey(Heap, Neighbor, CandidateDistance);
+      LUGA2_IndexedMinBinaryHeapDecreaseKey(Heap, Neighbor, CandidateDistance);
     }
   }
   if (ExpandedVertex) {
@@ -151,33 +154,33 @@ DijkstraExpandFrontier(const GraphSupport   *AdjacencySupport,
   return FrontierExpanded;
 }
 
-static bool GraphDijkstra_Impl(const GraphSupport   *Support,
-                               GraphWeightFunction   WeightFunction,
-                               void                 *UserContext,
-                               const size_t          SourceCount,
-                               const size_t          Source[SourceCount],
-                               IndexedMinBinaryHeap *Heap,
-                               double               *Distance,
-                               size_t               *Parent) {
+static bool GraphDijkstra_Impl(const LUGA2_GraphSupport   *Support,
+                               LUGA2_GraphWeightFunction   WeightFunction,
+                               void                       *UserContext,
+                               const size_t                SourceCount,
+                               const size_t                Source[SourceCount],
+                               LUGA2_IndexedMinBinaryHeap *Heap,
+                               double                     *Distance,
+                               size_t                     *Parent) {
   size_t          VertexCount, i;
   FrontierOutcome Outcome = FrontierExpanded;
 
-  VertexCount = GraphSupportGetVertexCount(Support);
+  VertexCount = LUGA2_GraphSupportGetVertexCount(Support);
   for (i = 0; i < SourceCount; i++) {
     if (Source[i] >= VertexCount) {
       return false;
     }
   }
-  IndexedMinBinaryHeapInitialize(Heap);
+  LUGA2_IndexedMinBinaryHeapInitialize(Heap);
   for (i = 0; i < VertexCount; i++) {
-    Distance[i] = UnreachableDistance;
-    Parent[i]   = UnreachableVertex;
+    Distance[i] = LUGA2_UnreachableDistance;
+    Parent[i]   = LUGA2_UnreachableVertex;
   }
   for (i = 0; i < SourceCount; i++) {
     Distance[Source[i]] = (double)0.0;
-    IndexedMinBinaryHeapDecreaseKey(Heap, Source[i], (double)0.0);
+    LUGA2_IndexedMinBinaryHeapDecreaseKey(Heap, Source[i], (double)0.0);
   }
-  while ((!IndexedMinBinaryHeapIsEmpty(Heap)) &&
+  while ((!LUGA2_IndexedMinBinaryHeapIsEmpty(Heap)) &&
          (Outcome == FrontierExpanded)) {
     Outcome = DijkstraExpandFrontier(Support, Support, WeightFunction, false,
                                      UserContext, Heap, Distance, Parent, NULL);
@@ -186,46 +189,47 @@ static bool GraphDijkstra_Impl(const GraphSupport   *Support,
 }
 
 static bool
-GraphBidirectionalDijkstra_Impl(const GraphSupport   *Support,
-                                const GraphSupport   *TransposeSupport,
-                                GraphWeightFunction   WeightFunction,
-                                void                 *UserContext,
-                                const size_t          Source,
-                                const size_t          Target,
-                                IndexedMinBinaryHeap *ForwardHeap,
-                                double               *ForwardDistance,
-                                size_t               *ForwardParent,
-                                IndexedMinBinaryHeap *BackwardHeap,
-                                double               *BackwardDistance,
-                                size_t               *BackwardParent,
-                                double               *Distance,
-                                size_t               *Meeting) {
+GraphBidirectionalDijkstra_Impl(const LUGA2_GraphSupport   *Support,
+                                const LUGA2_GraphSupport   *TransposeSupport,
+                                LUGA2_GraphWeightFunction   WeightFunction,
+                                void                       *UserContext,
+                                const size_t                Source,
+                                const size_t                Target,
+                                LUGA2_IndexedMinBinaryHeap *ForwardHeap,
+                                double                     *ForwardDistance,
+                                size_t                     *ForwardParent,
+                                LUGA2_IndexedMinBinaryHeap *BackwardHeap,
+                                double                     *BackwardDistance,
+                                size_t                     *BackwardParent,
+                                double                     *Distance,
+                                size_t                     *Meeting) {
   size_t VertexCount, ExpandedVertex, BestMeeting, i;
   double ForwardPriority, BackwardPriority, TotalDistance, BestDistance;
   FrontierOutcome Outcome = FrontierExpanded;
 
-  VertexCount = GraphSupportGetVertexCount(Support);
+  VertexCount = LUGA2_GraphSupportGetVertexCount(Support);
   if ((Source >= VertexCount) || (Target >= VertexCount)) {
     return false;
   }
-  BestDistance = UnreachableDistance;
-  BestMeeting  = UnreachableVertex;
-  IndexedMinBinaryHeapInitialize(ForwardHeap);
-  IndexedMinBinaryHeapInitialize(BackwardHeap);
+  BestDistance = LUGA2_UnreachableDistance;
+  BestMeeting  = LUGA2_UnreachableVertex;
+  LUGA2_IndexedMinBinaryHeapInitialize(ForwardHeap);
+  LUGA2_IndexedMinBinaryHeapInitialize(BackwardHeap);
   for (i = 0; i < VertexCount; i++) {
-    ForwardDistance[i]  = UnreachableDistance;
-    ForwardParent[i]    = UnreachableVertex;
-    BackwardDistance[i] = UnreachableDistance;
-    BackwardParent[i]   = UnreachableVertex;
+    ForwardDistance[i]  = LUGA2_UnreachableDistance;
+    ForwardParent[i]    = LUGA2_UnreachableVertex;
+    BackwardDistance[i] = LUGA2_UnreachableDistance;
+    BackwardParent[i]   = LUGA2_UnreachableVertex;
   }
   ForwardDistance[Source] = (double)0.0;
-  IndexedMinBinaryHeapDecreaseKey(ForwardHeap, Source, (double)0.0);
+  LUGA2_IndexedMinBinaryHeapDecreaseKey(ForwardHeap, Source, (double)0.0);
   BackwardDistance[Target] = (double)0.0;
-  IndexedMinBinaryHeapDecreaseKey(BackwardHeap, Target, (double)0.0);
-  while ((!IndexedMinBinaryHeapIsEmpty(ForwardHeap)) &&
-         (!IndexedMinBinaryHeapIsEmpty(BackwardHeap))) {
-    IndexedMinBinaryHeapPeekMinimum(ForwardHeap, NULL, &ForwardPriority);
-    IndexedMinBinaryHeapPeekMinimum(BackwardHeap, NULL, &BackwardPriority);
+  LUGA2_IndexedMinBinaryHeapDecreaseKey(BackwardHeap, Target, (double)0.0);
+  while ((!LUGA2_IndexedMinBinaryHeapIsEmpty(ForwardHeap)) &&
+         (!LUGA2_IndexedMinBinaryHeapIsEmpty(BackwardHeap))) {
+    LUGA2_IndexedMinBinaryHeapPeekMinimum(ForwardHeap, NULL, &ForwardPriority);
+    LUGA2_IndexedMinBinaryHeapPeekMinimum(BackwardHeap, NULL,
+                                          &BackwardPriority);
     if ((isinf(ForwardPriority)) || (isinf(BackwardPriority))) {
       break;
     }
@@ -264,12 +268,12 @@ GraphBidirectionalDijkstra_Impl(const GraphSupport   *Support,
   return true;
 }
 
-bool GraphDijkstra(GraphWorkspace     *Workspace,
-                   const GraphSupport *Support,
-                   const size_t        SourceCount,
-                   const size_t        Source[SourceCount],
-                   GraphWeightFunction WeightFunction,
-                   void               *UserContext) {
+bool LUGA2_GraphDijkstra(LUGA2_GraphWorkspace     *Workspace,
+                         const LUGA2_GraphSupport *Support,
+                         const size_t              SourceCount,
+                         const size_t              Source[SourceCount],
+                         LUGA2_GraphWeightFunction WeightFunction,
+                         void                     *UserContext) {
   if (!Workspace) {
     return false;
   }
@@ -282,7 +286,7 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
   if (!Source) {
     return false;
   }
-  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+  if (Workspace->VertexCount < LUGA2_GraphSupportGetVertexCount(Support)) {
     return false;
   }
   return GraphDijkstra_Impl(Support, WeightFunction, UserContext, SourceCount,
@@ -290,17 +294,18 @@ bool GraphDijkstra(GraphWorkspace     *Workspace,
                             Workspace->Parent);
 }
 
-bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
-                                const GraphSupport *Support,
-                                GraphWorkspace     *BackwardWorkspace,
-                                const GraphSupport *TransposeSupport,
-                                const size_t        Source,
-                                const size_t        Target,
-                                GraphWeightFunction WeightFunction,
-                                void               *UserContext,
-                                size_t             *ShortestPath,
-                                size_t             *ShortestPathVertexCount,
-                                double             *ShortestDistance) {
+bool LUGA2_GraphBidirectionalDijkstra(
+    LUGA2_GraphWorkspace     *ForwardWorkspace,
+    const LUGA2_GraphSupport *Support,
+    LUGA2_GraphWorkspace     *BackwardWorkspace,
+    const LUGA2_GraphSupport *TransposeSupport,
+    const size_t              Source,
+    const size_t              Target,
+    LUGA2_GraphWeightFunction WeightFunction,
+    void                     *UserContext,
+    size_t                   *ShortestPath,
+    size_t                   *ShortestPathVertexCount,
+    double                   *ShortestDistance) {
   bool   Status = false;
   double Distance;
   size_t Meeting, Current, ForwardSteps, BackwardSteps, i;
@@ -320,19 +325,20 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
   if (ForwardWorkspace == BackwardWorkspace) {
     return Status;
   }
-  if (ForwardWorkspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+  if (ForwardWorkspace->VertexCount <
+      LUGA2_GraphSupportGetVertexCount(Support)) {
     return Status;
   }
   if (BackwardWorkspace->VertexCount <
-      GraphSupportGetVertexCount(TransposeSupport)) {
+      LUGA2_GraphSupportGetVertexCount(TransposeSupport)) {
     return Status;
   }
-  if (GraphSupportGetVertexCount(Support) !=
-      GraphSupportGetVertexCount(TransposeSupport)) {
+  if (LUGA2_GraphSupportGetVertexCount(Support) !=
+      LUGA2_GraphSupportGetVertexCount(TransposeSupport)) {
     return Status;
   }
-  if (GraphSupportGetEdgeCount(Support) !=
-      GraphSupportGetEdgeCount(TransposeSupport)) {
+  if (LUGA2_GraphSupportGetEdgeCount(Support) !=
+      LUGA2_GraphSupportGetEdgeCount(TransposeSupport)) {
     return Status;
   }
   Status = GraphBidirectionalDijkstra_Impl(
@@ -342,7 +348,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
       BackwardWorkspace->Distance, BackwardWorkspace->Parent, &Distance,
       &Meeting);
   if (Status) {
-    if (Meeting != UnreachableVertex) {
+    if (Meeting != LUGA2_UnreachableVertex) {
       ForwardSteps = 0;
       Current      = Meeting;
       while (Current != Source) {
@@ -358,7 +364,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
     }
   }
   if ((Status) && (ShortestPath)) {
-    if (Meeting != UnreachableVertex) {
+    if (Meeting != LUGA2_UnreachableVertex) {
       ShortestPath[ForwardSteps] = Meeting;
       for (i = 0; i < ForwardSteps; i++) {
         ShortestPath[ForwardSteps - (i + 1)] =
@@ -371,7 +377,7 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
     }
   }
   if ((Status) && (ShortestPathVertexCount)) {
-    if (Meeting != UnreachableVertex) {
+    if (Meeting != LUGA2_UnreachableVertex) {
       *ShortestPathVertexCount = ForwardSteps + BackwardSteps + 1;
     } else {
       *ShortestPathVertexCount = 0;
@@ -383,28 +389,28 @@ bool GraphBidirectionalDijkstra(GraphWorkspace     *ForwardWorkspace,
   return Status;
 }
 
-static bool GraphBellmanFord_Impl(const GraphSupport *Support,
-                                  GraphWeightFunction WeightFunction,
-                                  void               *UserContext,
-                                  const size_t        SourceCount,
-                                  const size_t        Source[SourceCount],
-                                  double             *Distance,
-                                  size_t             *Parent,
-                                  bool               *NegativeCycles) {
+static bool GraphBellmanFord_Impl(const LUGA2_GraphSupport *Support,
+                                  LUGA2_GraphWeightFunction WeightFunction,
+                                  void                     *UserContext,
+                                  const size_t              SourceCount,
+                                  const size_t              Source[SourceCount],
+                                  double                   *Distance,
+                                  size_t                   *Parent,
+                                  bool                     *NegativeCycles) {
   size_t VertexCount, EdgeCount, Edge, Origin, Destination, i;
   double Weight, CandidateDistance;
   bool   Changed;
 
-  VertexCount = GraphSupportGetVertexCount(Support);
-  EdgeCount   = GraphSupportGetEdgeCount(Support);
+  VertexCount = LUGA2_GraphSupportGetVertexCount(Support);
+  EdgeCount   = LUGA2_GraphSupportGetEdgeCount(Support);
   for (i = 0; i < SourceCount; i++) {
     if (Source[i] >= VertexCount) {
       return false;
     }
   }
   for (i = 0; i < VertexCount; i++) {
-    Distance[i] = UnreachableDistance;
-    Parent[i]   = UnreachableVertex;
+    Distance[i] = LUGA2_UnreachableDistance;
+    Parent[i]   = LUGA2_UnreachableVertex;
   }
   for (i = 0; i < SourceCount; i++) {
     Distance[Source[i]] = (double)0.0;
@@ -412,7 +418,7 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
   for (i = 0; i < VertexCount - 1; i++) {
     Changed = false;
     for (Edge = 0; Edge < EdgeCount; Edge++) {
-      GraphSupportGetEdgeVertices(Support, Edge, &Origin, &Destination);
+      LUGA2_GraphSupportGetEdgeVertices(Support, Edge, &Origin, &Destination);
       if (isinf(Distance[Origin])) {
         continue;
       }
@@ -442,7 +448,7 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
   if (NegativeCycles) {
     *NegativeCycles = false;
     for (Edge = 0; Edge < EdgeCount; Edge++) {
-      GraphSupportGetEdgeVertices(Support, Edge, &Origin, &Destination);
+      LUGA2_GraphSupportGetEdgeVertices(Support, Edge, &Origin, &Destination);
       if (isinf(Distance[Origin])) {
         continue;
       }
@@ -467,13 +473,13 @@ static bool GraphBellmanFord_Impl(const GraphSupport *Support,
   return true;
 }
 
-bool GraphBellmanFord(GraphWorkspace     *Workspace,
-                      const GraphSupport *Support,
-                      const size_t        SourceCount,
-                      const size_t        Source[SourceCount],
-                      GraphWeightFunction WeightFunction,
-                      void               *UserContext,
-                      bool               *NegativeCycles) {
+bool LUGA2_GraphBellmanFord(LUGA2_GraphWorkspace     *Workspace,
+                            const LUGA2_GraphSupport *Support,
+                            const size_t              SourceCount,
+                            const size_t              Source[SourceCount],
+                            LUGA2_GraphWeightFunction WeightFunction,
+                            void                     *UserContext,
+                            bool                     *NegativeCycles) {
   if (!Workspace) {
     return false;
   }
@@ -486,7 +492,7 @@ bool GraphBellmanFord(GraphWorkspace     *Workspace,
   if (!Source) {
     return false;
   }
-  if (Workspace->VertexCount < GraphSupportGetVertexCount(Support)) {
+  if (Workspace->VertexCount < LUGA2_GraphSupportGetVertexCount(Support)) {
     return false;
   }
   return GraphBellmanFord_Impl(Support, WeightFunction, UserContext,

@@ -3,74 +3,74 @@
 #include <stdint.h>
 
 TEST(MACFlatToMultidimensionalColumnMajor) {
-  MAC   *Container = NULL;
-  size_t Arr[3];
+  LUGA2_MAC *Container = NULL;
+  size_t     Arr[3];
 
-  Container = NewMAC(3, (size_t[]){1, 2, 3}, COLUMN_MAJOR);
+  Container = LUGA2_NewMAC(3, (size_t[]){1, 2, 3}, LUGA2_COLUMN_MAJOR);
   ASSERT(Container);
 
-  MACFlatToMultidimensional(Container, 3, 0, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 0, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 0);
-  MACFlatToMultidimensional(Container, 3, 1, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 1, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 0);
-  MACFlatToMultidimensional(Container, 3, 2, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 2, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 1);
-  MACFlatToMultidimensional(Container, 3, 3, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 3, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 1);
-  MACFlatToMultidimensional(Container, 3, 4, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 4, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 2);
-  MACFlatToMultidimensional(Container, 3, 5, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 5, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 2);
 
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 
 TEST(MACFlatToMultidimensionalRowMajor) {
-  MAC   *Container = NULL;
-  size_t Arr[3];
+  LUGA2_MAC *Container = NULL;
+  size_t     Arr[3];
 
-  Container = NewMAC(3, (size_t[]){1, 2, 3}, ROW_MAJOR);
+  Container = LUGA2_NewMAC(3, (size_t[]){1, 2, 3}, LUGA2_ROW_MAJOR);
   ASSERT(Container);
 
-  MACFlatToMultidimensional(Container, 3, 0, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 0, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 0);
-  MACFlatToMultidimensional(Container, 3, 1, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 1, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 1);
-  MACFlatToMultidimensional(Container, 3, 2, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 2, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 0);
   ASSERT(Arr[2] == 2);
-  MACFlatToMultidimensional(Container, 3, 3, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 3, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 0);
-  MACFlatToMultidimensional(Container, 3, 4, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 4, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 1);
-  MACFlatToMultidimensional(Container, 3, 5, Arr);
+  LUGA2_MACFlatToMultidimensional(Container, 3, 5, Arr);
   ASSERT(Arr[0] == 0);
   ASSERT(Arr[1] == 1);
   ASSERT(Arr[2] == 2);
 
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 
@@ -79,50 +79,50 @@ TEST_SUITE(MACFunctionalFlatToMultidimensionalSuite,
            MACFlatToMultidimensionalRowMajor);
 
 TEST(MACMultidimensionalToFlatColumnMajor) {
-  MAC   *Container = NULL;
-  size_t Mem;
+  LUGA2_MAC *Container = NULL;
+  size_t     Mem;
 
-  Container = NewMAC(3, (size_t[]){1, 2, 3}, COLUMN_MAJOR);
+  Container = LUGA2_NewMAC(3, (size_t[]){1, 2, 3}, LUGA2_COLUMN_MAJOR);
   ASSERT(Container);
 
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 0}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 0}, &Mem);
   ASSERT(Mem == 0);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 0}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 0}, &Mem);
   ASSERT(Mem == 1);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 1}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 1}, &Mem);
   ASSERT(Mem == 2);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 1}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 1}, &Mem);
   ASSERT(Mem == 3);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 2}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 2}, &Mem);
   ASSERT(Mem == 4);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 2}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 2}, &Mem);
   ASSERT(Mem == 5);
 
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 
 TEST(MACMultidimensionalToFlatRowMajor) {
-  MAC   *Container = NULL;
-  size_t Mem;
+  LUGA2_MAC *Container = NULL;
+  size_t     Mem;
 
-  Container = NewMAC(3, (size_t[]){1, 2, 3}, ROW_MAJOR);
+  Container = LUGA2_NewMAC(3, (size_t[]){1, 2, 3}, LUGA2_ROW_MAJOR);
   ASSERT(Container);
 
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 0}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 0}, &Mem);
   ASSERT(Mem == 0);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 1}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 1}, &Mem);
   ASSERT(Mem == 1);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 2}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 0, 2}, &Mem);
   ASSERT(Mem == 2);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 0}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 0}, &Mem);
   ASSERT(Mem == 3);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 1}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 1}, &Mem);
   ASSERT(Mem == 4);
-  MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 2}, &Mem);
+  LUGA2_MACMultidimensionalToFlat(Container, 3, (size_t[]){0, 1, 2}, &Mem);
   ASSERT(Mem == 5);
 
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 
@@ -137,30 +137,32 @@ size_t ipow2(unsigned int exp) {
 }
 
 TEST(MACMulOverflowWithCero) {
-  MAC *Container = NULL;
+  LUGA2_MAC *Container = NULL;
 
-  Container = NewMAC(3, (size_t[]){0, SIZE_MAX, SIZE_MAX}, ROW_MAJOR);
+  Container =
+      LUGA2_NewMAC(3, (size_t[]){0, SIZE_MAX, SIZE_MAX}, LUGA2_ROW_MAJOR);
   ASSERT(Container);
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 
-  Container = NewMAC(3, (size_t[]){SIZE_MAX, SIZE_MAX, 0}, ROW_MAJOR);
+  Container =
+      LUGA2_NewMAC(3, (size_t[]){SIZE_MAX, SIZE_MAX, 0}, LUGA2_ROW_MAJOR);
   ASSERT(Container);
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 
 TEST(MACMulOverflow) {
-  MAC   *Container = NULL;
-  size_t SqrtSizeMaxPlusOne;
+  LUGA2_MAC *Container = NULL;
+  size_t     SqrtSizeMaxPlusOne;
 
   SqrtSizeMaxPlusOne = ipow2(SIZE_WIDTH / 2); // 2^(32) on 64-bit ststems
 
   // SqrtSizeMaxPlusOne*SqrtSizeMaxPlusOne is 0 in size_t arithmetic.
-  Container =
-      NewMAC(2, (size_t[]){SqrtSizeMaxPlusOne, SqrtSizeMaxPlusOne}, ROW_MAJOR);
+  Container = LUGA2_NewMAC(
+      2, (size_t[]){SqrtSizeMaxPlusOne, SqrtSizeMaxPlusOne}, LUGA2_ROW_MAJOR);
   ASSERT(!Container);
-  FreeMAC(&Container);
+  LUGA2_FreeMAC(&Container);
   ASSERT(!Container);
 }
 

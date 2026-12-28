@@ -1,5 +1,5 @@
-#ifndef TightBindingCrystalInterpolation_CH
-#define TightBindingCrystalInterpolation_CH
+#ifndef LUGA2_TightBindingCrystalInterpolation_CH
+#define LUGA2_TightBindingCrystalInterpolation_CH
 
 #include <complex.h>
 #include <stdbool.h>
@@ -8,8 +8,8 @@
 /*
  * C size_t arguments reach the Fortran implementation as integer(C_SIZE_T).
  * A value above HUGE(0_C_SIZE_T) arrives as a negative integer and is rejected
- * by TBCrystalHamiltonian and TBCrystalPositionOperator before any array view
- * is formed. See "C size_t arguments" in README.md.
+ * by LUGA2_TBCrystalHamiltonian and LUGA2_TBCrystalPositionOperator before any
+ * array view is formed. See "C size_t arguments" in README.md.
  */
 
 /**
@@ -35,7 +35,7 @@
  * -------------------------------------------------------------------------
  *
  * H_{b1,b2}(S) is stored contiguously as [S][b1][b2] and
- * A_{b1,b2,c}(S) as [S][b1][b2][c], both in COLUMN_MAJOR order: the site
+ * A_{b1,b2,c}(S) as [S][b1][b2][c], both in LUGA2_COLUMN_MAJOR order: the site
  * indexes run fastest. The accessor functions take
  * the indexes in argument order, not in storage order.
  *
@@ -48,10 +48,10 @@
  * - A physical model requires H_{b1,b2}(S) = conj(H_{b2,b1}(S')) whenever
  * R_{S'} = -R_S.
  *
- * @see NewTBCrystal
- * @see FreeTBCrystal
+ * @see LUGA2_NewTBCrystal
+ * @see LUGA2_FreeTBCrystal
  */
-typedef struct TBCrystal TBCrystal;
+typedef struct LUGA2_TBCrystal LUGA2_TBCrystal;
 
 /**
  * @brief Frees a tight-binding crystal.
@@ -62,7 +62,7 @@ typedef struct TBCrystal TBCrystal;
  * the containing pointer is set to NULL.
  *
  * @param[in,out] CrystalReference
- *     Reference to the TBCrystal pointer to be freed.
+ *     Reference to the LUGA2_TBCrystal pointer to be freed.
  *
  * @note
  * - Safe to call with NULL.
@@ -70,20 +70,20 @@ typedef struct TBCrystal TBCrystal;
  * - After successful destruction, the pointed object becomes invalid.
  * - The caller must not access the object after this call.
  *
- * @see NewTBCrystal
+ * @see LUGA2_NewTBCrystal
  */
-void FreeTBCrystal(TBCrystal **CrystalReference);
+void LUGA2_FreeTBCrystal(LUGA2_TBCrystal **CrystalReference);
 
 /**
  * @brief Allocates and initializes a tight-binding crystal.
  *
  * @details
- * Creates a new TBCrystal describing a D-dimensional tight-binding model with
- * SiteCount lattice translations and BandCount bands. Every stored value
+ * Creates a new LUGA2_TBCrystal describing a D-dimensional tight-binding model
+ * with SiteCount lattice translations and BandCount bands. Every stored value
  * starts at zero, so the caller must populate the direct lattice, the site
  * offsets, the Hamiltonian blocks and the Berry connection blocks before
- * evaluating k-resolved quantities (see TBCrystalHamiltonian() and
- * TBCrystalPositionOperator()).
+ * evaluating k-resolved quantities (see LUGA2_TBCrystalHamiltonian() and
+ * LUGA2_TBCrystalPositionOperator()).
  *
  * @param[in] Dimensionality
  *     Number of spatial dimensions D. Must be greater than zero.
@@ -96,53 +96,54 @@ void FreeTBCrystal(TBCrystal **CrystalReference);
  *     Number of bands (orbitals) B per site. Must be greater than zero.
  *
  * @return
- *     Pointer to a newly allocated TBCrystal on success, or NULL on failure.
+ *     Pointer to a newly allocated LUGA2_TBCrystal on success, or NULL on
+ *     failure.
  *
  * @note
  * - The returned object is owned by the caller.
  *
- * @see FreeTBCrystal
- * @see TBCrystalSetDirectLatticeVal
- * @see TBCrystalSetSiteVal
- * @see TBCrystalSetTBHamiltonian
- * @see TBCrystalSetTBPositionOperator
+ * @see LUGA2_FreeTBCrystal
+ * @see LUGA2_TBCrystalSetDirectLatticeVal
+ * @see LUGA2_TBCrystalSetSiteVal
+ * @see LUGA2_TBCrystalSetTBHamiltonian
+ * @see LUGA2_TBCrystalSetTBPositionOperator
  */
-TBCrystal *NewTBCrystal(const size_t Dimensionality,
-                        const size_t SiteCount,
-                        const size_t BandCount);
+LUGA2_TBCrystal *LUGA2_NewTBCrystal(const size_t Dimensionality,
+                                    const size_t SiteCount,
+                                    const size_t BandCount);
 
 /**
  * @brief Returns the number of spatial dimensions of a crystal.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @return
- *     Dimensionality supplied to NewTBCrystal(), or 0 if Crystal is NULL.
+ *     Dimensionality supplied to LUGA2_NewTBCrystal(), or 0 if Crystal is NULL.
  */
-size_t TBCrystalGetDimensionality(const TBCrystal *Crystal);
+size_t LUGA2_TBCrystalGetDimensionality(const LUGA2_TBCrystal *Crystal);
 
 /**
  * @brief Returns the number of lattice sites of a crystal.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @return
- *     SiteCount supplied to NewTBCrystal(), or 0 if Crystal is NULL.
+ *     SiteCount supplied to LUGA2_NewTBCrystal(), or 0 if Crystal is NULL.
  */
-size_t TBCrystalGetSiteCount(const TBCrystal *Crystal);
+size_t LUGA2_TBCrystalGetSiteCount(const LUGA2_TBCrystal *Crystal);
 
 /**
  * @brief Returns the number of bands of a crystal.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @return
- *     BandCount supplied to NewTBCrystal(), or 0 if Crystal is NULL.
+ *     BandCount supplied to LUGA2_NewTBCrystal(), or 0 if Crystal is NULL.
  */
-size_t TBCrystalGetBandCount(const TBCrystal *Crystal);
+size_t LUGA2_TBCrystalGetBandCount(const LUGA2_TBCrystal *Crystal);
 
 /**
  * @brief Sets one Cartesian component of one direct lattice vector.
@@ -152,7 +153,7 @@ size_t TBCrystalGetBandCount(const TBCrystal *Crystal);
  * ComponentId-th Cartesian component of the VectorId-th lattice vector.
  *
  * @param[in,out] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] VectorId
  *     Lattice vector index j, in [0, Dimensionality - 1].
@@ -169,18 +170,18 @@ size_t TBCrystalGetBandCount(const TBCrystal *Crystal);
  * @retval false
  *     Crystal is NULL, or one of the indexes is out of range.
  *
- * @see TBCrystalGetDirectLatticeVal
+ * @see LUGA2_TBCrystalGetDirectLatticeVal
  */
-bool TBCrystalSetDirectLatticeVal(TBCrystal   *Crystal,
-                                  const size_t VectorId,
-                                  const size_t ComponentId,
-                                  const double Val);
+bool LUGA2_TBCrystalSetDirectLatticeVal(LUGA2_TBCrystal *Crystal,
+                                        const size_t     VectorId,
+                                        const size_t     ComponentId,
+                                        const double     Val);
 
 /**
  * @brief Retrieves one Cartesian component of one direct lattice vector.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] VectorId
  *     Lattice vector index j, in [0, Dimensionality - 1].
@@ -198,12 +199,12 @@ bool TBCrystalSetDirectLatticeVal(TBCrystal   *Crystal,
  *     Crystal is NULL, Val is NULL, or one of the indexes is out of range.
  *     Val is not written on failure.
  *
- * @see TBCrystalSetDirectLatticeVal
+ * @see LUGA2_TBCrystalSetDirectLatticeVal
  */
-bool TBCrystalGetDirectLatticeVal(const TBCrystal *Crystal,
-                                  const size_t     VectorId,
-                                  const size_t     ComponentId,
-                                  double          *Val);
+bool LUGA2_TBCrystalGetDirectLatticeVal(const LUGA2_TBCrystal *Crystal,
+                                        const size_t           VectorId,
+                                        const size_t           ComponentId,
+                                        double                *Val);
 
 /**
  * @brief Sets one lattice offset component of one site.
@@ -215,7 +216,7 @@ bool TBCrystalGetDirectLatticeVal(const TBCrystal *Crystal,
  *     R_S = sum_{j = 0}^{D - 1} SiteCoords(j, S) * a_j.
  *
  * @param[in,out] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] SiteId
  *     Site index S, in [0, SiteCount - 1].
@@ -232,18 +233,18 @@ bool TBCrystalGetDirectLatticeVal(const TBCrystal *Crystal,
  * @retval false
  *     Crystal is NULL, or one of the indexes is out of range.
  *
- * @see TBCrystalGetSiteVal
+ * @see LUGA2_TBCrystalGetSiteVal
  */
-bool TBCrystalSetSiteVal(TBCrystal     *Crystal,
-                         const size_t   SiteId,
-                         const size_t   ComponentId,
-                         const long int Val);
+bool LUGA2_TBCrystalSetSiteVal(LUGA2_TBCrystal *Crystal,
+                               const size_t     SiteId,
+                               const size_t     ComponentId,
+                               const long int   Val);
 
 /**
  * @brief Retrieves one lattice offset component of one site.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] SiteId
  *     Site index S, in [0, SiteCount - 1].
@@ -261,22 +262,23 @@ bool TBCrystalSetSiteVal(TBCrystal     *Crystal,
  *     Crystal is NULL, Val is NULL, or one of the indexes is out of range.
  *     Val is not written on failure.
  *
- * @see TBCrystalSetSiteVal
+ * @see LUGA2_TBCrystalSetSiteVal
  */
-bool TBCrystalGetSiteVal(const TBCrystal *Crystal,
-                         const size_t     SiteId,
-                         const size_t     ComponentId,
-                         long int        *Val);
+bool LUGA2_TBCrystalGetSiteVal(const LUGA2_TBCrystal *Crystal,
+                               const size_t           SiteId,
+                               const size_t           ComponentId,
+                               long int              *Val);
 
 /**
  * @brief Sets one band-pair entry of one Hamiltonian block.
  *
  * @details
  * Stores Val in H_{b1,b2}(S), that is, in the (BandId1, BandId2) entry of the
- * B x B block attached to site SiteId. See TBCrystal for the storage layout.
+ * B x B block attached to site SiteId. See LUGA2_TBCrystal for the storage
+ * layout.
  *
  * @param[in,out] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] BandId1
  *     Row band index b1, in [0, BandCount - 1].
@@ -301,20 +303,20 @@ bool TBCrystalGetSiteVal(const TBCrystal *Crystal,
  * - Hermiticity is not enforced. A physical model requires
  *   H_{b1,b2}(S) = conj(H_{b2,b1}(S')) whenever R_{S'} = -R_S.
  *
- * @see TBCrystalGetTBHamiltonian
- * @see TBCrystalHamiltonian
+ * @see LUGA2_TBCrystalGetTBHamiltonian
+ * @see LUGA2_TBCrystalHamiltonian
  */
-bool TBCrystalSetTBHamiltonian(TBCrystal           *Crystal,
-                               const size_t         BandId1,
-                               const size_t         BandId2,
-                               const size_t         SiteId,
-                               const double complex Val);
+bool LUGA2_TBCrystalSetTBHamiltonian(LUGA2_TBCrystal     *Crystal,
+                                     const size_t         BandId1,
+                                     const size_t         BandId2,
+                                     const size_t         SiteId,
+                                     const double complex Val);
 
 /**
  * @brief Retrieves one band-pair entry of one Hamiltonian block.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] BandId1
  *     Row band index b1, in [0, BandCount - 1].
@@ -335,13 +337,13 @@ bool TBCrystalSetTBHamiltonian(TBCrystal           *Crystal,
  *     Crystal is NULL, Val is NULL, or one of the indexes is out of range.
  *     Val is not written on failure.
  *
- * @see TBCrystalSetTBHamiltonian
+ * @see LUGA2_TBCrystalSetTBHamiltonian
  */
-bool TBCrystalGetTBHamiltonian(const TBCrystal *Crystal,
-                               const size_t     BandId1,
-                               const size_t     BandId2,
-                               const size_t     SiteId,
-                               double complex  *Val);
+bool LUGA2_TBCrystalGetTBHamiltonian(const LUGA2_TBCrystal *Crystal,
+                                     const size_t           BandId1,
+                                     const size_t           BandId2,
+                                     const size_t           SiteId,
+                                     double complex        *Val);
 
 /**
  * @brief Sets one band-pair, Cartesian-component entry of one Berry
@@ -349,11 +351,11 @@ bool TBCrystalGetTBHamiltonian(const TBCrystal *Crystal,
  *
  * @details
  * Stores Val in A_{b1,b2,c}(S), that is, in the (BandId1, BandId2) entry of
- * the ComponentId-th Cartesian block attached to site SiteId. See TBCrystal
- * for the storage layout.
+ * the ComponentId-th Cartesian block attached to site SiteId. See
+ * LUGA2_TBCrystal for the storage layout.
  *
  * @param[in,out] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] BandId1
  *     Row band index b1, in [0, BandCount - 1].
@@ -379,22 +381,22 @@ bool TBCrystalGetTBHamiltonian(const TBCrystal *Crystal,
  * @note
  * - As for the Hamiltonian blocks, no symmetry is enforced.
  *
- * @see TBCrystalGetTBPositionOperator
- * @see TBCrystalPositionOperator
+ * @see LUGA2_TBCrystalGetTBPositionOperator
+ * @see LUGA2_TBCrystalPositionOperator
  */
-bool TBCrystalSetTBPositionOperator(TBCrystal           *Crystal,
-                                    const size_t         BandId1,
-                                    const size_t         BandId2,
-                                    const size_t         SiteId,
-                                    const size_t         ComponentId,
-                                    const double complex Val);
+bool LUGA2_TBCrystalSetTBPositionOperator(LUGA2_TBCrystal     *Crystal,
+                                          const size_t         BandId1,
+                                          const size_t         BandId2,
+                                          const size_t         SiteId,
+                                          const size_t         ComponentId,
+                                          const double complex Val);
 
 /**
  * @brief Retrieves one band-pair, Cartesian-component entry of one Berry
  * connection block.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] BandId1
  *     Row band index b1, in [0, BandCount - 1].
@@ -418,14 +420,14 @@ bool TBCrystalSetTBPositionOperator(TBCrystal           *Crystal,
  *     Crystal is NULL, Val is NULL, or one of the indexes is out of range.
  *     Val is not written on failure.
  *
- * @see TBCrystalSetTBPositionOperator
+ * @see LUGA2_TBCrystalSetTBPositionOperator
  */
-bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
-                                    const size_t     BandId1,
-                                    const size_t     BandId2,
-                                    const size_t     SiteId,
-                                    const size_t     ComponentId,
-                                    double complex  *Val);
+bool LUGA2_TBCrystalGetTBPositionOperator(const LUGA2_TBCrystal *Crystal,
+                                          const size_t           BandId1,
+                                          const size_t           BandId2,
+                                          const size_t           SiteId,
+                                          const size_t           ComponentId,
+                                          double complex        *Val);
 
 /**
  * @brief Evaluates the Derivative-th Cartesian k-derivative of the Bloch
@@ -438,7 +440,7 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *     d^m/dk^m sum_S H_{b1,b2}(S) * exp(i * k * R_S),
  *
  * in units of energy * length^m for m = Derivative, where H_{b1,b2}(S) is the
- * stored Hamiltonian block (see TBCrystal). Here
+ * stored Hamiltonian block (see LUGA2_TBCrystal). Here
  *
  *     k = sum_{j = 0}^{D - 1} KPoint[j] * b_j,
  *     b_j . a_l = 2 * pi * delta_jl,
@@ -464,11 +466,11 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *
  *     ArraySize = BandCount^2 * Dimensionality^Derivative
  *
- * elements. The layout is COLUMN_MAJOR: the first index is
+ * elements. The layout is LUGA2_COLUMN_MAJOR: the first index is
  * contiguous. The result carries units of energy * length^Derivative.
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] Dimensionality
  *     Number of components in KPoint. Must equal the dimensionality of
@@ -526,14 +528,14 @@ bool TBCrystalGetTBPositionOperator(const TBCrystal *Crystal,
  *   coefficients of KPoint, so distinct KPoint may describe the same
  *   Cartesian k.
  */
-bool TBCrystalHamiltonian(const TBCrystal *Crystal,
-                          const size_t     Dimensionality,
-                          const double     KPoint[Dimensionality],
-                          const size_t     Derivative,
-                          const size_t     ArraySize,
-                          double complex   Array[ArraySize],
-                          const size_t     ArrayShapeSize,
-                          size_t           ArrayShape[ArrayShapeSize]);
+bool LUGA2_TBCrystalHamiltonian(const LUGA2_TBCrystal *Crystal,
+                                const size_t           Dimensionality,
+                                const double           KPoint[Dimensionality],
+                                const size_t           Derivative,
+                                const size_t           ArraySize,
+                                double complex         Array[ArraySize],
+                                const size_t           ArrayShapeSize,
+                                size_t ArrayShape[ArrayShapeSize]);
 
 /**
  * @brief Evaluates the Derivative-th Cartesian k-derivative of the Bloch
@@ -546,7 +548,7 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *     d^m/dk^m sum_S A_{b1,b2,c}(S) * exp(i * k * R_S),
  *
  * in units of length^(m+1) for m = Derivative, where A_{b1,b2,c}(S) is
- * Cartesian component c of the stored Berry connection (see TBCrystal).
+ * Cartesian component c of the stored Berry connection (see LUGA2_TBCrystal).
  * Here
  *
  *     k = sum_{j = 0}^{D - 1} KPoint[j] * b_j,
@@ -575,11 +577,11 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *
  *     ArraySize = BandCount^2 * Dimensionality^(Derivative + 1)
  *
- * elements. The layout is COLUMN_MAJOR: the first index is
+ * elements. The layout is LUGA2_COLUMN_MAJOR: the first index is
  * contiguous. The result carries units of length^(Derivative + 1).
  *
  * @param[in] Crystal
- *     Pointer to the TBCrystal instance.
+ *     Pointer to the LUGA2_TBCrystal instance.
  *
  * @param[in] Dimensionality
  *     Number of components in KPoint. Must equal the dimensionality of
@@ -638,13 +640,13 @@ bool TBCrystalHamiltonian(const TBCrystal *Crystal,
  *   coefficients of KPoint, so distinct KPoint may describe the same
  *   Cartesian k.
  */
-bool TBCrystalPositionOperator(const TBCrystal *Crystal,
-                               const size_t     Dimensionality,
-                               const double     KPoint[Dimensionality],
-                               const size_t     Derivative,
-                               const size_t     ArraySize,
-                               double complex   Array[ArraySize],
-                               const size_t     ArrayShapeSize,
-                               size_t           ArrayShape[ArrayShapeSize]);
+bool LUGA2_TBCrystalPositionOperator(const LUGA2_TBCrystal *Crystal,
+                                     const size_t           Dimensionality,
+                                     const double   KPoint[Dimensionality],
+                                     const size_t   Derivative,
+                                     const size_t   ArraySize,
+                                     double complex Array[ArraySize],
+                                     const size_t   ArrayShapeSize,
+                                     size_t         ArrayShape[ArrayShapeSize]);
 
 #endif

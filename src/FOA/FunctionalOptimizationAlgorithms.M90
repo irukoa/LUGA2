@@ -1,5 +1,5 @@
-#ifndef FunctionalOptimizationAlgorithms_FH
-#define FunctionalOptimizationAlgorithms_FH
+#ifndef LUGA2_FunctionalOptimizationAlgorithms_FH
+#define LUGA2_FunctionalOptimizationAlgorithms_FH
 
 module FunctionalOptimizationAlgorithms
 
@@ -572,7 +572,7 @@ module FunctionalOptimizationAlgorithms
                                            Tolerance, &
                                            Result, &
                                            UserContext) &
-      bind(C, name="BisectionRootFinding") &
+      bind(C, name="LUGA2_BisectionRootFinding") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LeftPivot
@@ -597,7 +597,7 @@ module FunctionalOptimizationAlgorithms
                                                 Tolerance, &
                                                 Result, &
                                                 UserContext) &
-      bind(C, name="GoldenSectionMinimization") &
+      bind(C, name="LUGA2_GoldenSectionMinimization") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LeftPivot
@@ -622,7 +622,7 @@ module FunctionalOptimizationAlgorithms
                                        Tolerance, &
                                        Result, &
                                        UserContext) &
-      bind(C, name="BrentRootFinding") &
+      bind(C, name="LUGA2_BrentRootFinding") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LeftPivot
@@ -647,7 +647,7 @@ module FunctionalOptimizationAlgorithms
                                         Tolerance, &
                                         Result, &
                                         UserContext) &
-      bind(C, name="BrentMinimization") &
+      bind(C, name="LUGA2_BrentMinimization") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LeftPivot
@@ -700,7 +700,7 @@ module FunctionalOptimizationAlgorithms
                                          MinimizerMaxIterations, &
                                          Result, &
                                          UserContext) &
-      bind(C, name="PowellMinimization") &
+      bind(C, name="LUGA2_PowellMinimization") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LowerBounds
@@ -727,7 +727,7 @@ module FunctionalOptimizationAlgorithms
                                        Tolerance, &
                                        Result, &
                                        UserContext) &
-      bind(C, name="MadsMinimization") &
+      bind(C, name="LUGA2_MadsMinimization") &
       result(Converged)
       integer(C_SIZE_T), intent(in), value :: Dimension
       type(C_PTR),       intent(in), value :: LowerBounds

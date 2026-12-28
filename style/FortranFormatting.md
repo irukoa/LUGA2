@@ -215,7 +215,7 @@ Three kinds of comment exist; the marker identifies the kind.
   !< Used by shortest-path algorithms to indicate that no path from the
   !< source vertex exists.
   !< Values are provided by the C implementation.
-  real(C_DOUBLE), protected, bind(C, name="C_INFINITY"), public :: UnreachableDistance
+  real(C_DOUBLE), protected, bind(C, name="LUGA2_C_INFINITY"), public :: UnreachableDistance
 ```
 
 - `!Note:` — a behavioural note attached to an interface or a procedure. The continuation of a note is indented so that its text starts under the text of the `!Note:` line:
