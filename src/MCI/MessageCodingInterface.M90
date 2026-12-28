@@ -13,6 +13,14 @@ module MessageCodingInterface
   public :: C_SIZE_T
   public :: C_UINT8_T
 
+  !< Bit ordering used when packing fields into a message.
+  !<
+  !< MSB_FIRST starts at the most significant bit of the first message byte
+  !< and stores each field most significant bit first; LSB_FIRST starts at
+  !< its least significant bit and stores each field least significant bit
+  !< first. In both layouts the fields are packed consecutively in the order
+  !< of the compiled format, and bytes are interpreted in memory order.
+  !<
   enum, bind(C)
     enumerator :: MSB_FIRST = 1
     enumerator :: LSB_FIRST = 2
@@ -21,6 +29,15 @@ module MessageCodingInterface
   public :: LSB_FIRST
   integer, parameter, public :: EncodingLayout = kind(MSB_FIRST)
 
+  !< Opaque compiled message format.
+  !<
+  !< Holds the number of fields, the width and bit offset of each field, and
+  !< the message size derived from the format string, plus a private copy of
+  !< that string for the semantic lookups. Repetition groups are expanded at
+  !< compile time, so every repeated element has its own field index.
+  !Note: The object is immutable once compiled and may be reused for any
+  !      number of messages.
+  !<
   type, public :: MCICompiledFormat
     private
     type(C_PTR) :: OpaqueHandle = C_NULL_PTR
@@ -50,12 +67,15 @@ module MessageCodingInterface
     end subroutine FortranCopyMCICompiledFormat
   end interface
 
+  !< Releases the compiled format and leaves it uninitialized.
+  !Note: Safe to call on a format which is already uninitialized.
   interface
     module subroutine FortranFreeMCIFormat(CompiledFormat)
       class(MCICompiledFormat), intent(inout) :: CompiledFormat
     end subroutine FortranFreeMCIFormat
   end interface
 
+  !< Finalizes the compiled format: an owner releases its handle.
   interface
     module subroutine FortranFreeMCIFormat_Final(CompiledFormat)
       type(MCICompiledFormat), intent(inout) :: CompiledFormat
@@ -76,6 +96,14 @@ module MessageCodingInterface
   !< repetition nesting, and the total number of expanded fields are limited by
   !< compile-time values in ModuleConfiguration/MCI.cfg, which default to 64, 64,
   !< and 65536 respectively.
+  !<
+  !< MaxFieldBitSize must leave 2^MaxFieldBitSize representable in both size_t
+  !< and long, which caps it at 62 on LP64; a larger value is rejected.
+  !< Leading zeros in a field width are accepted and do not change its value.
+  !Note: A refused call leaves the compiled format uninitialized, releasing
+  !      the handle it already held.
+  !Note: Trailing spaces of Format are accepted, while an embedded
+  !      C_NULL_CHAR truncates the string there.
   interface
     module subroutine FortranCompileMCIFormat(CompiledFormat, &
                                               Format, &
@@ -86,6 +114,10 @@ module MessageCodingInterface
     end subroutine FortranCompileMCIFormat
   end interface
 
+  !< Reports whether the compiled format is initialized and has not been freed
+  !< since.
+  !Note: The flag is not a validity proof: an alias whose original was freed
+  !      or renewed still reports .true..
   interface
     pure module function FortranInitialized(CompiledFormat) &
       result(Initialized)
@@ -95,6 +127,12 @@ module MessageCodingInterface
     end function FortranInitialized
   end interface
 
+  !< Returns the number of meaningful bits of a message.
+  !<
+  !< The sum of the expanded field widths, without the padding bits which are
+  !< present when that sum is not a multiple of eight.
+  !Note: 0 when the format is not initialized; a valid format holds at least
+  !      one bit.
   interface
     pure module function FortranGetMCIMessageBitSize(CompiledFormat) &
       result(BitSize)
@@ -104,6 +142,9 @@ module MessageCodingInterface
     end function FortranGetMCIMessageBitSize
   end interface
 
+  !< Returns the minimum message size in bytes, BitSize rounded up.
+  !Note: 0 when the format is not initialized; a valid format needs at least
+  !      one byte.
   interface
     pure module function FortranGetMCIMessageByteSize(CompiledFormat) &
       result(ByteSize)
@@ -113,6 +154,10 @@ module MessageCodingInterface
     end function FortranGetMCIMessageByteSize
   end interface
 
+  !< Returns the number of expanded fields, every element of a repetition
+  !< group counted separately.
+  !Note: 0 when the format is not initialized; a valid format holds at least
+  !      one field.
   interface
     pure module function FortranGetMCIMessageFieldCount(CompiledFormat) &
       result(FieldCount)
@@ -122,8 +167,20 @@ module MessageCodingInterface
     end function FortranGetMCIMessageFieldCount
   end interface
 
+  !< Resolves a semantic field identifier to a flat field index.
+  !<
+  !< Semantic identifiers are one-based decimal components separated by
+  !< periods: at each level every plain field and every repetition copy is one
+  !< group, numbered from one in expanded left-to-right order, and a
+  !< repetition copy is followed by the path to a field inside its inner
+  !< sequence. For example, "7|2R(3|5)" expands to five fields with flat
+  !< indices 0 through 4 and semantic identifiers "1", "2.1", "2.2", "3.1"
+  !< and "3.2".
+  !Note: not(0_C_SIZE_T) when the identifier is malformed or no field matches
+  !      it.
+  !Note: A repeated group is not a leaf, so a field inside "2R(7)" is addressed
+  !      as "1.1" or "2.1", not as "1" or "2".
   interface
-    !Note: FieldId \in [0, FieldCount - 1].
     pure module function FortranGetMCIMessageFieldId(CompiledFormat, &
                                                      SemanticId) &
       result(FieldId)
@@ -134,8 +191,16 @@ module MessageCodingInterface
     end function FortranGetMCIMessageFieldId
   end interface
 
+  !< Returns the canonical semantic field identifier of a flat field index,
+  !< the inverse of FortranGetMCIMessageFieldId.
+  !<
+  !< The identifier uses the same one-based components separated by periods.
+  !Note: FieldId \in [0, FieldCount - 1]; an empty string is returned when
+  !      FieldId is outside that range.
+  !Note: The identifier is canonical: source spellings such as "0002R(07)"
+  !      produce "1.1" and "2.1", not the original digits.
+  !Note: The result is an allocatable string owned by the caller.
   interface
-    !Note: FieldId \in [0, FieldCount - 1].
     module function FortranGetMCIMessageSemanticId(CompiledFormat, &
                                                    FieldId) &
       result(SemanticId)
@@ -146,8 +211,19 @@ module MessageCodingInterface
     end function FortranGetMCIMessageSemanticId
   end interface
 
+  !< Encodes one field value into a message buffer.
+  !<
+  !< Writes Value into the bit range of FieldId in the selected Encoding;
+  !< bits outside the field, including the padding bits of the final byte,
+  !< are left unchanged. Message must hold at least ByteSize() bytes: only its
+  !< first ByteSize() bytes participate in the message, and a longer buffer is
+  !< accepted.
+  !Note: FieldId \in [0, FieldCount - 1] and Value \in [0, 2^width - 1], where
+  !      width is the width of the selected field.
+  !Note: .false. with Message untouched when the call is rejected: the format
+  !      is not initialized, FieldId is out of range, the buffer is too short,
+  !      or Value does not fit the field.
   interface
-    !Note: FieldId \in [0, FieldCount - 1].
     module function FortranEncodeMCIMessage(CompiledFormat, &
                                             Message, &
                                             FieldId, &
@@ -164,8 +240,18 @@ module MessageCodingInterface
     end function FortranEncodeMCIMessage
   end interface
 
+  !< Decodes one field value from a message buffer.
+  !<
+  !< Reads the bits of FieldId in the selected Encoding; bits outside the
+  !< field, including the padding bits of the final byte, are ignored and
+  !< Message is left unchanged. Message must hold at least ByteSize() bytes:
+  !< only its first ByteSize() bytes participate in the message, and a longer
+  !< buffer is accepted.
+  !Note: FieldId \in [0, FieldCount - 1].
+  !Note: .false. with Value untouched when the call is rejected: the format
+  !      is not initialized, FieldId is out of range, the buffer is too short,
+  !      or the field cannot be represented by integer(C_SIZE_T).
   interface
-    !Note: FieldId \in [0, FieldCount - 1].
     module function FortranDecodeMCIMessage(CompiledFormat, &
                                             Message, &
                                             FieldId, &

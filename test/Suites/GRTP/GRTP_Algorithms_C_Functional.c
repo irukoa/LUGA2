@@ -1688,6 +1688,72 @@ TEST(GRTPBidirectionalUnequalWorkspaces) {
   ASSERT_X(!Support);
 }
 
+TEST(GRTPBidirectionalSaturatingWeights) {
+  LUGA2_GraphWorkspace      *Forward   = NULL;
+  LUGA2_GraphWorkspace      *Backward  = NULL;
+  LUGA2_GraphSupport        *Support   = NULL;
+  LUGA2_GraphSupport        *Transpose = NULL;
+  LUGA2_GraphSupportBuilder *Builder   = NULL;
+  CustomContext              Context   = {0};
+  size_t                     FirstEdgeIndex, SecondEdgeIndex;
+  size_t                     Path[3] = {99, 99, 99};
+  size_t                     VerticesInPath;
+  double                     ShortestDistance;
+
+  /*
+
+      0 --DBL_MAX--> 1 --DBL_MAX--> 2
+
+  */
+
+  Builder = LUGA2_NewGraphSupportBuilder(3);
+  ASSERT_X(Builder);
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 0, 1));
+  ASSERT_X(LUGA2_GraphSupportBuilderAddEdge(Builder, 1, 2));
+
+  Support = LUGA2_NewGraphSupport(Builder);
+  ASSERT_X(Support);
+  LUGA2_FreeGraphSupportBuilder(&Builder);
+  ASSERT_X(!Builder);
+
+  Context.EdgeCount = LUGA2_GraphSupportGetEdgeCount(Support);
+  ASSERT_X(Context.EdgeCount < MAX_EDGES);
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 0, 1, &FirstEdgeIndex));
+  ASSERT_X(LUGA2_GraphSupportGetEdgeIndex(Support, 1, 2, &SecondEdgeIndex));
+  Context.Weights[FirstEdgeIndex]  = (double)DBL_MAX;
+  Context.Weights[SecondEdgeIndex] = (double)DBL_MAX;
+
+  Transpose = LUGA2_NewGraphSupportTranspose(Support);
+  ASSERT_X(Transpose);
+
+  Forward = LUGA2_NewGraphWorkspace(3);
+  ASSERT_X(Forward);
+  Backward = LUGA2_NewGraphWorkspace(3);
+  ASSERT_X(Backward);
+
+  /* Each half is finite, but the meeting sums two DBL_MAX values: the call
+     succeeds with an infinite distance and reports no vertex of a path. */
+  ASSERT(LUGA2_GraphBidirectionalDijkstra(
+      Forward, Support, Backward, Transpose, 0, 2, WeightFunction,
+      (void *)&Context, Path, &VerticesInPath, &ShortestDistance));
+
+  ASSERT(isinf(ShortestDistance));
+  ASSERT(ShortestDistance > 0.0);
+  ASSERT(VerticesInPath == 0);
+  ASSERT(Path[0] == 99);
+  ASSERT(Path[1] == 99);
+  ASSERT(Path[2] == 99);
+
+  LUGA2_FreeGraphWorkspace(&Backward);
+  ASSERT_X(!Backward);
+  LUGA2_FreeGraphWorkspace(&Forward);
+  ASSERT_X(!Forward);
+  LUGA2_FreeGraphSupport(&Transpose);
+  ASSERT_X(!Transpose);
+  LUGA2_FreeGraphSupport(&Support);
+  ASSERT_X(!Support);
+}
+
 TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalIsolatedVertices,
            GRTPBidirectionalUnitWeightsCycle,
@@ -1697,7 +1763,8 @@ TEST_SUITE(GRTPBidirectionalDijkstraSuite,
            GRTPBidirectionalRejectsNegativeWeight,
            GRTPBidirectionalAsymmetricWeights,
            GRTPBidirectionalTransposedSupport,
-           GRTPBidirectionalUnequalWorkspaces);
+           GRTPBidirectionalUnequalWorkspaces,
+           GRTPBidirectionalSaturatingWeights);
 
 TEST(GRTPBellmanFordIsolatedVertices) {
   LUGA2_GraphWorkspace      *Workspace = NULL;

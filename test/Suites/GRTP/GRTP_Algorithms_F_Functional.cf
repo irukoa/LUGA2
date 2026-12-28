@@ -1250,6 +1250,97 @@ TEST_E(GRTPFortranBidirectionalSingleton)
 #endif
 END_TEST_E
 
+TEST_E(GRTPFortranBidirectionalSaturatingWeights)
+#ifdef TSD_FORTRAN_IMPL
+  use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
+  use GraphUtilities, only: GraphSupportBuilder, GraphSupport, GraphWorkspace, &
+                            GraphSupportTranspose, GraphBidirectionalDijkstra, &
+                            GraphWeightFunction, C_SIZE_T, C_DOUBLE
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(GraphSupportBuilder) :: Builder
+  type(GraphSupport)        :: Support, Transpose
+  type(GraphWorkspace)      :: Forward, Backward
+  procedure(GraphWeightFunction), pointer :: Weight
+  integer(C_SIZE_T)         :: Count, Path(3), FirstEdgeIndex, SecondEdgeIndex
+  real(C_DOUBLE)            :: ShortestDistance, EdgeWeights(2)
+  logical                   :: Success
+
+  !0 --huge--> 1 --huge--> 2. Each half of the route is finite, but their sum
+  !leaves the range of the type: the call succeeds with an infinite distance
+  !and reports no vertex of a path.
+  call Builder%New(3_C_SIZE_T)
+  ASSERT_X(Builder%Initialized())
+  ASSERT_X(Builder%AddEdge(0_C_SIZE_T, 1_C_SIZE_T))
+  ASSERT_X(Builder%AddEdge(1_C_SIZE_T, 2_C_SIZE_T))
+
+  call Support%New(Builder)
+  ASSERT_X(Support%Initialized())
+  call Builder%Free()
+  ASSERT(.not.Builder%Initialized())
+
+  call GraphSupportTranspose(Transpose, Support)
+  ASSERT_X(Transpose%Initialized())
+
+  ASSERT_X(Support%EdgeIndex(0_C_SIZE_T, 1_C_SIZE_T, FirstEdgeIndex))
+  ASSERT_X(Support%EdgeIndex(1_C_SIZE_T, 2_C_SIZE_T, SecondEdgeIndex))
+
+  call Forward%New(3_C_SIZE_T)
+  ASSERT_X(Forward%Initialized())
+  call Backward%New(3_C_SIZE_T)
+  ASSERT_X(Backward%Initialized())
+
+  EdgeWeights                               =  1.0_C_DOUBLE
+  EdgeWeights(FirstEdgeIndex + 1_C_SIZE_T)  =  huge(1.0_C_DOUBLE)
+  EdgeWeights(SecondEdgeIndex + 1_C_SIZE_T) =  huge(1.0_C_DOUBLE)
+
+  Weight  => EdgeTableWeight
+  Path    = 42_C_SIZE_T
+  Success = GraphBidirectionalDijkstra(Forward, Support, Backward, Transpose, &
+                                       0_C_SIZE_T, 2_C_SIZE_T, Weight, &
+                                       ShortestPath = Path, &
+                                       ShortestPathVertexCount = Count, &
+                                       ShortestDistance = ShortestDistance)
+  ASSERT_X(Success)
+  ASSERT(Count == 0_C_SIZE_T)
+  ASSERT(all(Path == 42_C_SIZE_T))
+  ASSERT(.not.IEEE_IS_FINITE(ShortestDistance))
+  ASSERT(ShortestDistance > 0.0_C_DOUBLE)
+
+  Weight => null()
+
+  call Forward%Free()
+  ASSERT(.not.Forward%Initialized())
+  call Backward%Free()
+  ASSERT(.not.Backward%Initialized())
+  call Transpose%Free()
+  ASSERT(.not.Transpose%Initialized())
+  call Support%Free()
+  ASSERT(.not.Support%Initialized())
+
+  contains
+
+    function EdgeTableWeight(Support, Origin, Destination, UserContext) result(WeightValue)
+      type(GraphSupport), intent(in) :: Support
+      integer(C_SIZE_T),  intent(in) :: Origin
+      integer(C_SIZE_T),  intent(in) :: Destination
+
+      class(*), intent(inout), optional, pointer :: UserContext
+
+      real(C_DOUBLE) :: WeightValue
+
+      integer(C_SIZE_T) :: LocalEdgeIndex
+
+      WeightValue = 1.0_C_DOUBLE
+      if (Support%EdgeIndex(Origin, Destination, LocalEdgeIndex)) then
+        WeightValue = EdgeWeights(LocalEdgeIndex + 1_C_SIZE_T)
+      endif
+    end function EdgeTableWeight
+#endif
+END_TEST_E
+
 TEST_E(GRTPFortranBellmanFordIsolatedVertices)
 #ifdef TSD_FORTRAN_IMPL
   use, intrinsic :: IEEE_ARITHMETIC, only: IEEE_IS_FINITE
@@ -2130,7 +2221,8 @@ TEST_SUITE(GRTPFortranBidirectionalSuite,
            GRTPFortranBidirectionalKeepsFirstMeetingOnTie,
            GRTPFortranBidirectionalRejectsNegativeWeight,
            GRTPFortranBidirectionalTransposedSupport,
-           GRTPFortranBidirectionalSingleton);
+           GRTPFortranBidirectionalSingleton,
+           GRTPFortranBidirectionalSaturatingWeights);
 #endif
 
 #ifdef TSD_KERNEL

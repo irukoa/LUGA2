@@ -995,6 +995,55 @@ TEST_E(MCIFortranRoundTrip)
 #endif
 END_TEST_E
 
+TEST_E(MCIFortranNegativeArgumentsEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use MessageCodingInterface, only: MCICompiledFormat, MSB_FIRST, C_SIZE_T, &
+                                    C_UINT8_T
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(MCICompiledFormat) :: CompiledFormat
+  unsigned(C_UINT8_T)     :: Message(1)
+  integer(C_SIZE_T)       :: FieldId, Value
+  logical                 :: Success
+
+  !A negative C_SIZE_T stands for a size_t above huge(0_C_SIZE_T): the bit
+  !limit of the compilation is enormous, so the compilation itself is refused.
+  call CompiledFormat%New("8", -1_C_SIZE_T)
+  ASSERT(.not.CompiledFormat%Initialized())
+  ASSERT(CompiledFormat%BitSize() == 0_C_SIZE_T)
+  ASSERT(CompiledFormat%ByteSize() == 0_C_SIZE_T)
+  ASSERT(CompiledFormat%FieldCount() == 0_C_SIZE_T)
+
+  call CompiledFormat%New("8|8", 8_C_SIZE_T)
+  ASSERT_X(CompiledFormat%Initialized())
+
+  !A negative field index is an out-of-range size_t, not a field.
+  Message(1) = uint(170, C_UINT8_T)
+  FieldId    = -1_C_SIZE_T
+  Success    = .not.CompiledFormat%Encode(Message, FieldId, MSB_FIRST, &
+                                          0_C_SIZE_T)
+  ASSERT(Success)
+  ASSERT(int(Message(1)) == 170)
+
+  Value = 42_C_SIZE_T
+  ASSERT(.not.CompiledFormat%Decode(Message, FieldId, MSB_FIRST, Value))
+  ASSERT(Value == 42_C_SIZE_T)
+  ASSERT(CompiledFormat%SemanticId(FieldId) == '')
+
+  !A negative value is the largest unsigned size_t, which does not fit a
+  !field of eight bits.
+  Success = .not.CompiledFormat%Encode(Message, 0_C_SIZE_T, MSB_FIRST, &
+                                       -1_C_SIZE_T)
+  ASSERT(Success)
+  ASSERT(int(Message(1)) == 170)
+
+  call CompiledFormat%Free()
+  ASSERT(.not.CompiledFormat%Initialized())
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(MCIFortranCompileSuite,
            MCIFortranCompileAndAccessors,
@@ -1015,7 +1064,8 @@ TEST_SUITE(MCIFortranDecodeSuite,
            MCIFortranDecodeHandlesPaddingAndExtraBytes);
 
 TEST_SUITE(MCIFortranContractSuite,
-           MCIFortranRejectsInvalidInputs);
+           MCIFortranRejectsInvalidInputs,
+           MCIFortranNegativeArgumentsEdgeCase);
 
 TEST_SUITE(MCIFortranRoundTripSuite,
            MCIFortranRoundTrip);

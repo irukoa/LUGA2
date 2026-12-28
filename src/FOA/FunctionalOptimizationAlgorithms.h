@@ -176,6 +176,7 @@ typedef bool LUGA2_MinimizationProcedureInterface(
  * joins two pivots.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -262,6 +263,7 @@ LUGA2_RootFindingProcedureInterface LUGA2_BisectionRootFinding;
  * joins two pivots.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -352,6 +354,7 @@ LUGA2_MinimizationProcedureInterface LUGA2_GoldenSectionMinimization;
  * joins two pivots, faster than bisection on a smooth objective.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -438,6 +441,7 @@ LUGA2_RootFindingProcedureInterface LUGA2_BrentRootFinding;
  * joins two pivots.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -527,6 +531,7 @@ LUGA2_MinimizationProcedureInterface LUGA2_BrentMinimization;
  * by a direct search along a set of conjugate directions.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -639,6 +644,7 @@ bool LUGA2_PowellMinimization(
  * by mesh adaptive direct search.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------

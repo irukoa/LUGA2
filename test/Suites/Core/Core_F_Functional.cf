@@ -582,8 +582,8 @@ TEST_E(CoreFortranCheckedArithmeticNominal)
   ASSERT(.not.FortranMulOverflow(3_C_SIZE_T, 4_C_SIZE_T, Res))
   ASSERT(Res == 12_C_SIZE_T)
 
-  !The largest signed value doubled still fits in a size_t: it comes back as
-  !the two's-complement negative, and multiplying it again overflows.
+  !The largest signed value doubled still fits in a size_t: it comes back in
+  !two-complement form, negative, and multiplying it again overflows.
   ASSERT(.not.FortranMulOverflow(huge(0_C_SIZE_T), 2_C_SIZE_T, Res))
   ASSERT(Res == -2_C_SIZE_T)
   ASSERT(FortranMulOverflow(huge(0_C_SIZE_T), 4_C_SIZE_T, Res))

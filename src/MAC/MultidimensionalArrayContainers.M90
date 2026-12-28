@@ -12,6 +12,13 @@ module MultidimensionalArrayContainers
 
   public :: C_SIZE_T
 
+  !< Memory layout convention for multidimensional array indexing.
+  !<
+  !< COLUMN_MAJOR keeps consecutive elements of the first dimension
+  !< contiguous, which is the default layout of Fortran. ROW_MAJOR keeps
+  !< consecutive elements of the last dimension contiguous, which is the
+  !< default layout of C.
+  !<
   enum, bind(C)
     enumerator :: COLUMN_MAJOR = 1
     enumerator :: ROW_MAJOR    = 2
@@ -20,6 +27,12 @@ module MultidimensionalArrayContainers
   public :: ROW_MAJOR
   integer, parameter, public :: MACLayout = kind(COLUMN_MAJOR)
 
+  !< Opaque multidimensional array container.
+  !<
+  !< Holds the rank, the shape, the total number of addressable elements and
+  !< the layout convention, and converts between flat linear indexes and
+  !< multidimensional indexes in that layout.
+  !<
   type, public :: MAC
     private
     type(C_PTR) :: OpaqueHandle = C_NULL_PTR
@@ -48,18 +61,33 @@ module MultidimensionalArrayContainers
     end subroutine FortranCopyMAC
   end interface
 
+  !< Releases the container and leaves it uninitialized.
+  !Note: Safe to call on a container which is already uninitialized.
   interface
     module subroutine FortranFreeMAC(Container)
       class(MAC), intent(inout) :: Container
     end subroutine FortranFreeMAC
   end interface
 
+  !< Finalizes the container: an owner releases its handle.
   interface
     module subroutine FortranFreeMAC_Final(Container)
       type(MAC), intent(inout) :: Container
     end subroutine FortranFreeMAC_Final
   end interface
 
+  !< Allocates and initializes the container for an array of shape Shape.
+  !<
+  !< The size of Shape is the rank, and its entries are the extents of the
+  !< dimensions. An empty Shape (rank zero) and a negative extent, which
+  !< stands for a size_t above huge(0_C_SIZE_T), are rejected; a zero extent
+  !< is a valid dimension and gives an element count of zero.
+  !<
+  !< Layout is optional and defaults to COLUMN_MAJOR: the layout of Fortran.
+  !< A Layout which is neither COLUMN_MAJOR nor ROW_MAJOR is stored as
+  !< COLUMN_MAJOR rather than rejected.
+  !Note: A refused call leaves the container it already held as it was: the
+  !      new handle is allocated before the previous one is released.
   interface
     module subroutine FortranNewMAC(Container, Shape, Layout)
       class(MAC),        intent(inout) :: Container
@@ -69,6 +97,10 @@ module MultidimensionalArrayContainers
     end subroutine FortranNewMAC
   end interface
 
+  !< Reports whether the container is initialized and has not been freed
+  !< since.
+  !Note: The flag is not a validity proof: an alias whose original was freed
+  !      or renewed still reports .true..
   interface
     pure module function FortranInitialized(Container) &
       result(Initialized)
@@ -78,6 +110,8 @@ module MultidimensionalArrayContainers
     end function FortranInitialized
   end interface
 
+  !< Returns the rank, the number of dimensions of the shape.
+  !Note: 0 when the container is not initialized.
   interface
     pure module function FortranMACGetRank(Container) &
       result(Rank)
@@ -87,6 +121,9 @@ module MultidimensionalArrayContainers
     end function FortranMACGetRank
   end interface
 
+  !< Returns the shape, the extent of each dimension.
+  !Note: The result is a copy of FortranMACGetRank(Container) elements, and a
+  !      zero-size array when the container is not initialized.
   interface
     module function FortranMACGetShape(Container) &
       result(Shape)
@@ -96,6 +133,11 @@ module MultidimensionalArrayContainers
     end function FortranMACGetShape
   end interface
 
+  !< Returns the total number of addressable elements, the product of the
+  !< dimension extents.
+  !Note: 0 when the container is not initialized.
+  !Note: The count is a size_t reinterpreted in signed integer(C_SIZE_T), so
+  !      a product above huge(0_C_SIZE_T) is returned negative.
   interface
     pure module function FortranMACGetElementCount(Container) &
       result(ElementCount)
@@ -105,6 +147,9 @@ module MultidimensionalArrayContainers
     end function FortranMACGetElementCount
   end interface
 
+  !< Returns the memory layout convention of the container.
+  !Note: 0 when the container is not initialized, and 0 is neither
+  !      COLUMN_MAJOR nor ROW_MAJOR.
   interface
     pure module function FortranMACGetLayout(Container) &
       result(Layout)
@@ -114,9 +159,14 @@ module MultidimensionalArrayContainers
     end function FortranMACGetLayout
   end interface
 
+  !< Converts a flat linear index into a multidimensional index.
+  !<
+  !< The conversion follows the layout of the container: the first index
+  !< varies fastest in COLUMN_MAJOR, the last in ROW_MAJOR.
+  !Note: FlatIndex \in [0, ElementCount - 1].
+  !Note: MultidimensionalIndex(i) \in [0, Shape(i) - 1].
+  !Note: A FlatIndex outside the element range leaves the result undefined.
   interface
-    !Note: FlatIndex \in [0, ElementCount - 1].
-    !Note: MultidimensionalIndex(i) \in [0, Shape(i) - 1].
     pure module function FortranMACFlatToMultidimensional(Container, FlatIndex) &
       result(MultidimensionalIndex)
       class(MAC),        intent(in) :: Container
@@ -126,9 +176,14 @@ module MultidimensionalArrayContainers
     end function FortranMACFlatToMultidimensional
   end interface
 
+  !< Converts a multidimensional index into a flat linear index.
+  !<
+  !< The conversion follows the layout of the container: the first index
+  !< varies fastest in COLUMN_MAJOR, the last in ROW_MAJOR.
+  !Note: FlatIndex \in [0, ElementCount - 1].
+  !Note: MultidimensionalIndex(i) \in [0, Shape(i) - 1].
+  !Note: An index outside its extent leaves the result undefined.
   interface
-    !Note: FlatIndex \in [0, ElementCount - 1].
-    !Note: MultidimensionalIndex(i) \in [0, Shape(i) - 1].
     pure module function FortranMACMultidimensionalToFlat(Container, MultidimensionalIndex) &
       result(FlatIndex)
       class(MAC),        intent(in) :: Container

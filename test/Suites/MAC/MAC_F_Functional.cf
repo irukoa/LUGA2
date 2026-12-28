@@ -228,7 +228,34 @@ TEST_E(MACFortranNewRejectionEdgeCase)
 #endif
 END_TEST_E
 
+TEST_E(MACFortranUninitializedEdgeCase)
+#ifdef TSD_FORTRAN_IMPL
+  use MultidimensionalArrayContainers
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  type(MAC) :: Container
+
+  !A default container answers the scalar getters with the C fallbacks and
+  !reports no rank and no shape.
+  ASSERT(.not.Container%Initialized())
+  ASSERT(Container%Rank() == 0_C_SIZE_T)
+  ASSERT(size(Container%Shape()) == 0)
+  ASSERT(Container%ElementCount() == 0_C_SIZE_T)
+  !The layout fallback is zero, which is neither COLUMN_MAJOR nor ROW_MAJOR.
+  ASSERT(Container%Layout() == 0_MACLayout)
+
+  !Freeing a container which holds nothing is a no-op.
+  call Container%Free()
+  ASSERT(.not.Container%Initialized())
+  ASSERT(Container%Rank() == 0_C_SIZE_T)
+  ASSERT(Container%ElementCount() == 0_C_SIZE_T)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(MACFortranEdgeCaseSuite,
-           MACFortranNewRejectionEdgeCase);
+           MACFortranNewRejectionEdgeCase,
+           MACFortranUninitializedEdgeCase);
 #endif

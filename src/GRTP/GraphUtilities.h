@@ -543,6 +543,7 @@ LUGA2_GraphWorkspaceGetParent(const LUGA2_GraphWorkspace *Workspace);
  * @brief Computes multiple-source shortest paths using Dijkstra's algorithm.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -625,6 +626,7 @@ bool LUGA2_GraphDijkstra(LUGA2_GraphWorkspace     *Workspace,
  * bidirectional Dijkstra's algorithm.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------
@@ -749,6 +751,7 @@ bool LUGA2_GraphBidirectionalDijkstra(
  * algorithm.
  *
  * @details
+ *
  * -------------------------------------------------------------------------
  * MATHEMATICAL PROBLEM
  * -------------------------------------------------------------------------

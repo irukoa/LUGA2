@@ -85,10 +85,10 @@ module OverrideAllocators
   !<  AllocatorOverrideSet allocates from the heap. Two threads must not
   !<  register the same buffer, since each would hand out blocks from its own
   !<  offset into it.
-  !< -A block from the buffer must be released by the thread that allocated
-  !<  it. Another thread does not know the region, so it would classify the
-  !<  pointer as a heap block and pass it to the heap allocator, which does
-  !<  not own it.
+  !< -A block from the buffer must be reallocated and released by the thread
+  !<  that allocated it. Another thread does not know the region, so it would
+  !<  classify the pointer as a heap block and pass it to the heap allocator,
+  !<  which does not own it.
   !< -FortranFree does not reclaim a block that came from the buffer: the
   !<  space stays spent until AllocatorReset.
   !< -A request that does not fit is refused; while override is on, nothing is
