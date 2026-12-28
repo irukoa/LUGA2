@@ -12,7 +12,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   !< GRAPH TOPOLOGY - MUTABLE SUPPORT.
 
   interface
-    pure subroutine FreeGraphSupportBuilder(OpaqueHandle) &
+    subroutine FreeGraphSupportBuilder(OpaqueHandle) &
       bind(C, name="FreeGraphSupportBuilder")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
@@ -20,7 +20,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    pure function NewGraphSupportBuilder(VertexCount) &
+    function NewGraphSupportBuilder(VertexCount) &
       bind(C, name="NewGraphSupportBuilder") &
       result(OpaqueHandle)
       import C_SIZE_T, C_PTR
@@ -118,7 +118,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   !< GRAPH TOPOLOGY - IMMUTABLE SUPPORT.
 
   interface
-    pure subroutine FreeGraphSupport(OpaqueHandle) &
+    subroutine FreeGraphSupport(OpaqueHandle) &
       bind(C, name="FreeGraphSupport")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
@@ -126,7 +126,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    pure function NewGraphSupport(BuilderHandle) &
+    function NewGraphSupport(BuilderHandle) &
       bind(C, name="NewGraphSupport") &
       result(OpaqueHandle)
       import C_PTR
@@ -137,7 +137,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    pure function NewGraphSupportTranspose_C(SupportHandle) &
+    function NewGraphSupportTranspose_C(SupportHandle) &
       bind(C, name="NewGraphSupportTranspose") &
       result(OpaqueHandle)
       import C_PTR
@@ -237,7 +237,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   !< GRAPH ALGORITHMS - WORKSPACE.
 
   interface
-    pure subroutine FreeGraphWorkspace(OpaqueHandle) &
+    subroutine FreeGraphWorkspace(OpaqueHandle) &
       bind(C, name="FreeGraphWorkspace")
       import C_PTR
       type(C_PTR), intent(inout) :: OpaqueHandle
@@ -245,7 +245,7 @@ submodule (GraphUtilities) GRTP_C_Interfaces
   end interface
 
   interface
-    pure function NewGraphWorkspace(VertexCount) &
+    function NewGraphWorkspace(VertexCount) &
       bind(C, name="NewGraphWorkspace") &
       result(OpaqueHandle)
       import C_SIZE_T, C_PTR
