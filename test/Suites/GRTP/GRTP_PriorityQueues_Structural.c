@@ -24,6 +24,14 @@ TEST(FreeIndexedMinBinaryHeap_BadInput) {
   LUGA2_FreeIndexedMinBinaryHeap(NULL);
 }
 
+TEST(FreeIndexedMinBinaryHeap_NullHeap) {
+  LUGA2_IndexedMinBinaryHeap *Heap = NULL;
+
+  // A handle that already holds nothing is left as it is.
+  LUGA2_FreeIndexedMinBinaryHeap(&Heap);
+  ASSERT(!Heap);
+}
+
 TEST(FreeIndexedMinBinaryHeap_Nominal) {
   LUGA2_IndexedMinBinaryHeap *Heap = NULL;
 
@@ -126,6 +134,7 @@ TEST(IndexedMinBinaryHeapPeekMinimum_BadInput) {
 
 TEST_SUITE(IndexedMinBinaryHeapContractSuite,
            FreeIndexedMinBinaryHeap_BadInput,
+           FreeIndexedMinBinaryHeap_NullHeap,
            FreeIndexedMinBinaryHeap_Nominal,
            NewIndexedMinBinaryHeap_BadInput,
            IndexedMinBinaryHeapInitialize_BadInput,

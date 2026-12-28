@@ -724,6 +724,8 @@ bool LUGA2_GraphDijkstra(LUGA2_GraphWorkspace     *Workspace,
  *   overwrites.
  * - Several shortest paths may be optimal, and a tie between two meetings of
  *   equal length keeps the one the searches reached first.
+ * - Source and Target may name the same vertex: the path is that vertex, the
+ *   distance is zero, and both trees are rooted there.
  * - The module keeps no global state. Concurrent calls are safe provided
  *   WeightFunction is thread-safe and each call has its own workspaces.
  *

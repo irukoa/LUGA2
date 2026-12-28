@@ -51,6 +51,7 @@ module LDWFortranFunctionalSupport
   public :: GetZHEEVDStubCalls
   public :: ZHEEVDStub
   public :: ZHEEVDZeroRworkStub
+  public :: ZHEEVDShortIworkStub
   public :: ResetZGEESStub
   public :: SetZGEESStubStatus
   public :: GetZGEESStubCalls
@@ -194,6 +195,47 @@ contains
       INFO = ComputeStatus
     endif
   end subroutine ZHEEVDZeroRworkStub
+
+  !< Non-conforming ZHEEVD stand-in: the workspace query reports a valid
+  !< LWORK and LRWORK but a LIWORK of one element, shorter than the Dimension
+  !< the driver must cover. The wrapper must reject the short length at
+  !< validation instead of handing LAPACK an undersized IWORK.
+  subroutine ZHEEVDShortIworkStub(JOBZ, UPLO, &
+                                  N, A, LDA, &
+                                  W, &
+                                  WORK, LWORK, RWORK, LRWORK, IWORK, LIWORK, &
+                                  INFO)
+    character,       intent(in)    :: JOBZ
+    character,       intent(in)    :: UPLO
+    integer(INT32),  intent(in)    :: N
+    integer(INT32),  intent(in)    :: LDA
+    complex(REAL64), intent(inout) :: A(LDA, N)
+    real(REAL64),    intent(out)   :: W(N)
+    integer(INT32),  intent(in)    :: LWORK
+    complex(REAL64), intent(out)   :: WORK(max(1, LWORK))
+    integer(INT32),  intent(in)    :: LRWORK
+    real(REAL64),    intent(out)   :: RWORK(max(1, LRWORK))
+    integer(INT32),  intent(in)    :: LIWORK
+    integer(INT32),  intent(out)   :: IWORK(max(1, LIWORK))
+    integer(INT32),  intent(out)   :: INFO
+
+    integer(INT32) :: i
+
+    if (LWORK < 0_INT32 .or. LRWORK < 0_INT32 .or. LIWORK < 0_INT32) then
+      QueryCalls = QueryCalls + 1_INT32
+      WORK(1)    = cmplx(real(2 * N, REAL64), 0.0_REAL64, REAL64)
+      RWORK(1)   = real(N, REAL64)
+      IWORK(1)   = 1_INT32
+      INFO       = QueryStatus
+    else
+      ComputeCalls = ComputeCalls + 1_INT32
+      do i = 1, N
+        W(i) = real(len(JOBZ) + len(UPLO) + LDA + i, REAL64)
+      enddo
+      A    = cmplx(0.0_REAL64, 0.0_REAL64, REAL64)
+      INFO = ComputeStatus
+    endif
+  end subroutine ZHEEVDShortIworkStub
 
   !< Restores the nominal ZGEES stub behaviour and clears the call counters.
   subroutine ResetZGEESStub()
@@ -1297,6 +1339,45 @@ TEST_E(LDWFortranDHNonConformingLRWORK)
 #endif
 END_TEST_E
 
+TEST_E(LDWFortranDHShortLIWORK)
+#ifdef TSD_FORTRAN_IMPL
+  use LapackDeferredWrappers, only: INT32, C_DOUBLE, C_DOUBLE_COMPLEX, C_INT, &
+                                    Cmplx1, CmplxI, HermitianEigendecomposition
+  use LDWFortranFunctionalSupport, only: ResetZHEEVDStub, &
+                                         GetZHEEVDStubCalls, &
+                                         ZHEEVDShortIworkStub
+
+  implicit none
+  TSD_TEST_E_INTERFACES
+
+  complex(C_DOUBLE_COMPLEX) :: H(3, 3), U(3, 3)
+  integer(C_INT)            :: Info
+  integer(INT32)            :: Queries, Computations
+
+  H(1, :) = [ 3*Cmplx1,  1*CmplxI, 1*Cmplx1]
+  H(2, :) = [-1*CmplxI,  3*Cmplx1, 1*CmplxI]
+  H(3, :) = [ 1*Cmplx1, -1*CmplxI, 3*Cmplx1]
+  U       = 42 * Cmplx1
+
+  call ResetZHEEVDStub()
+
+  !A query reporting a LIWORK shorter than the Dimension does not reach the
+  !computation: it is rejected as non-conforming, and U is left alone.
+  call HermitianEigendecomposition(Dimension = 3_C_SIZE_T, &
+                                   Matrix = H, &
+                                   Unitary = U, &
+                                   ZHEEVDProcedure = ZHEEVDShortIworkStub, &
+                                   Info = Info)
+
+  ASSERT(Info == int(huge(1_INT32), C_INT))
+  ASSERT(all(abs(U - 42 * Cmplx1) <= 0.0_C_DOUBLE))
+
+  call GetZHEEVDStubCalls(Queries, Computations)
+  ASSERT(Queries == 1_INT32)
+  ASSERT(Computations == 0_INT32)
+#endif
+END_TEST_E
+
 #ifdef TSD_KERNEL
 TEST_SUITE(LDWFortranDHNominalSuite,
            LDWFortranDHNominal,
@@ -1311,7 +1392,8 @@ TEST_SUITE(LDWFortranDHNominalSuite,
            LDWFortranDHFailComputation);
 
 TEST_SUITE(LDWFortranDHEdgeCaseSuite,
-           LDWFortranDHNonConformingLRWORK);
+           LDWFortranDHNonConformingLRWORK,
+           LDWFortranDHShortLIWORK);
 #endif
 
 TEST_E(LDWFortranZGEESNominal1x1)

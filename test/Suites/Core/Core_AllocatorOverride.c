@@ -582,6 +582,38 @@ TEST(CoreAllocatorOverrideOverflowGuard) {
   LUGA2_AllocatorReset();
 }
 
+TEST(CoreAllocatorOverrideReallocOverflowGuard) {
+  static _Alignas(LUGA2_MemAlignment) uint8_t Buffer[BUFFER_SIZE];
+  uint8_t                                    *Anchor;
+  uint8_t                                    *Guest;
+  size_t                                      i;
+
+  // A resident block below the newest one: the base offset is no longer zero,
+  // so the rounded end of a growth has an offset to overflow into.
+  ASSERT_X(LUGA2_AllocatorOverrideSet(Buffer, sizeof(Buffer)));
+  Anchor = LUGA2_Core_Malloc(8);
+  ASSERT_X(Anchor);
+  Guest = LUGA2_Core_Malloc(8);
+  ASSERT_X(Guest);
+  memset(Guest, 0x5A, 8);
+
+  // A growth is rejected when its size cannot be rounded up, when the rounded
+  // payload does not leave room for the header, and when the rounded block
+  // would carry the base offset past SIZE_MAX.
+  ASSERT(LUGA2_Core_Realloc(Guest, SIZE_MAX) == NULL);
+  ASSERT(LUGA2_Core_Realloc(Guest, SIZE_MAX - 20) == NULL);
+  ASSERT(LUGA2_Core_Realloc(Guest, SIZE_MAX - 40) == NULL);
+
+  // Every refusal leaves the block and its neighbours as they were.
+  for (i = 0; i < 8; i++) {
+    ASSERT(Guest[i] == 0x5A);
+  }
+  ASSERT(InBuffer(Anchor, Buffer, sizeof(Buffer)));
+  ASSERT(InBuffer(Guest, Buffer, sizeof(Buffer)));
+
+  LUGA2_AllocatorReset();
+}
+
 TEST_SUITE(CoreAllocatorOverrideNominalSuite,
            CoreAllocatorOverrideNominal,
            CoreAllocatorOverrideReallocInPlaceNominal,
@@ -600,4 +632,5 @@ TEST_SUITE(CoreAllocatorOverrideContractSuite,
            CoreAllocatorOverrideZeroSize,
            CoreAllocatorOverrideReallocFailureKeepsBlock,
            CoreAllocatorOverrideFreeClassification,
-           CoreAllocatorOverrideOverflowGuard);
+           CoreAllocatorOverrideOverflowGuard,
+           CoreAllocatorOverrideReallocOverflowGuard);

@@ -640,6 +640,8 @@ module GraphUtilities
     !      which the next computation overwrites.
     !Note: Several shortest paths may be optimal, and a tie between two
     !      meetings of equal length keeps the one the searches reached first.
+    !Note: Source and Target may name the same vertex: the path is that vertex,
+    !      the distance is zero, and both trees are rooted there.
     !Note: The outputs are assigned only when the function returns .TRUE., and
     !      ShortestPath must hold one entry per vertex of the graph: a shorter
     !      buffer is a rejection that writes nothing; an unreachable Target is a
